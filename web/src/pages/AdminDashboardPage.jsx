@@ -268,44 +268,41 @@ export default function AdminDashboardPage() {
   }
 
   async function deleteApprovedUser(email) {
+    if (adminRecord?.role !== 'super_admin') {
+      toast.error('Only the Super Administrator can delete user accounts.')
+      return
+    }
     if (adminEmails.has(email.toLowerCase())) {
-      toast.error('Cannot delete or revoke approval for an Administrator.')
+      toast.error('Cannot delete an Administrator account.')
       return
     }
 
-    if (!confirm(`Are you sure you want to delete and revoke approval for ${email}?`)) return
+    if (!confirm(`Permanently delete user account ${email}? This removes their login, profile, storage nodes, and file records.`)) return
     try {
-      // Delete from approved_users
-      const { error: approvedError } = await supabase
-        .from('approved_users')
-        .delete()
-        .eq('email', email)
-      
-      if (approvedError) throw approvedError
+      const { data: { session } } = await supabase.auth.getSession()
+      const token = session?.access_token
+      const proxyUrl = (import.meta.env.VITE_PROXY_URL || 'https://api.neofilestransfer.site').replace(/\/$/, '')
 
-      // Delete from pending_registrations
-      const { error: pendingError } = await supabase
-        .from('pending_registrations')
-        .delete()
-        .eq('email', email)
-
-      if (pendingError) throw pendingError
-
-      // Log admin activity
-      await supabase.from('admin_activity_logs').insert({
-        admin_id: profile?.id,
-        action: 'user_revoke_approval',
-        details: `Revoked approval and deleted registration for: ${email}`,
+      const res = await fetch(`${proxyUrl}/admin/users`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email }),
       })
 
-      // Send notification email asynchronously (non-blocking)
-      sendStatusEmail(email, 'suspended')
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to delete user account')
+      }
 
-      toast.success(`Approved user ${email} deleted`)
-      fetchData()
+      setApprovedUsers(prev => prev.filter(u => u.email?.toLowerCase() !== email.toLowerCase()))
+      toast.success(`User ${email} permanently deleted`)
+      await fetchData(false)
     } catch (err) {
       console.error(err)
-      toast.error('Failed to delete approved user')
+      toast.error(err.message || 'Failed to delete user account')
     }
   }
 
@@ -788,6 +785,15 @@ export default function AdminDashboardPage() {
                           >
                             <Mail size={14} /> Email
                           </a>
+                          {adminRecord?.role === 'super_admin' && (
+                            <button
+                              onClick={() => deleteApprovedUser(user.email)}
+                              className="py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 bg-destructive/10 hover:bg-destructive/20 text-destructive border border-destructive/20 transition-colors"
+                              title="Delete User Account"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          )}
                         </div>
                       </div>
                     ))
@@ -852,6 +858,15 @@ export default function AdminDashboardPage() {
                                   >
                                     <Mail size={14} /> Email
                                   </a>
+                                  {adminRecord?.role === 'super_admin' && (
+                                    <button
+                                      onClick={() => deleteApprovedUser(user.email)}
+                                      className="p-1.5 rounded-lg text-destructive hover:bg-destructive/10 border border-destructive/20 transition-colors"
+                                      title="Delete User Account"
+                                    >
+                                      <Trash2 size={14} />
+                                    </button>
+                                  )}
                                 </div>
                               </td>
                             </tr>

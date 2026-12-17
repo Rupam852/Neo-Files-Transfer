@@ -739,6 +739,101 @@ app.post('/auth/ensure-user', express.json(), async (req, res) => {
   }
 })
 
+// Super Admin: Permanently delete a user account (auth.users + profile + files metadata + storage nodes)
+app.delete('/admin/users', express.json(), async (req, res) => {
+  try {
+    const supabaseAdmin = getSupabaseAdmin()
+    const caller = await getAuthenticatedUser(req, supabaseAdmin)
+    const callerEmail = (caller.email || '').trim().toLowerCase()
+
+    const { data: callerAdmin } = await supabaseAdmin
+      .from('admins')
+      .select('role')
+      .eq('email', callerEmail)
+      .maybeSingle()
+
+    if (callerAdmin?.role !== 'super_admin') {
+      return res.status(403).json({ error: 'Only the Super Administrator can delete user accounts.' })
+    }
+
+    const targetEmail = (req.body?.email || req.query?.email || '').trim().toLowerCase()
+    if (!targetEmail) {
+      return res.status(400).json({ error: 'Target user email is required.' })
+    }
+
+    if (targetEmail === callerEmail) {
+      return res.status(400).json({ error: 'You cannot delete your own account.' })
+    }
+
+    const { data: targetIsAdmin } = await supabaseAdmin
+      .from('admins')
+      .select('id')
+      .eq('email', targetEmail)
+      .maybeSingle()
+
+    if (targetIsAdmin) {
+      return res.status(403).json({ error: 'Cannot delete an administrator account. Revoke admin access first.' })
+    }
+
+    // Find user_id from user_profiles (or auth.users)
+    const { data: targetProfile } = await supabaseAdmin
+      .from('user_profiles')
+      .select('id')
+      .eq('email', targetEmail)
+      .maybeSingle()
+
+    let targetUserId = targetProfile?.id || null
+    if (!targetUserId) {
+      const { data: authList } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 1000 })
+      const matched = authList?.users?.find(u => (u.email || '').toLowerCase() === targetEmail)
+      if (matched) targetUserId = matched.id
+    }
+
+    if (targetUserId) {
+      const { data: userFiles } = await supabaseAdmin
+        .from('shared_files')
+        .select('id')
+        .eq('user_id', targetUserId)
+
+      const fileIds = (userFiles || []).map(f => f.id)
+      if (fileIds.length > 0) {
+        await supabaseAdmin.from('file_versions').delete().in('file_id', fileIds)
+        await supabaseAdmin.from('custom_share_links').delete().in('file_id', fileIds)
+        await supabaseAdmin.from('file_download_logs').delete().in('file_id', fileIds)
+      }
+
+      await supabaseAdmin.from('file_download_logs').delete().eq('owner_id', targetUserId)
+      await supabaseAdmin.from('activity_logs').delete().eq('user_id', targetUserId)
+      await supabaseAdmin.from('user_fcm_tokens').delete().eq('user_id', targetUserId)
+      await supabaseAdmin.from('notifications').delete().eq('user_id', targetUserId)
+      await supabaseAdmin.from('shared_files').delete().eq('user_id', targetUserId)
+      await supabaseAdmin.from('storage_nodes').delete().eq('owner_user_id', targetUserId)
+      await supabaseAdmin.from('user_profiles').delete().eq('id', targetUserId)
+    }
+
+    await supabaseAdmin.from('approved_users').delete().eq('email', targetEmail)
+    await supabaseAdmin.from('pending_registrations').delete().eq('email', targetEmail)
+
+    if (targetUserId) {
+      const { error: authDelErr } = await supabaseAdmin.auth.admin.deleteUser(targetUserId)
+      if (authDelErr) {
+        console.warn('auth.admin.deleteUser warning:', authDelErr.message)
+      }
+    }
+
+    await supabaseAdmin.from('admin_activity_logs').insert({
+      admin_id: caller.id,
+      action: 'user_deleted',
+      details: `Permanently deleted user account: ${targetEmail}`,
+    })
+
+    return res.status(200).json({ success: true, message: `User ${targetEmail} permanently deleted.` })
+  } catch (error) {
+    console.error('Delete user error:', error)
+    return res.status(error.statusCode || 500).json({ error: error.message || 'Failed to delete user account' })
+  }
+})
+
 // Test Backblaze B2 / S3 storage node credentials before saving
 app.post('/storage-nodes/test', express.json(), async (req, res) => {
   try {
