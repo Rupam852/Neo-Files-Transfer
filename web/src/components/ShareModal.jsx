@@ -50,13 +50,13 @@ export default function ShareModal({ file, sharingEnabled, onClose, onFileUpdate
   // Download page branding state (Feature 6)
   const [appName, setAppName] = useState(file?.app_name || '')
   const [releaseNotes, setReleaseNotes] = useState(file?.release_notes || '')
-  const [showReleaseNotesOnPage, setShowReleaseNotesOnPage] = useState(file?.show_release_notes !== false)
+  const [showReleaseNotesOnPage, setShowReleaseNotesOnPage] = useState(Boolean(file?.show_release_notes))
   const [savingBranding, setSavingBranding] = useState(false)
 
   useEffect(() => {
     setAppName(file?.app_name || '')
     setReleaseNotes(file?.release_notes || '')
-    setShowReleaseNotesOnPage(file?.show_release_notes !== false)
+    setShowReleaseNotesOnPage(Boolean(file?.show_release_notes))
   }, [file?.id])
 
   async function handleToggleShowReleaseNotes() {

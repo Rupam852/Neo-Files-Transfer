@@ -450,7 +450,7 @@ export default function DownloadPage() {
             </div>
 
             {/* Collapsible Release Notes / Changelog */}
-            {fileInfo?.show_release_notes !== false && (fileInfo?.release_notes || fileInfo?.apk_description) && (
+            {fileInfo?.show_release_notes === true && (fileInfo?.release_notes || fileInfo?.apk_description) && (
               <div className="bg-muted/40 border border-border rounded-2xl overflow-hidden">
                 <button
                   type="button"
