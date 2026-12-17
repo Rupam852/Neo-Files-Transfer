@@ -21,7 +21,9 @@ export default function DashboardPage({ onNavigate }) {
 
   function goTo(path) {
     if (onNavigate) {
-      const tab = path.split('/').pop() || 'dashboard'
+      const cleanPath = path.split('?')[0]
+      const tab = cleanPath.split('/').pop() || 'dashboard'
+      if (path.includes('?')) navigate(path)
       onNavigate(tab)
     } else {
       navigate(path)
@@ -189,7 +191,7 @@ export default function DashboardPage({ onNavigate }) {
             </h2>
             <button
               type="button"
-              onClick={() => navigate('/dashboard/settings?tab=b2')}
+              onClick={() => goTo('/dashboard/settings?tab=b2')}
               className="text-xs font-semibold text-primary hover:underline"
             >
               Manage Buckets
