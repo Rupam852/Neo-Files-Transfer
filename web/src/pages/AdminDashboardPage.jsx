@@ -338,7 +338,7 @@ export default function AdminDashboardPage() {
 
         setApprovedUsers(prev => prev.filter(u => u.email?.toLowerCase() !== email.toLowerCase()))
         toast.success(`User ${email} permanently deleted`)
-        await fetchData(false)
+        fetchData(false)
       },
     })
   }

@@ -796,36 +796,51 @@ app.delete('/admin/users', express.json(), async (req, res) => {
         .eq('user_id', targetUserId)
 
       const fileIds = (userFiles || []).map(f => f.id)
+
+      // Batch 1: Child tables in parallel
+      const batch1 = [
+        supabaseAdmin.from('file_download_logs').delete().eq('owner_id', targetUserId),
+        supabaseAdmin.from('activity_logs').delete().eq('user_id', targetUserId),
+        supabaseAdmin.from('user_fcm_tokens').delete().eq('user_id', targetUserId),
+        supabaseAdmin.from('notifications').delete().eq('user_id', targetUserId),
+      ]
       if (fileIds.length > 0) {
-        await supabaseAdmin.from('file_versions').delete().in('file_id', fileIds)
-        await supabaseAdmin.from('custom_share_links').delete().in('file_id', fileIds)
-        await supabaseAdmin.from('file_download_logs').delete().in('file_id', fileIds)
+        batch1.push(
+          supabaseAdmin.from('file_versions').delete().in('file_id', fileIds),
+          supabaseAdmin.from('custom_share_links').delete().in('file_id', fileIds),
+          supabaseAdmin.from('file_download_logs').delete().in('file_id', fileIds),
+        )
       }
+      await Promise.all(batch1)
 
-      await supabaseAdmin.from('file_download_logs').delete().eq('owner_id', targetUserId)
-      await supabaseAdmin.from('activity_logs').delete().eq('user_id', targetUserId)
-      await supabaseAdmin.from('user_fcm_tokens').delete().eq('user_id', targetUserId)
-      await supabaseAdmin.from('notifications').delete().eq('user_id', targetUserId)
-      await supabaseAdmin.from('shared_files').delete().eq('user_id', targetUserId)
-      await supabaseAdmin.from('storage_nodes').delete().eq('owner_user_id', targetUserId)
-      await supabaseAdmin.from('user_profiles').delete().eq('id', targetUserId)
+      // Batch 2: Files, storage nodes, and approval rows in parallel
+      await Promise.all([
+        supabaseAdmin.from('shared_files').delete().eq('user_id', targetUserId),
+        supabaseAdmin.from('storage_nodes').delete().eq('owner_user_id', targetUserId),
+        supabaseAdmin.from('approved_users').delete().eq('email', targetEmail),
+        supabaseAdmin.from('pending_registrations').delete().eq('email', targetEmail),
+      ])
+
+      // Batch 3: Profile and auth user in parallel
+      await Promise.all([
+        supabaseAdmin.from('user_profiles').delete().eq('id', targetUserId),
+        supabaseAdmin.auth.admin.deleteUser(targetUserId).catch(err =>
+          console.warn('auth.admin.deleteUser warning:', err?.message)
+        ),
+      ])
+    } else {
+      await Promise.all([
+        supabaseAdmin.from('approved_users').delete().eq('email', targetEmail),
+        supabaseAdmin.from('pending_registrations').delete().eq('email', targetEmail),
+      ])
     }
 
-    await supabaseAdmin.from('approved_users').delete().eq('email', targetEmail)
-    await supabaseAdmin.from('pending_registrations').delete().eq('email', targetEmail)
-
-    if (targetUserId) {
-      const { error: authDelErr } = await supabaseAdmin.auth.admin.deleteUser(targetUserId)
-      if (authDelErr) {
-        console.warn('auth.admin.deleteUser warning:', authDelErr.message)
-      }
-    }
-
-    await supabaseAdmin.from('admin_activity_logs').insert({
+    // Non-blocking audit log
+    supabaseAdmin.from('admin_activity_logs').insert({
       admin_id: caller.id,
       action: 'user_deleted',
       details: `Permanently deleted user account: ${targetEmail}`,
-    })
+    }).then(() => {}).catch(() => {})
 
     return res.status(200).json({ success: true, message: `User ${targetEmail} permanently deleted.` })
   } catch (error) {
