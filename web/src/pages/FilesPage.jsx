@@ -8,7 +8,7 @@ import {
   Share2, History, FileText, Image, Video, Archive, Table,
   Presentation, File, SortAsc, Plus, Folder, ChevronRight,
   CheckSquare, Square, FolderInput, X, Code2, BarChart2, Eye,
-  RotateCcw, Trash, ShieldCheck,
+  RotateCcw, Trash, ShieldCheck, LayoutGrid, List,
 } from 'lucide-react'
 import { formatFileSize, formatUploadSpeed, formatDate, getExtension, generateShareUrl, generateDirectDownloadUrl, generateMediaPreviewUrl, formatErrorMessage } from '../utils/helpers'
 import { useNavigate } from 'react-router-dom'
@@ -126,6 +126,7 @@ export default function FilesPage({ onViewVersions }) {
   })
 
   const [uploadQueue, setUploadQueue] = useState([])
+  const [fileLayout, setFileLayout] = useState(() => localStorage.getItem('filesLayout') || 'list')
   const [blockedExtensions, setBlockedExtensions] = useState(DEFAULT_BLOCKED_EXTENSIONS)
 
   useEffect(() => {
@@ -1461,6 +1462,28 @@ export default function FilesPage({ onViewVersions }) {
             <option value="file_size-desc">Largest First</option>
             <option value="file_size-asc">Smallest First</option>
           </select>
+          <div className="hidden md:flex items-center bg-muted/60 p-1 rounded-xl border border-border ml-1">
+            <button
+              type="button"
+              onClick={() => { setFileLayout('list'); localStorage.setItem('filesLayout', 'list') }}
+              className={`p-1.5 rounded-lg transition-all ${fileLayout === 'list'
+                ? 'bg-card text-foreground shadow-sm border border-border'
+                : 'text-muted-foreground hover:text-foreground'}`}
+              title="List View"
+            >
+              <List size={16} />
+            </button>
+            <button
+              type="button"
+              onClick={() => { setFileLayout('grid'); localStorage.setItem('filesLayout', 'grid') }}
+              className={`p-1.5 rounded-lg transition-all ${fileLayout === 'grid'
+                ? 'bg-card text-foreground shadow-sm border border-border'
+                : 'text-muted-foreground hover:text-foreground'}`}
+              title="Grid View"
+            >
+              <LayoutGrid size={16} />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1531,7 +1554,255 @@ export default function FilesPage({ onViewVersions }) {
               </div>
             </div>
           )}
-          <div className="overflow-x-auto flex-grow min-h-[280px]">
+          {/* Mobile Card View (< md) */}
+          <div className="md:hidden divide-y divide-border">
+            {filteredFiles.map((file, idx) => {
+              const Icon = getIconComponent(file)
+              const isSelected = selectedIds.has(file.id)
+              return (
+                <div
+                  key={`mobile-${file.id}`}
+                  className={`p-3.5 transition-colors ${isSelected ? 'bg-primary/5' : 'hover:bg-muted/30'}`}
+                >
+                  <div className="flex items-start gap-3">
+                    <button
+                      onClick={(e) => { e.stopPropagation(); toggleSelect(file.id, idx, e) }}
+                      className="mt-1 text-muted-foreground hover:text-primary transition-colors flex-shrink-0"
+                    >
+                      {isSelected ? <CheckSquare size={18} className="text-primary" /> : <Square size={18} />}
+                    </button>
+                    <div
+                      className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer"
+                      onClick={() => {
+                        if (file.is_folder) {
+                          handleOpenFolder(file)
+                        } else if (viewMode === 'files') {
+                          setPreviewModalFile(file)
+                        }
+                      }}
+                    >
+                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 border ${isSelected ? 'bg-primary/15 border-primary/30' : 'bg-muted/60 border-border'}`}>
+                        <Icon size={18} className={isSelected ? 'text-primary' : 'text-muted-foreground'} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-semibold text-foreground truncate">{file.file_name}</p>
+                        <div className="flex items-center gap-2 mt-0.5 text-xs text-muted-foreground">
+                          <span>{file.is_folder ? 'Folder' : formatFileSize(file.file_size || 0)}</span>
+                          {!file.is_folder && <span>• v{file.current_version_num}</span>}
+                        </div>
+                      </div>
+                    </div>
+                    {viewMode === 'files' ? (
+                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border flex-shrink-0 ${file.sharing_status === 'public'
+                        ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
+                        : 'bg-amber-500/10 text-amber-500 border-amber-500/20'}`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${file.sharing_status === 'public' ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                        {file.sharing_status}
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-red-500/10 text-red-500 border border-red-500/20 flex-shrink-0">
+                        Trash
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Mobile Quick Actions */}
+                  <div className="flex items-center justify-end gap-1.5 mt-2.5 pt-2 border-t border-border/60">
+                    {viewMode === 'files' ? (
+                      <>
+                        {!file.is_folder && (
+                          <button
+                            onClick={() => setPreviewModalFile(file)}
+                            className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-muted/60 hover:bg-muted text-foreground flex items-center gap-1"
+                          >
+                            <Eye size={13} className="text-indigo-400" /> Preview
+                          </button>
+                        )}
+                        <button
+                          onClick={() => setShareModal(file)}
+                          className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-primary/10 hover:bg-primary/20 text-primary flex items-center gap-1"
+                        >
+                          <Share2 size={13} /> Share
+                        </button>
+                        {!file.is_folder && (
+                          <button
+                            onClick={() => {
+                              if (onViewVersions) onViewVersions(file.id)
+                              else navigate(`/dashboard/files/${file.id}/versions`)
+                            }}
+                            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
+                            title="Versions"
+                          >
+                            <History size={15} />
+                          </button>
+                        )}
+                        <button
+                          onClick={() => {
+                            setRenameModal(file)
+                            setNewName(file.file_name.replace(/\.[^/.]+$/, ''))
+                          }}
+                          className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
+                          title="Rename"
+                        >
+                          <Pencil size={15} />
+                        </button>
+                        <button
+                          onClick={() => handleSoftDelete(file)}
+                          className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/10"
+                          title="Move to Trash"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          onClick={() => handleRestoreFile(file)}
+                          className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20 flex items-center gap-1"
+                        >
+                          <RotateCcw size={13} /> Restore
+                        </button>
+                        <button
+                          onClick={() => setDeleteConfirm(file)}
+                          className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-red-500/10 text-red-500 hover:bg-red-500/20 flex items-center gap-1"
+                        >
+                          <Trash2 size={13} /> Delete
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+
+          {/* Desktop Grid View (md+ when fileLayout === 'grid') */}
+          {fileLayout === 'grid' && (
+            <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 p-4 flex-grow content-start">
+              {filteredFiles.map((file, idx) => {
+                const Icon = getIconComponent(file)
+                const isSelected = selectedIds.has(file.id)
+                return (
+                  <div
+                    key={`grid-${file.id}`}
+                    onDoubleClick={() => {
+                      if (file.is_folder) handleOpenFolder(file)
+                      else if (file.unique_share_hash && viewMode === 'files') setPreviewModalFile(file)
+                    }}
+                    className={`group rounded-2xl border p-4 flex flex-col justify-between transition-all ${isSelected
+                      ? 'bg-primary/5 border-primary/40 shadow-sm'
+                      : 'bg-card border-border hover:border-primary/30 hover:shadow-md'
+                      }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-3">
+                        <button
+                          onClick={(e) => { e.stopPropagation(); toggleSelect(file.id, idx, e) }}
+                          className="text-muted-foreground hover:text-primary transition-colors"
+                        >
+                          {isSelected ? <CheckSquare size={17} className="text-primary" /> : <Square size={17} />}
+                        </button>
+                        {viewMode === 'files' ? (
+                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${file.sharing_status === 'public'
+                            ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
+                            : 'bg-amber-500/10 text-amber-500 border-amber-500/20'}`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${file.sharing_status === 'public' ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                            {file.sharing_status}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-red-500/10 text-red-500 border border-red-500/20">
+                            In Trash
+                          </span>
+                        )}
+                      </div>
+
+                      <div
+                        className="cursor-pointer flex items-center gap-3 mb-3"
+                        onClick={() => {
+                          if (file.is_folder) handleOpenFolder(file)
+                          else if (viewMode === 'files') setPreviewModalFile(file)
+                        }}
+                      >
+                        <div className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 border transition-colors ${isSelected ? 'bg-primary/15 border-primary/30' : 'bg-muted/60 border-border group-hover:bg-primary/10'}`}>
+                          <Icon size={20} className={isSelected ? 'text-primary' : 'text-muted-foreground group-hover:text-primary'} />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold text-foreground group-hover:text-primary truncate transition-colors" title={file.file_name}>
+                            {file.file_name}
+                          </p>
+                          <p className="text-xs text-muted-foreground mt-0.5">
+                            {file.is_folder ? 'Folder' : `${formatFileSize(file.file_size || 0)} • v${file.current_version_num}`}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-2.5 border-t border-border/70">
+                      <span className="text-[11px] text-muted-foreground">{formatDate(file.created_at)}</span>
+                      <div className="flex items-center gap-1">
+                        {viewMode === 'files' ? (
+                          <>
+                            <button
+                              onClick={() => setShareModal(file)}
+                              className="p-1.5 rounded-lg text-primary hover:bg-primary/10 transition-colors"
+                              title="Share & Security Links"
+                            >
+                              <Share2 size={15} />
+                            </button>
+                            {!file.is_folder && (
+                              <button
+                                onClick={() => setAnalyticsModalFile(file)}
+                                className="p-1.5 rounded-lg text-emerald-500 hover:bg-emerald-500/10 transition-colors"
+                                title="Analytics"
+                              >
+                                <BarChart2 size={15} />
+                              </button>
+                            )}
+                            <button
+                              onClick={() => {
+                                setRenameModal(file)
+                                setNewName(file.file_name.replace(/\.[^/.]+$/, ''))
+                              }}
+                              className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                              title="Rename"
+                            >
+                              <Pencil size={15} />
+                            </button>
+                            <button
+                              onClick={() => handleSoftDelete(file)}
+                              className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/10 transition-colors"
+                              title="Move to Trash"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <button
+                              onClick={() => handleRestoreFile(file)}
+                              className="p-1.5 rounded-lg text-emerald-500 hover:bg-emerald-500/10 transition-colors"
+                              title="Restore"
+                            >
+                              <RotateCcw size={15} />
+                            </button>
+                            <button
+                              onClick={() => setDeleteConfirm(file)}
+                              className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/10 transition-colors"
+                              title="Delete Permanently"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+
+          <div className={`${fileLayout === 'grid' ? 'hidden' : 'hidden md:block'} overflow-x-auto flex-grow min-h-[280px]`}>
             <table className="w-full">
               <thead>
                 <tr className="bg-dark-500 border-b border-dark-300">

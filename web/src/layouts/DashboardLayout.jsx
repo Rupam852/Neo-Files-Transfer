@@ -10,8 +10,11 @@ import {
   X,
   Upload,
   ChevronDown,
+  HardDrive,
 } from 'lucide-react'
 import { useState, useRef, useEffect } from 'react'
+import { supabase } from '../services/supabase'
+import { formatFileSize } from '../utils/helpers'
 
 // Import Dashboard Pages directly for State-based rendering
 import DashboardPage from '../pages/DashboardPage'
@@ -31,11 +34,35 @@ const navItems = [
 ]
 
 export default function DashboardLayout() {
-  const { profile, signOut } = useAuth()
+  const { user, profile, signOut } = useAuth()
   const navigate = useNavigate()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false)
+  const [storageSummary, setStorageSummary] = useState({ used: 0, max: 0, count: 0, provider: '' })
+
+  useEffect(() => {
+    if (!user?.id) return
+    let active = true
+    const loadStorage = async () => {
+      try {
+        const { data } = await supabase
+          .from('storage_nodes')
+          .select('used_bytes, max_bytes, endpoint')
+          .eq('owner_user_id', user.id)
+          .eq('is_active', true)
+        if (!active || !data) return
+        const used = data.reduce((s, n) => s + (Number(n.used_bytes) || 0), 0)
+        const max = data.reduce((s, n) => s + (Number(n.max_bytes) || 0), 0)
+        const hasR2 = data.some(n => /\.r2\.cloudflarestorage\.com/i.test(n.endpoint || ''))
+        const hasB2 = data.some(n => !/\.r2\.cloudflarestorage\.com/i.test(n.endpoint || ''))
+        const provider = data.length === 0 ? '' : hasR2 && hasB2 ? 'B2 + R2' : hasR2 ? 'R2' : 'B2'
+        setStorageSummary({ used, max, count: data.length, provider })
+      } catch (_) {}
+    }
+    loadStorage()
+    return () => { active = false }
+  }, [user?.id])
   const profileRef = useRef(null)
 
   const getTabFromPath = () => {
@@ -223,7 +250,7 @@ export default function DashboardLayout() {
         </div>
 
         {/* Nav */}
-        <nav className="p-4 space-y-1">
+        <nav className="p-3.5 space-y-1">
           {navItems.map(item => (
             <button
               key={item.id}
@@ -231,40 +258,74 @@ export default function DashboardLayout() {
                 navigateTab(item.id)
                 setSidebarOpen(false)
               }}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
                 currentTab === item.id
-                  ? 'bg-primary-600/20 text-primary-400'
-                  : 'text-muted-foreground hover:bg-dark-500 hover:text-foreground'
+                  ? 'bg-primary text-primary-foreground shadow-sm shadow-primary/20'
+                  : 'text-muted-foreground hover:bg-muted hover:text-foreground'
               }`}
             >
-              <item.icon size={20} />
+              <item.icon size={19} />
               {item.label}
             </button>
           ))}
         </nav>
 
-        {/* User Info at Bottom */}
-        <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-dark-400">
+        {/* Bottom Storage Quota Mini-Bar + User Info */}
+        <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-border space-y-3.5 bg-card/60 backdrop-blur-sm">
+          <button
+            type="button"
+            onClick={() => {
+              navigate('/dashboard/settings?tab=b2')
+              setSidebarOpen(false)
+            }}
+            className="w-full text-left p-3 rounded-xl bg-muted/60 hover:bg-muted border border-border transition-colors space-y-2"
+          >
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-semibold text-foreground flex items-center gap-1.5">
+                <HardDrive size={13} className="text-primary" />
+                {storageSummary.count > 0 ? `Storage (${storageSummary.provider})` : 'No Bucket'}
+              </span>
+              <span className="text-[11px] text-muted-foreground font-medium">
+                {storageSummary.max > 0
+                  ? `${Math.min(100, Math.round((storageSummary.used / storageSummary.max) * 100))}%`
+                  : 'Setup'}
+              </span>
+            </div>
+            <div className="h-1.5 w-full rounded-full bg-secondary overflow-hidden">
+              <div
+                className="h-full bg-primary rounded-full transition-all duration-300"
+                style={{
+                  width: `${storageSummary.max > 0 ? Math.min(100, Math.round((storageSummary.used / storageSummary.max) * 100)) : 0}%`,
+                }}
+              />
+            </div>
+            <p className="text-[11px] text-muted-foreground truncate">
+              {storageSummary.count > 0
+                ? `${formatFileSize(storageSummary.used)} of ${formatFileSize(storageSummary.max)} used`
+                : 'Connect B2 or R2 in Settings'}
+            </p>
+          </button>
+
           <div className="flex items-center gap-3">
             <img
               src={profile?.avatar_url || '/favicon.svg'}
               alt="Avatar"
-              className="w-9 h-9 rounded-full object-cover ring-2 ring-dark-300"
+              className="w-9 h-9 rounded-full object-cover ring-2 ring-border"
             />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-foreground truncate">
                 {profile?.name || 'User'}
               </p>
-              <p className="text-xs text-gray-500 truncate">
+              <p className="text-xs text-muted-foreground truncate">
                 {profile?.email || ''}
               </p>
             </div>
             <button
               onClick={handleSignOut}
-              className="text-gray-500 hover:text-red-400 transition-colors"
+              className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
               title="Sign Out"
             >
-              <LogOut size={18} />
+              <LogOut size={17} />
             </button>
           </div>
         </div>
@@ -272,15 +333,18 @@ export default function DashboardLayout() {
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Header */}
-        <header className="h-16 bg-dark-700 border-b border-dark-400 flex items-center justify-between px-4 lg:px-6">
-          <div className="flex items-center gap-4">
+        {/* Sticky Glass Top Header */}
+        <header className="sticky top-0 z-30 h-16 bg-card/85 backdrop-blur-xl border-b border-border flex items-center justify-between px-4 lg:px-6">
+          <div className="flex items-center gap-3">
             <button
-              className="lg:hidden text-muted-foreground hover:text-foreground"
+              className="lg:hidden p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
               onClick={() => setSidebarOpen(true)}
             >
-              <Menu size={24} />
+              <Menu size={22} />
             </button>
+            <span className="font-semibold text-sm sm:text-base text-foreground capitalize font-['Space_Grotesk']">
+              {currentTab === 'shared' ? 'Shared Files' : currentTab}
+            </span>
           </div>
 
           <div className="flex items-center gap-3">

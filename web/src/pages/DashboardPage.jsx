@@ -4,6 +4,7 @@ import { supabase } from '../services/supabase'
 import { Files, Share2, Globe, Download, FolderOpen, X, Copy, Check, ExternalLink, HardDrive } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'react-hot-toast'
+import { formatFileSize } from '../utils/helpers'
 import {
   Dialog,
   DialogContent,
@@ -38,25 +39,28 @@ export default function DashboardPage({ onNavigate }) {
   const [showDownloadsModal, setShowDownloadsModal] = useState(false)
   const [copiedId, setCopiedId] = useState(null)
   const [hasB2Bucket, setHasB2Bucket] = useState(true)
+  const [storageNodes, setStorageNodes] = useState([])
   const [showB2SetupModal, setShowB2SetupModal] = useState(false)
 
   useEffect(() => {
     async function loadStats() {
       if (!user) return
       try {
-        const [{ data: files }, { count: b2Count }] = await Promise.all([
+        const [{ data: files }, { data: nodesData }] = await Promise.all([
           supabase
             .from('shared_files')
             .select('id, file_name, sharing_status, unique_share_hash, is_folder, download_count, created_at')
             .eq('user_id', user.id),
           supabase
             .from('storage_nodes')
-            .select('id', { count: 'exact', head: true })
+            .select('id, label, bucket_name, endpoint, used_bytes, max_bytes')
             .eq('owner_user_id', user.id)
             .eq('is_active', true),
         ])
 
-        const connected = (b2Count || 0) > 0
+        const nodes = nodesData || []
+        setStorageNodes(nodes)
+        const connected = nodes.length > 0
         setHasB2Bucket(connected)
         if (!connected && !sessionStorage.getItem('neo_b2_prompt_dismissed')) {
           setShowB2SetupModal(true)
@@ -134,8 +138,8 @@ export default function DashboardPage({ onNavigate }) {
         </div>
       )}
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Stats Grid (2x2 on mobile, 4 cols on desktop) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <StatCard
           icon={Files}
           label="Total Files"
@@ -173,6 +177,52 @@ export default function DashboardPage({ onNavigate }) {
           hint="Click for download counts"
         />
       </div>
+
+      {/* Connected Storage Overview Card */}
+      {storageNodes.length > 0 && (
+        <div className="card space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-semibold text-foreground flex items-center gap-2 text-sm sm:text-base">
+              <HardDrive size={18} className="text-primary" /> Connected Cloud Storage
+            </h2>
+            <button
+              type="button"
+              onClick={() => navigate('/dashboard/settings?tab=b2')}
+              className="text-xs font-semibold text-primary hover:underline"
+            >
+              Manage Buckets
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {storageNodes.map(node => {
+              const used = Number(node.used_bytes) || 0
+              const max = Number(node.max_bytes) || 1
+              const pct = Math.min(100, Math.round((used / max) * 100))
+              const isR2 = /\.r2\.cloudflarestorage\.com/i.test(node.endpoint || '')
+              return (
+                <div key={node.id} className="p-3.5 rounded-xl bg-muted/50 border border-border space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-sm font-semibold text-foreground truncate">{node.label}</span>
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-primary/10 text-primary border border-primary/20">
+                        {isR2 ? 'R2' : 'B2'}
+                      </span>
+                    </div>
+                    <span className="text-xs text-muted-foreground font-medium shrink-0">{pct}%</span>
+                  </div>
+                  <div className="h-1.5 w-full rounded-full bg-secondary overflow-hidden">
+                    <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${pct}%` }} />
+                  </div>
+                  <div className="flex justify-between text-[11px] text-muted-foreground">
+                    <span>Used: {formatFileSize(used)}</span>
+                    <span>Capacity: {formatFileSize(max)}</span>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Quick Actions */}
       <div className="card">

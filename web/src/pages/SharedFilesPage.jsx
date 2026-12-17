@@ -68,55 +68,64 @@ export default function SharedFilesPage() {
   }
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold text-gray-50">Shared Files</h1>
-      <p className="text-gray-500 text-sm">
-        Manage your file share links. Toggle between public and private access.
-      </p>
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-2xl font-bold text-foreground font-['Space_Grotesk']">Shared Files</h1>
+        <p className="text-muted-foreground text-sm mt-1">
+          Manage your file share links. Toggle between public and private access.
+        </p>
+      </div>
 
       {files.length === 0 ? (
-        <div className="card text-center py-12">
-          <Link2 size={48} className="mx-auto text-gray-500 mb-4" />
-          <p className="text-gray-500">No shared files yet. Upload a file to generate a share link.</p>
+        <div className="bg-card border border-border rounded-2xl text-center py-12 px-6">
+          <Link2 size={44} className="mx-auto text-muted-foreground mb-3 opacity-60" />
+          <p className="text-muted-foreground text-sm">No shared files yet. Upload a file to generate a share link.</p>
         </div>
       ) : (
         <div className="space-y-3">
           {files.map(file => (
-            <div key={file.id} className="card flex flex-col sm:flex-row sm:items-center gap-4">
+            <div key={file.id} className="bg-card border border-border rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-4 hover:border-primary/30 transition-all">
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-1">
-                  <h3 className="text-sm font-medium text-foreground truncate">{file.file_name}</h3>
+                <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                  <h3 className="text-sm font-semibold text-foreground truncate">{file.file_name}</h3>
                   <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${
                     file.sharing_status === 'public'
-                      ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                      : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                      ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
+                      : 'bg-amber-500/10 text-amber-500 border-amber-500/20'
                   }`}>
-                    {file.sharing_status === 'public' ? <Globe size={12} className="text-emerald-400 animate-pulse" /> : <Lock size={12} className="text-amber-400" />}
+                    {file.sharing_status === 'public' ? <Globe size={12} className="text-emerald-500 animate-pulse" /> : <Lock size={12} className="text-amber-500" />}
                     {file.sharing_status}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <code className="text-xs text-gray-500 bg-dark-500 px-2 py-1 rounded truncate max-w-xs">
+                  <code className="text-xs text-muted-foreground bg-muted/70 border border-border px-2.5 py-1 rounded-lg truncate max-w-xs sm:max-w-md">
                     {generateShareUrl(file.unique_share_hash)}
                   </code>
+                  <button
+                    onClick={() => copyLink(file.unique_share_hash)}
+                    className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                    title="Copy link"
+                  >
+                    <Copy size={14} />
+                  </button>
                 </div>
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="text-xs text-muted-foreground mt-1.5">
                   Created {formatDate(file.created_at)} · v{file.current_version_num}
                 </p>
               </div>
-              <div className="flex items-center gap-2 flex-shrink-0">
+              <div className="flex items-center gap-2 flex-shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-border/60">
                 <button
                   onClick={() => setShareModal(file)}
-                  className="btn-secondary text-sm flex items-center gap-1.5"
+                  className="btn-secondary text-sm flex items-center gap-1.5 flex-1 sm:flex-initial justify-center"
                 >
                   <Copy size={14} /> Share
                 </button>
                 <button
                   onClick={() => toggleStatus(file)}
-                  className={`text-sm flex items-center gap-1.5 py-2 px-4 rounded-lg font-medium transition-colors border ${
+                  className={`text-sm flex items-center gap-1.5 py-2 px-4 rounded-xl font-medium transition-colors border flex-1 sm:flex-initial justify-center ${
                     file.sharing_status === 'public'
-                      ? 'bg-dark-500 text-foreground/90 border-dark-300 hover:bg-dark-400 hover:text-foreground'
-                      : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20 hover:bg-emerald-500/20'
+                      ? 'bg-muted/60 text-foreground border-border hover:bg-muted'
+                      : 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20 hover:bg-emerald-500/20'
                   }`}
                 >
                   {file.sharing_status === 'public' ? (
@@ -133,8 +142,8 @@ export default function SharedFilesPage() {
 
       {/* Share Links Modal */}
       {shareModal && (
-        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={() => setShareModal(null)}>
-          <div className="bg-dark-600 rounded-xl shadow-xl p-6 w-full max-w-md" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShareModal(null)}>
+          <div className="bg-card border border-border rounded-2xl shadow-2xl p-6 w-full max-w-md" onClick={e => e.stopPropagation()}>
             <div className="space-y-5 font-sans text-left">
               <div>
                 <h3 className="font-semibold text-foreground text-lg font-['Space_Grotesk'] mb-1">Share File</h3>

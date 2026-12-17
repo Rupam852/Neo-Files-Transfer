@@ -349,23 +349,29 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-foreground font-['Space_Grotesk']">Settings</h1>
+      <div>
+        <h1 className="text-2xl font-bold text-foreground font-['Space_Grotesk']">Settings</h1>
+        <p className="text-sm text-muted-foreground mt-1">
+          Manage your profile, cloud storage nodes, and account preferences.
+        </p>
+      </div>
 
-      {/* Tabs */}
-      <div className="flex border-b border-dark-400 gap-4">
+      {/* Segmented Pill Tabs */}
+      <div className="flex flex-wrap gap-1.5 p-1.5 bg-muted/60 border border-border rounded-2xl w-fit">
         {tabs.map(tab => {
           const Icon = tab.icon
+          const isActive = activeTab === tab.id
           return (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`pb-3 px-1 text-sm font-medium flex items-center gap-2 border-b-2 transition-colors ${
-                activeTab === tab.id
-                  ? 'border-indigo-500 text-indigo-400'
-                  : 'border-transparent text-muted-foreground hover:text-foreground'
+              className={`px-3.5 py-2 rounded-xl text-sm font-medium flex items-center gap-2 transition-all ${
+                isActive
+                  ? 'bg-card text-foreground shadow-sm border border-border'
+                  : 'text-muted-foreground hover:text-foreground border border-transparent'
               }`}
             >
-              <Icon size={16} />
+              <Icon size={16} className={isActive ? 'text-primary' : ''} />
               {tab.label}
             </button>
           )
@@ -374,10 +380,22 @@ export default function SettingsPage() {
 
       {/* Profile Tab */}
       {activeTab === 'profile' && (
-        <div className="card max-w-lg space-y-4">
-          <h3 className="font-semibold text-foreground">Profile Information</h3>
+        <div className="bg-card border border-border rounded-2xl p-5 sm:p-6 max-w-xl space-y-5">
+          <div className="flex items-center gap-4 pb-5 border-b border-border">
+            <div className="w-14 h-14 rounded-2xl bg-primary/15 border border-primary/25 text-primary flex items-center justify-center text-xl font-bold flex-shrink-0">
+              {(displayName || profile?.email || 'U').charAt(0).toUpperCase()}
+            </div>
+            <div className="min-w-0 flex-1">
+              <h3 className="font-semibold text-foreground text-base truncate">{displayName || 'NeoFiles User'}</h3>
+              <p className="text-xs text-muted-foreground truncate">{profile?.email}</p>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-primary/10 text-primary border border-primary/20 mt-1.5 capitalize">
+                {profile?.role || 'user'}
+              </span>
+            </div>
+          </div>
+
           <div>
-            <label className="block text-sm font-medium text-foreground/90 mb-1">
+            <label className="block text-sm font-medium text-foreground/90 mb-1.5">
               Display Name
             </label>
             <input
@@ -388,7 +406,7 @@ export default function SettingsPage() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-foreground/90 mb-1">
+            <label className="block text-sm font-medium text-foreground/90 mb-1.5">
               Email
             </label>
             <input
