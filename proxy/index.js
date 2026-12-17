@@ -678,20 +678,13 @@ app.post('/auth/ensure-user', express.json(), async (req, res) => {
       })
     }
 
-    const name =
-      (req.body?.name || '').trim() ||
-      user.user_metadata?.full_name ||
-      user.user_metadata?.name ||
-      email.split('@')[0]
-
     const { data: inserted, error: insertErr } = await supabaseAdmin
       .from('approved_users')
       .insert({
         email,
-        name,
         is_paused: false,
         approved_at: new Date().toISOString(),
-        approved_by: 'auto_signup',
+        approved_by: null,
       })
       .select('id, is_paused')
       .single()
