@@ -79,7 +79,7 @@ const ICON_MAP = {
   'file': File,
 }
 
-export default function FilesPage({ onViewVersions }) {
+export default function FilesPage({ onViewVersions, initialViewMode = 'files' }) {
   const { user, profile, sharingEnabled } = useAuth()
   const navigate = useNavigate()
   const fileInputRef = useRef(null)
@@ -104,7 +104,15 @@ export default function FilesPage({ onViewVersions }) {
   const [versionApiModalFile, setVersionApiModalFile] = useState(null)
   const [previewModalFile, setPreviewModalFile] = useState(null)
   const [analyticsModalFile, setAnalyticsModalFile] = useState(null)
-  const [viewMode, setViewMode] = useState('files') // 'files' | 'trash'
+  const [viewMode, setViewMode] = useState(initialViewMode) // 'files' | 'trash'
+
+  useEffect(() => {
+    setViewMode(initialViewMode)
+    setCurrentFolder(null)
+    setFolderPath([])
+    setSelectedIds(new Set())
+    setSearch('')
+  }, [initialViewMode])
   const menuRef = useRef(null)
 
   // Folders and batching states
@@ -1478,47 +1486,17 @@ export default function FilesPage({ onViewVersions }) {
         </div>
       )}
 
-      {/* View Mode & Header Bar */}
+      {/* Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         {/* Title / Breadcrumb navigation */}
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-1 bg-dark-700/80 p-1 rounded-xl border border-dark-400">
-            <button
-              onClick={() => {
-                setViewMode('files')
-                setCurrentFolder(null)
-                setFolderPath([])
-                setSelectedIds(new Set())
-              }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${viewMode === 'files'
-                  ? 'bg-primary-500 text-white shadow-md shadow-primary-500/20'
-                  : 'text-muted-foreground hover:text-foreground'
-                }`}
-            >
-              <Folder size={14} /> My Files
-            </button>
-            <button
-              onClick={() => {
-                setViewMode('trash')
-                setCurrentFolder(null)
-                setFolderPath([])
-                setSelectedIds(new Set())
-              }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${viewMode === 'trash'
-                  ? 'bg-red-500 text-white shadow-md shadow-red-500/20'
-                  : 'text-muted-foreground hover:text-foreground'
-                }`}
-            >
-              <Trash size={14} /> Recycle Bin
-            </button>
-          </div>
-
-          {viewMode === 'files' && (
-            <div className="flex flex-wrap items-center gap-2 text-base md:text-lg font-bold text-foreground ml-1">
+          {viewMode === 'files' ? (
+            <div className="flex flex-wrap items-center gap-2 text-base md:text-lg font-bold text-foreground">
               <button
                 onClick={handleNavigateRoot}
-                className="hover:text-primary-400 transition-colors duration-200 text-left"
+                className="hover:text-primary-400 transition-colors duration-200 text-left flex items-center gap-2"
               >
+                <Folder size={19} className="text-primary" />
                 Root
               </button>
               {folderPath.map((folder, index) => (
@@ -1533,12 +1511,16 @@ export default function FilesPage({ onViewVersions }) {
                 </span>
               ))}
             </div>
-          )}
-
-          {viewMode === 'trash' && (
-            <span className="text-xs text-amber-400/90 font-medium">
-              (Items in Recycle Bin are stored safely until permanently removed)
-            </span>
+          ) : (
+            <div className="flex flex-col gap-0.5">
+              <h1 className="text-xl md:text-2xl font-bold text-foreground font-['Space_Grotesk'] flex items-center gap-2">
+                <Trash size={20} className="text-red-400" />
+                Recycle Bin
+              </h1>
+              <span className="text-xs text-muted-foreground">
+                Items in Recycle Bin are stored safely until permanently removed
+              </span>
+            </div>
           )}
         </div>
 

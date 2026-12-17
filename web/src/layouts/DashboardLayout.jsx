@@ -13,6 +13,7 @@ import {
   HardDrive,
   Search,
   Bell,
+  Trash2,
 } from 'lucide-react'
 import { useState, useRef, useEffect } from 'react'
 import { supabase } from '../services/supabase'
@@ -34,6 +35,7 @@ const navItems = [
   { id: 'dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { id: 'files', icon: Files, label: 'Files' },
   { id: 'shared', icon: Share2, label: 'Shared Files' },
+  { id: 'trash', icon: Trash2, label: 'Recycle Bin' },
   { id: 'notifications', icon: Bell, label: 'Notifications' },
   { id: 'settings', icon: Settings, label: 'Settings' },
 ]
@@ -128,6 +130,7 @@ export default function DashboardLayout() {
       const path = window.location.pathname.toLowerCase()
       if (path.includes('/settings')) return 'settings'
       if (path.includes('/notifications')) return 'notifications'
+      if (path.includes('/trash') || path.includes('/recycle-bin')) return 'trash'
       if (path.includes('/shared')) return 'shared'
       if (path.includes('/versions')) return 'versions'
       if (path.includes('/files')) return 'files'
@@ -430,7 +433,13 @@ export default function DashboardLayout() {
               {(() => {
                 const activeNav = navItems.find(n => n.id === currentTab)
                 const ActiveIcon = activeNav?.icon || Files
-                const title = currentTab === 'shared' ? 'Shared Files' : currentTab === 'versions' ? 'File Versions' : currentTab
+                const title = currentTab === 'shared'
+                  ? 'Shared Files'
+                  : currentTab === 'trash'
+                    ? 'Recycle Bin'
+                    : currentTab === 'versions'
+                      ? 'File Versions'
+                      : currentTab
                 return (
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-primary/10 text-primary border border-primary/20 text-xs sm:text-sm font-semibold capitalize font-['Space_Grotesk'] truncate">
                     <ActiveIcon size={14} className="flex-shrink-0" />
@@ -471,7 +480,7 @@ export default function DashboardLayout() {
               </button>
             )}
 
-            {!['files', 'versions'].includes(currentTab) && (
+            {!['files', 'trash', 'versions'].includes(currentTab) && (
               <button
                 onClick={handleUploadClick}
                 className="btn-primary flex items-center gap-1.5 text-xs sm:text-sm py-2 px-3 sm:px-4 rounded-xl shadow-sm shadow-primary/20"
@@ -533,7 +542,8 @@ export default function DashboardLayout() {
         {/* Page Content */}
         <main ref={mainRef} className="flex-1 p-4 lg:p-6 overflow-auto">
           {currentTab === 'dashboard' && <DashboardPage onNavigate={(tab) => navigateTab(tab)} />}
-          {currentTab === 'files' && <FilesPage onViewVersions={(fileId) => navigateTab('versions', fileId)} />}
+          {currentTab === 'files' && <FilesPage key="files" initialViewMode="files" onViewVersions={(fileId) => navigateTab('versions', fileId)} />}
+          {currentTab === 'trash' && <FilesPage key="trash" initialViewMode="trash" onViewVersions={(fileId) => navigateTab('versions', fileId)} />}
           {currentTab === 'shared' && <SharedFilesPage />}
           {currentTab === 'notifications' && <NotificationsPage />}
           {currentTab === 'settings' && <SettingsPage />}
