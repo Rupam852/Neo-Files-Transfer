@@ -4,7 +4,7 @@ import { supabase } from '../services/supabase'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { 
-  User, Shield, LogOut, Check,
+  User, Shield, LogOut, Check, Bell, Send,
   RefreshCw, CheckCircle2, HardDrive, Plus, Trash2, Eye, EyeOff, ArrowRightLeft, HelpCircle
 } from 'lucide-react'
 import { formatErrorMessage, formatFileSize } from '../utils/helpers'
@@ -39,7 +39,77 @@ export default function SettingsPage() {
   }, [searchParams])
   const [displayName, setDisplayName] = useState(profile?.name || '')
   const [saving, setSaving] = useState(false)
+  const [notifyOnDownload, setNotifyOnDownload] = useState(Boolean(profile?.notify_on_download))
+  const [webhookUrl, setWebhookUrl] = useState(profile?.download_webhook_url || '')
+  const [telegramBotToken, setTelegramBotToken] = useState(profile?.telegram_bot_token || '')
+  const [telegramChatId, setTelegramChatId] = useState(profile?.telegram_chat_id || '')
+  const [savingWebhook, setSavingWebhook] = useState(false)
+  const [testingWebhook, setTestingWebhook] = useState(false)
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false)
+
+  useEffect(() => {
+    setNotifyOnDownload(Boolean(profile?.notify_on_download))
+    setWebhookUrl(profile?.download_webhook_url || '')
+    setTelegramBotToken(profile?.telegram_bot_token || '')
+    setTelegramChatId(profile?.telegram_chat_id || '')
+  }, [profile?.id])
+
+  async function saveWebhookSettings() {
+    setSavingWebhook(true)
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          notify_on_download: notifyOnDownload,
+          download_webhook_url: webhookUrl.trim() || null,
+          telegram_bot_token: telegramBotToken.trim() || null,
+          telegram_chat_id: telegramChatId.trim() || null,
+        })
+        .eq('id', profile.id)
+      if (error) throw error
+      toast.success('Notification settings saved!')
+      if (refreshProfile) await refreshProfile()
+    } catch (err) {
+      toast.error(err.message || 'Failed to save notification settings (run migration 036 if missing)')
+    } finally {
+      setSavingWebhook(false)
+    }
+  }
+
+  async function testWebhookNotification() {
+    setTestingWebhook(true)
+    try {
+      let sent = false
+      const msg = 'NeoFiles Test Alert: Download webhook notifications are connected!'
+      if (webhookUrl.trim()) {
+        const res = await fetch(webhookUrl.trim(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ content: msg }),
+        })
+        if (!res.ok) throw new Error(`Discord/Webhook returned ${res.status}`)
+        sent = true
+      }
+      if (telegramBotToken.trim() && telegramChatId.trim()) {
+        const res = await fetch(`https://api.telegram.org/bot${telegramBotToken.trim()}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: telegramChatId.trim(), text: msg }),
+        })
+        if (!res.ok) throw new Error(`Telegram API returned ${res.status}`)
+        sent = true
+      }
+      if (!sent) {
+        toast.error('Enter a Discord Webhook URL or Telegram Bot Token + Chat ID first')
+      } else {
+        toast.success('Test notification sent!')
+      }
+    } catch (err) {
+      toast.error(err.message || 'Test notification failed')
+    } finally {
+      setTestingWebhook(false)
+    }
+  }
 
   useBodyScrollLock(Boolean(showLogoutConfirm))
 
@@ -380,6 +450,7 @@ export default function SettingsPage() {
 
       {/* Profile Tab */}
       {activeTab === 'profile' && (
+        <div className="space-y-6">
         <div className="bg-card border border-border rounded-2xl p-5 sm:p-6 max-w-xl space-y-5">
           <div className="flex items-center gap-4 pb-5 border-b border-border">
             <div className="w-14 h-14 rounded-2xl bg-primary/15 border border-primary/25 text-primary flex items-center justify-center text-xl font-bold flex-shrink-0">
@@ -423,6 +494,89 @@ export default function SettingsPage() {
           >
             {saving ? 'Saving...' : 'Save Changes'}
           </button>
+        </div>
+
+        {/* Download Webhook Notifications Card */}
+        <div className="bg-card border border-border rounded-2xl p-5 sm:p-6 max-w-xl space-y-4 mt-6">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 className="font-semibold text-foreground flex items-center gap-2 text-base">
+                <Bell size={17} className="text-primary" /> Download Alerts (Discord / Telegram)
+              </h3>
+              <p className="text-xs text-muted-foreground mt-1">
+                Get instant alerts whenever someone downloads one of your shared files.
+              </p>
+            </div>
+            <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={notifyOnDownload}
+                onChange={e => setNotifyOnDownload(e.target.checked)}
+                className="w-4 h-4 accent-indigo-500 rounded"
+              />
+              <span className="text-xs font-medium text-foreground">Enabled</span>
+            </label>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-foreground/90 mb-1">
+              Discord / Custom Webhook URL
+            </label>
+            <input
+              type="url"
+              placeholder="https://discord.com/api/webhooks/..."
+              className="input-field text-sm"
+              value={webhookUrl}
+              onChange={e => setWebhookUrl(e.target.value)}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-foreground/90 mb-1">
+                Telegram Bot Token (Optional)
+              </label>
+              <input
+                type="password"
+                placeholder="123456:ABC-DEF..."
+                className="input-field text-sm"
+                value={telegramBotToken}
+                onChange={e => setTelegramBotToken(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-foreground/90 mb-1">
+                Telegram Chat ID (Optional)
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. 987654321"
+                className="input-field text-sm"
+                value={telegramChatId}
+                onChange={e => setTelegramChatId(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={saveWebhookSettings}
+              disabled={savingWebhook}
+              className="btn-primary text-sm"
+            >
+              {savingWebhook ? 'Saving...' : 'Save Alert Settings'}
+            </button>
+            <button
+              type="button"
+              onClick={testWebhookNotification}
+              disabled={testingWebhook}
+              className="btn-secondary text-sm flex items-center gap-1.5"
+            >
+              <Send size={14} /> {testingWebhook ? 'Sending...' : 'Send Test Alert'}
+            </button>
+          </div>
+        </div>
         </div>
       )}
 

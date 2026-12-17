@@ -47,6 +47,37 @@ export default function ShareModal({ file, sharingEnabled, onClose, onFileUpdate
   const [customLinks, setCustomLinks] = useState([])
   const [loadingCustomLinks, setLoadingCustomLinks] = useState(false)
 
+  // Download page branding state (Feature 6)
+  const [appName, setAppName] = useState(file?.app_name || '')
+  const [releaseNotes, setReleaseNotes] = useState(file?.release_notes || '')
+  const [savingBranding, setSavingBranding] = useState(false)
+
+  useEffect(() => {
+    setAppName(file?.app_name || '')
+    setReleaseNotes(file?.release_notes || '')
+  }, [file?.id])
+
+  async function handleSaveBranding() {
+    setSavingBranding(true)
+    try {
+      const cleanName = appName.trim().slice(0, 50) || null
+      const cleanNotes = releaseNotes.trim().slice(0, 400) || null
+      const { error } = await supabase
+        .from('shared_files')
+        .update({ app_name: cleanName, release_notes: cleanNotes })
+        .eq('id', file.id)
+      if (error) throw error
+      toast.success('Download page branding saved!')
+      if (onFileUpdated) {
+        onFileUpdated({ ...file, app_name: cleanName, release_notes: cleanNotes })
+      }
+    } catch (err) {
+      toast.error(err.message || 'Failed to save branding (run migration 036 if missing)')
+    } finally {
+      setSavingBranding(false)
+    }
+  }
+
   useEffect(() => {
     if (file?.id && activeTab === 'custom') {
       loadCustomLinks()
@@ -468,6 +499,52 @@ export default function ShareModal({ file, sharingEnabled, onClose, onFileUpdate
                     <p className="text-[11px] text-gray-400 pl-1">
                       Permanent direct byte stream with instant resume support.
                     </p>
+                  </div>
+
+                  {/* 3. Download Page Branding (App Name & Collapsible Release Notes) */}
+                  <div className="p-4 sm:p-5 bg-dark-600/50 border border-dark-400/70 rounded-2xl space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-foreground">Download Page Branding (Optional)</span>
+                      <span className="text-[11px] text-muted-foreground">Shown on public download page</span>
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex justify-between text-[11px] text-muted-foreground">
+                        <label>App / Developer Name</label>
+                        <span>{appName.length}/50</span>
+                      </div>
+                      <input
+                        type="text"
+                        maxLength={50}
+                        value={appName}
+                        onChange={e => setAppName(e.target.value)}
+                        placeholder="e.g. NeoStudio • Android Build"
+                        className="input-field text-xs py-2"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex justify-between text-[11px] text-muted-foreground">
+                        <label>Release Notes / Changelog (Collapsible)</label>
+                        <span>{releaseNotes.length}/400</span>
+                      </div>
+                      <textarea
+                        rows={2}
+                        maxLength={400}
+                        value={releaseNotes}
+                        onChange={e => setReleaseNotes(e.target.value)}
+                        placeholder="What's new in this version? (collapsed behind a dropdown arrow)"
+                        className="input-field text-xs py-2 resize-none"
+                      />
+                    </div>
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={handleSaveBranding}
+                        disabled={savingBranding}
+                        className="btn-secondary text-xs py-1.5 px-3.5"
+                      >
+                        {savingBranding ? 'Saving...' : 'Save Branding'}
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}

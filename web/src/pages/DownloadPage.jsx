@@ -4,7 +4,7 @@ import { supabase } from '../services/supabase'
 import {
   Download, FileX, ShieldX, AlertTriangle, FileText, Image as ImageIcon, Video, Archive,
   Table, Presentation, File, CheckCircle2, AlertCircle, Folder,
-  ArrowDown, Sparkles, RefreshCw, Lock, KeyRound, Play, Eye, EyeOff, Music, ExternalLink, X, QrCode
+  ArrowDown, Sparkles, RefreshCw, Lock, KeyRound, Play, Eye, EyeOff, Music, ExternalLink, X, QrCode, ChevronDown
 } from 'lucide-react'
 import { QRCodeCanvas } from 'qrcode.react'
 import { formatFileSize, getFileIcon, generateDirectDownloadUrl, formatErrorMessage } from '../utils/helpers'
@@ -33,6 +33,7 @@ export default function DownloadPage() {
   const [isInitiating, setIsInitiating] = useState(false)
   const [showInAppPreview, setShowInAppPreview] = useState(false)
   const [showQrModal, setShowQrModal] = useState(false)
+  const [showReleaseNotes, setShowReleaseNotes] = useState(false)
 
   useBodyScrollLock(showQrModal)
 
@@ -430,6 +431,9 @@ export default function DownloadPage() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold text-foreground truncate leading-tight mb-1">{fileInfo?.file_name}</p>
+                  {fileInfo?.app_name && (
+                    <p className="text-xs font-medium text-primary truncate mb-0.5">{fileInfo.app_name}</p>
+                  )}
                   <p className="text-xs text-muted-foreground font-medium">{fileInfo?.is_folder ? 'Folder • Compressed as ZIP' : formatFileSize(totalBytes)}</p>
                 </div>
               </div>
@@ -444,6 +448,28 @@ export default function DownloadPage() {
                 <QrCode size={20} />
               </button>
             </div>
+
+            {/* Collapsible Release Notes / Changelog */}
+            {fileInfo?.release_notes && (
+              <div className="bg-muted/40 border border-border rounded-2xl overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setShowReleaseNotes(prev => !prev)}
+                  className="w-full px-4 py-3 flex items-center justify-between text-xs font-semibold text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
+                >
+                  <span>Release Notes / Changelog</span>
+                  <ChevronDown
+                    size={16}
+                    className={`text-muted-foreground transition-transform duration-200 ${showReleaseNotes ? 'rotate-180' : ''}`}
+                  />
+                </button>
+                {showReleaseNotes && (
+                  <div className="px-4 pb-3.5 pt-1 text-xs text-muted-foreground whitespace-pre-wrap leading-relaxed border-t border-border/60">
+                    {fileInfo.release_notes}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* In-App Stream / Preview Player */}
             {isMediaStreamable && (

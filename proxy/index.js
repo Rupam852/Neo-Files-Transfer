@@ -199,6 +199,42 @@ app.get('/refresh-token', async (req, res) => {
   return res.status(410).json({ error: 'Google Drive integration has been removed.' })
 })
 
+async function sendDownloadWebhookNotification(file, meta = {}) {
+  try {
+    if (!file?.user_id) return
+    const { data: owner } = await supabaseAdmin
+      .from('profiles')
+      .select('notify_on_download, download_webhook_url, telegram_bot_token, telegram_chat_id')
+      .eq('id', file.user_id)
+      .maybeSingle()
+
+    if (!owner?.notify_on_download) return
+    const deviceLine = [meta.deviceType, meta.os, meta.browser].filter(Boolean).join(' • ')
+    const text = `📥 **File Downloaded:** ${file.file_name}${deviceLine ? `\n📱 ${deviceLine}` : ''}`
+
+    if (owner.download_webhook_url) {
+      await fetch(owner.download_webhook_url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content: text }),
+      }).catch(() => {})
+    }
+
+    if (owner.telegram_bot_token && owner.telegram_chat_id) {
+      await fetch(`https://api.telegram.org/bot${owner.telegram_bot_token}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: owner.telegram_chat_id,
+          text: `📥 File Downloaded: ${file.file_name}${deviceLine ? `\n📱 ${deviceLine}` : ''}`,
+        }),
+      }).catch(() => {})
+    }
+  } catch {
+    // Non-blocking notification
+  }
+}
+
 // Main download endpoint
 app.get('/download-file', async (req, res) => {
   const hash = req.query.hash
@@ -382,6 +418,7 @@ app.get('/download-file', async (req, res) => {
               browser,
               os,
             })
+            await sendDownloadWebhookNotification(file, { deviceType, browser, os })
           } catch (err) {
             if (!err.message?.includes('aborted')) {
               console.error('Failed to log B2 download analytics:', err)

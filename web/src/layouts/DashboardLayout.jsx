@@ -11,6 +11,7 @@ import {
   Upload,
   ChevronDown,
   HardDrive,
+  Search,
 } from 'lucide-react'
 import { useState, useRef, useEffect } from 'react'
 import { supabase } from '../services/supabase'
@@ -25,6 +26,7 @@ import VersionPage from '../pages/VersionPage'
 import NotificationBell from '../components/NotificationBell'
 import ThemeToggle from '../components/ThemeToggle'
 import LogoutConfirmModal from '../components/LogoutConfirmModal'
+import CommandPalette from '../components/CommandPalette'
 
 const navItems = [
   { id: 'dashboard', icon: LayoutDashboard, label: 'Dashboard' },
@@ -39,7 +41,19 @@ export default function DashboardLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false)
+  const [commandOpen, setCommandOpen] = useState(false)
   const [storageSummary, setStorageSummary] = useState({ used: 0, max: 0, count: 0, provider: '' })
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setCommandOpen(prev => !prev)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   useEffect(() => {
     if (!user?.id) return
@@ -347,7 +361,25 @@ export default function DashboardLayout() {
             </span>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={() => setCommandOpen(true)}
+              className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-muted/60 hover:bg-muted border border-border text-xs text-muted-foreground hover:text-foreground transition-colors"
+              title="Quick Search (Ctrl+K)"
+            >
+              <Search size={14} />
+              <span>Search...</span>
+              <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-card border border-border">Ctrl+K</kbd>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCommandOpen(true)}
+              className="sm:hidden p-2 rounded-xl bg-muted/60 hover:bg-muted border border-border text-muted-foreground hover:text-foreground"
+              title="Quick Search"
+            >
+              <Search size={16} />
+            </button>
             {!['files', 'versions'].includes(currentTab) && (
               <button
                 onClick={handleUploadClick}
@@ -418,6 +450,11 @@ export default function DashboardLayout() {
         isOpen={showLogoutConfirm}
         onClose={() => setShowLogoutConfirm(false)}
         onConfirm={confirmSignOut}
+      />
+
+      <CommandPalette
+        open={commandOpen}
+        onClose={() => setCommandOpen(false)}
       />
     </div>
   )

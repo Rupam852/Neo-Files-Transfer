@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../services/supabase'
-import { Files, Share2, Globe, Download, FolderOpen, X, Copy, Check, ExternalLink, HardDrive } from 'lucide-react'
+import { Files, Share2, Globe, Download, FolderOpen, X, Copy, Check, ExternalLink, HardDrive, Star } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'react-hot-toast'
 import { formatFileSize } from '../utils/helpers'
@@ -40,6 +40,7 @@ export default function DashboardPage({ onNavigate }) {
   const [copiedId, setCopiedId] = useState(null)
   const [hasB2Bucket, setHasB2Bucket] = useState(true)
   const [storageNodes, setStorageNodes] = useState([])
+  const [starredFiles, setStarredFiles] = useState([])
   const [showB2SetupModal, setShowB2SetupModal] = useState(false)
 
   useEffect(() => {
@@ -49,7 +50,7 @@ export default function DashboardPage({ onNavigate }) {
         const [{ data: files }, { data: nodesData }] = await Promise.all([
           supabase
             .from('shared_files')
-            .select('id, file_name, sharing_status, unique_share_hash, is_folder, download_count, created_at')
+            .select('*')
             .eq('user_id', user.id),
           supabase
             .from('storage_nodes')
@@ -81,6 +82,7 @@ export default function DashboardPage({ onNavigate }) {
             .sort((a, b) => (b.download_count || 0) - (a.download_count || 0))
 
           setDownloadFilesList(trackedFiles)
+          setStarredFiles(files.filter(f => f.is_starred && !f.deleted_at).slice(0, 6))
         }
       } catch (err) {
         console.error(err)
@@ -220,6 +222,43 @@ export default function DashboardPage({ onNavigate }) {
                 </div>
               )
             })}
+          </div>
+        </div>
+      )}
+
+      {/* Pinned / Starred Files */}
+      {starredFiles.length > 0 && (
+        <div className="card space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-semibold text-foreground flex items-center gap-2 text-sm sm:text-base">
+              <Star size={17} className="text-amber-400 fill-amber-400" /> Pinned Files
+            </h2>
+            <button
+              type="button"
+              onClick={() => goTo('/dashboard/files')}
+              className="text-xs font-semibold text-primary hover:underline"
+            >
+              View All
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {starredFiles.map(file => (
+              <button
+                key={file.id}
+                type="button"
+                onClick={() => goTo('/dashboard/files')}
+                className="flex items-center justify-between gap-3 p-3 rounded-xl bg-muted/50 hover:bg-muted border border-border transition-colors text-left"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-foreground truncate">{file.file_name}</p>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                    {file.is_folder ? 'Folder' : formatFileSize(file.file_size || 0)}
+                    {file.file_tag ? ` • ${file.file_tag}` : ''}
+                  </p>
+                </div>
+                <Star size={14} className="text-amber-400 fill-amber-400 flex-shrink-0" />
+              </button>
+            ))}
           </div>
         </div>
       )}

@@ -8,7 +8,7 @@ import {
   Share2, History, FileText, Image, Video, Archive, Table,
   Presentation, File, SortAsc, Plus, Folder, ChevronRight,
   CheckSquare, Square, FolderInput, X, Code2, BarChart2, Eye,
-  RotateCcw, Trash, ShieldCheck, LayoutGrid, List,
+  RotateCcw, Trash, ShieldCheck, LayoutGrid, List, Star, Tag,
 } from 'lucide-react'
 import { formatFileSize, formatUploadSpeed, formatDate, getExtension, generateShareUrl, generateDirectDownloadUrl, generateMediaPreviewUrl, formatErrorMessage } from '../utils/helpers'
 import { useNavigate } from 'react-router-dom'
@@ -17,6 +17,13 @@ import ShareModal from '../components/ShareModal'
 import FileAnalyticsModal from '../components/FileAnalyticsModal'
 import MediaPreviewModal from '../components/MediaPreviewModal'
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock'
+
+const FILE_TAGS = {
+  Beta: 'bg-amber-500/10 text-amber-500 border-amber-500/25',
+  Release: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/25',
+  Backup: 'bg-sky-500/10 text-sky-500 border-sky-500/25',
+  Important: 'bg-rose-500/10 text-rose-500 border-rose-500/25',
+}
 
 const ALLOWED_TYPES = [
   'application/pdf',
@@ -127,6 +134,9 @@ export default function FilesPage({ onViewVersions }) {
 
   const [uploadQueue, setUploadQueue] = useState([])
   const [fileLayout, setFileLayout] = useState(() => localStorage.getItem('filesLayout') || 'list')
+  const [tagFilter, setTagFilter] = useState('all')
+  const [duplicatePrompt, setDuplicatePrompt] = useState(null)
+  const [tagModalFile, setTagModalFile] = useState(null)
   const [blockedExtensions, setBlockedExtensions] = useState(DEFAULT_BLOCKED_EXTENSIONS)
 
   useEffect(() => {
@@ -187,7 +197,7 @@ export default function FilesPage({ onViewVersions }) {
 
       if (isTyping || isAnyModalActive) return
 
-      if ((e.key === '/' && !e.ctrlKey && !e.metaKey) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) {
+      if (e.key === '/' && !e.ctrlKey && !e.metaKey) {
         e.preventDefault()
         searchInputRef.current?.focus()
         return
@@ -869,7 +879,151 @@ export default function FilesPage({ onViewVersions }) {
     loadFiles()
   }
 
-  async function processFiles(filesSelected) {
+  // Paste to upload (Ctrl+V) for clipboard images/files
+  useEffect(() => {
+    function onPaste(e) {
+      if (viewMode !== 'files' || uploading) return
+      const activeTag = document.activeElement?.tagName
+      if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return
+      const pasted = e.clipboardData?.files
+      if (!pasted || pasted.length === 0) return
+
+      e.preventDefault()
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
+      const normalized = Array.from(pasted).map((f, i) => {
+        if (f.name === 'image.png' || f.name === 'blob') {
+          const ext = f.type?.split('/')[1] || 'png'
+          return new File([f], `pasted-${stamp}${i > 0 ? `-${i}` : ''}.${ext}`, { type: f.type || 'image/png' })
+        }
+        return f
+      })
+      toast.success(`Pasted ${normalized.length} file${normalized.length > 1 ? 's' : ''} — starting upload`)
+      processFiles(normalized)
+    }
+
+    window.addEventListener('paste', onPaste)
+    return () => window.removeEventListener('paste', onPaste)
+  }, [viewMode, uploading, files, currentFolder])
+
+  async function toggleStar(file) {
+    const nextStar = !file.is_starred
+    setFiles(prev => prev.map(f => (f.id === file.id ? { ...f, is_starred: nextStar } : f)))
+    const { error } = await supabase
+      .from('shared_files')
+      .update({ is_starred: nextStar })
+      .eq('id', file.id)
+    if (error) {
+      setFiles(prev => prev.map(f => (f.id === file.id ? { ...f, is_starred: !nextStar } : f)))
+      toast.error('Failed to update star status (run migration 036 if missing)')
+    } else {
+      toast.success(nextStar ? 'Pinned to Starred Files' : 'Removed from Starred')
+    }
+  }
+
+  async function updateFileTag(file, newTag) {
+    const value = file.file_tag === newTag ? null : newTag
+    setFiles(prev => prev.map(f => (f.id === file.id ? { ...f, file_tag: value } : f)))
+    setTagModalFile(null)
+    const { error } = await supabase
+      .from('shared_files')
+      .update({ file_tag: value })
+      .eq('id', file.id)
+    if (error) {
+      toast.error('Failed to update label (run migration 036 if missing)')
+      loadFiles()
+    } else {
+      toast.success(value ? `Tagged as ${value}` : 'Tag removed')
+    }
+  }
+
+  async function uploadAsNewVersion(existingFile, selectedFile) {
+    setUploading(true)
+    setUploadProgress(0)
+    setUploadSpeed('')
+    setProcessingText(`Uploading v${(existingFile.current_version_num || 1) + 1} of ${existingFile.file_name}...`)
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      const token = session?.access_token
+      const proxyUrl = (import.meta.env.VITE_PROXY_URL || 'https://api.neofilestransfer.site').replace(/\/$/, '')
+      const speedTracker = { lastTime: performance.now(), lastLoaded: 0 }
+
+      const result = await new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest()
+        activeXhrRef.current = xhr
+        xhr.open('POST', `${proxyUrl}/upload-file`)
+        xhr.setRequestHeader('Authorization', `Bearer ${token}`)
+        xhr.setRequestHeader('x-file-name', encodeURIComponent(existingFile.file_name))
+        xhr.setRequestHeader('x-file-size', String(selectedFile.size))
+        xhr.setRequestHeader('x-file-type', selectedFile.type || 'application/octet-stream')
+        xhr.setRequestHeader('x-folder-id', existingFile.parent_folder_id || 'b2')
+        xhr.setRequestHeader('x-storage-provider', 'b2')
+        if (existingFile.storage_node_id && existingFile.b2_object_key) {
+          xhr.setRequestHeader('x-old-b2-node-id', existingFile.storage_node_id)
+          xhr.setRequestHeader('x-old-b2-key', existingFile.b2_object_key)
+          if (existingFile.file_size) xhr.setRequestHeader('x-old-file-size', String(existingFile.file_size))
+        }
+
+        xhr.upload.addEventListener('progress', (ev) => {
+          if (ev.lengthComputable) {
+            setUploadProgress(Math.round((ev.loaded / ev.total) * 100))
+            const now = performance.now()
+            const dt = (now - speedTracker.lastTime) / 1000
+            if (dt >= 0.25 || ev.loaded === ev.total) {
+              const db = Math.max(0, ev.loaded - speedTracker.lastLoaded)
+              setUploadSpeed(formatUploadSpeed(dt > 0 ? db / dt : 0))
+              speedTracker.lastTime = now
+              speedTracker.lastLoaded = ev.loaded
+            }
+          }
+        })
+
+        xhr.onload = () => {
+          activeXhrRef.current = null
+          if (xhr.status >= 200 && xhr.status < 300) {
+            try { resolve(JSON.parse(xhr.responseText)) }
+            catch { reject(new Error('Invalid response from upload proxy')) }
+          } else {
+            try { reject(new Error(JSON.parse(xhr.responseText).error || `Upload failed (${xhr.status})`)) }
+            catch { reject(new Error(`Upload failed (${xhr.status})`)) }
+          }
+        }
+        xhr.onerror = () => { activeXhrRef.current = null; reject(new Error('Network error')) }
+        xhr.onabort = () => { activeXhrRef.current = null; reject(new Error('Upload aborted')) }
+        xhr.send(selectedFile)
+      })
+
+      const newVersionNum = (existingFile.current_version_num || 1) + 1
+      await supabase.from('file_versions').delete().eq('file_id', existingFile.id)
+      await supabase.from('file_versions').insert({
+        file_id: existingFile.id,
+        storage_provider: result.storage_provider || 'b2',
+        storage_node_id: result.storage_node_id,
+        b2_object_key: result.b2_object_key,
+        version_number: newVersionNum,
+      })
+      await supabase.from('shared_files').update({
+        current_version_num: newVersionNum,
+        storage_provider: result.storage_provider || 'b2',
+        storage_node_id: result.storage_node_id,
+        b2_object_key: result.b2_object_key,
+        file_size: selectedFile.size,
+        mime_type: selectedFile.type || 'application/octet-stream',
+        modified_at: new Date().toISOString(),
+      }).eq('id', existingFile.id)
+
+      toast.success(`Updated ${existingFile.file_name} to v${newVersionNum}`)
+      loadFiles()
+    } catch (err) {
+      toast.error(err.message || 'Failed to upload new version')
+    } finally {
+      setUploading(false)
+      setProcessingText(null)
+      setUploadProgress(null)
+      setUploadSpeed('')
+    }
+  }
+
+  async function processFiles(filesSelected, skipDuplicateCheck = false) {
     const { data: b2Check } = await supabase
       .from('storage_nodes')
       .select('id')
@@ -888,6 +1042,19 @@ export default function FilesPage({ onViewVersions }) {
 
     if (validFiles.length < filesSelected.length) {
       toast.error('Some files were skipped due to blocked file extensions.')
+    }
+
+    if (!skipDuplicateCheck && validFiles.length > 0 && viewMode === 'files') {
+      const firstDupIdx = validFiles.findIndex(vf =>
+        files.some(ef => !ef.is_folder && ef.file_name?.toLowerCase() === vf.name.toLowerCase())
+      )
+      if (firstDupIdx !== -1) {
+        const dupFile = validFiles[firstDupIdx]
+        const existingFile = files.find(ef => !ef.is_folder && ef.file_name?.toLowerCase() === dupFile.name.toLowerCase())
+        const remainingFiles = validFiles.filter((_, idx) => idx !== firstDupIdx)
+        setDuplicatePrompt({ file: dupFile, existingFile, remainingFiles })
+        return
+      }
     }
 
     let currentBatch = []
@@ -1261,9 +1428,16 @@ export default function FilesPage({ onViewVersions }) {
 
   const filteredFiles = files
     .filter(f => f.file_name?.toLowerCase().includes(search.toLowerCase()))
+    .filter(f => {
+      if (tagFilter === 'all') return true
+      if (tagFilter === 'starred') return Boolean(f.is_starred)
+      return f.file_tag === tagFilter
+    })
     .sort((a, b) => {
       if (a.is_folder && !b.is_folder) return -1
       if (!a.is_folder && b.is_folder) return 1
+      if (a.is_starred && !b.is_starred) return -1
+      if (!a.is_starred && b.is_starred) return 1
       return 0
     })
 
@@ -1487,6 +1661,33 @@ export default function FilesPage({ onViewVersions }) {
         </div>
       </div>
 
+      {/* Quick Filter Pills (Starred & Tags) */}
+      {viewMode === 'files' && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {[
+            { id: 'all', label: 'All' },
+            { id: 'starred', label: '★ Starred' },
+            { id: 'Beta', label: 'Beta' },
+            { id: 'Release', label: 'Release' },
+            { id: 'Backup', label: 'Backup' },
+            { id: 'Important', label: 'Important' },
+          ].map(pill => (
+            <button
+              key={pill.id}
+              type="button"
+              onClick={() => setTagFilter(pill.id)}
+              className={`px-3 py-1 rounded-full text-xs font-medium border transition-all ${
+                tagFilter === pill.id
+                  ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+                  : 'bg-card text-muted-foreground border-border hover:text-foreground hover:bg-muted/60'
+              }`}
+            >
+              {pill.label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* File List */}
       {loading ? (
         <div className="flex justify-center py-12">
@@ -1585,7 +1786,14 @@ export default function FilesPage({ onViewVersions }) {
                         <Icon size={18} className={isSelected ? 'text-primary' : 'text-muted-foreground'} />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-foreground truncate">{file.file_name}</p>
+                        <p className="text-sm font-semibold text-foreground truncate flex items-center gap-1.5">
+                          <span className="truncate">{file.file_name}</span>
+                          {file.file_tag && FILE_TAGS[file.file_tag] && (
+                            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-semibold border flex-shrink-0 ${FILE_TAGS[file.file_tag]}`}>
+                              {file.file_tag}
+                            </span>
+                          )}
+                        </p>
                         <div className="flex items-center gap-2 mt-0.5 text-xs text-muted-foreground">
                           <span>{file.is_folder ? 'Folder' : formatFileSize(file.file_size || 0)}</span>
                           {!file.is_folder && <span>• v{file.current_version_num}</span>}
@@ -1610,6 +1818,20 @@ export default function FilesPage({ onViewVersions }) {
                   <div className="flex items-center justify-end gap-1.5 mt-2.5 pt-2 border-t border-border/60">
                     {viewMode === 'files' ? (
                       <>
+                        <button
+                          onClick={() => toggleStar(file)}
+                          className={`p-1.5 rounded-lg transition-colors ${file.is_starred ? 'text-amber-400 bg-amber-500/10' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}`}
+                          title={file.is_starred ? 'Unstar' : 'Star file'}
+                        >
+                          <Star size={14} className={file.is_starred ? 'fill-amber-400' : ''} />
+                        </button>
+                        <button
+                          onClick={() => setTagModalFile(file)}
+                          className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
+                          title="Set Label"
+                        >
+                          <Tag size={14} />
+                        </button>
                         {!file.is_folder && (
                           <button
                             onClick={() => setPreviewModalFile(file)}
@@ -1727,8 +1949,13 @@ export default function FilesPage({ onViewVersions }) {
                           <Icon size={20} className={isSelected ? 'text-primary' : 'text-muted-foreground group-hover:text-primary'} />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="text-sm font-semibold text-foreground group-hover:text-primary truncate transition-colors" title={file.file_name}>
-                            {file.file_name}
+                          <p className="text-sm font-semibold text-foreground group-hover:text-primary truncate transition-colors flex items-center gap-1.5" title={file.file_name}>
+                            <span className="truncate">{file.file_name}</span>
+                            {file.file_tag && FILE_TAGS[file.file_tag] && (
+                              <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-semibold border flex-shrink-0 ${FILE_TAGS[file.file_tag]}`}>
+                                {file.file_tag}
+                              </span>
+                            )}
                           </p>
                           <p className="text-xs text-muted-foreground mt-0.5">
                             {file.is_folder ? 'Folder' : `${formatFileSize(file.file_size || 0)} • v${file.current_version_num}`}
@@ -1742,6 +1969,20 @@ export default function FilesPage({ onViewVersions }) {
                       <div className="flex items-center gap-1">
                         {viewMode === 'files' ? (
                           <>
+                            <button
+                              onClick={() => toggleStar(file)}
+                              className={`p-1.5 rounded-lg transition-colors ${file.is_starred ? 'text-amber-400 bg-amber-500/10' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}`}
+                              title={file.is_starred ? 'Unstar' : 'Star file'}
+                            >
+                              <Star size={15} className={file.is_starred ? 'fill-amber-400' : ''} />
+                            </button>
+                            <button
+                              onClick={() => setTagModalFile(file)}
+                              className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                              title="Set Label"
+                            >
+                              <Tag size={15} />
+                            </button>
                             <button
                               onClick={() => setShareModal(file)}
                               className="p-1.5 rounded-lg text-primary hover:bg-primary/10 transition-colors"
@@ -1869,8 +2110,16 @@ export default function FilesPage({ onViewVersions }) {
                             <Icon size={16} className={`transition-colors ${isSelected ? 'text-primary-400' : 'text-gray-400 group-hover:text-primary-400'}`} />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <span className="text-sm font-medium text-foreground group-hover:text-primary transition-colors text-left truncate block w-full">
-                              {file.file_name}
+                            <span className="text-sm font-medium text-foreground group-hover:text-primary transition-colors text-left truncate flex items-center gap-2 w-full">
+                              <span className="truncate">{file.file_name}</span>
+                              {file.is_starred && (
+                                <Star size={13} className="text-amber-400 fill-amber-400 flex-shrink-0" />
+                              )}
+                              {file.file_tag && FILE_TAGS[file.file_tag] && (
+                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border flex-shrink-0 ${FILE_TAGS[file.file_tag]}`}>
+                                  {file.file_tag}
+                                </span>
+                              )}
                             </span>
                             <p className="text-xs text-muted-foreground group-hover:text-foreground/80 transition-colors">
                               {file.is_folder ? 'Folder' : getExtension(file.file_name)}
@@ -1974,6 +2223,26 @@ export default function FilesPage({ onViewVersions }) {
                                       View Analytics
                                     </button>
                                   )}
+                                  <button
+                                    onClick={() => {
+                                      toggleStar(file)
+                                      setActiveMenu(null)
+                                    }}
+                                    className="flex items-center gap-2 w-full px-4 py-2 text-sm text-foreground hover:bg-dark-500"
+                                  >
+                                    <Star size={16} className={file.is_starred ? 'text-amber-400 fill-amber-400' : 'text-amber-400'} />
+                                    {file.is_starred ? 'Unstar File' : 'Star / Pin File'}
+                                  </button>
+                                  <button
+                                    onClick={() => {
+                                      setTagModalFile(file)
+                                      setActiveMenu(null)
+                                    }}
+                                    className="flex items-center gap-2 w-full px-4 py-2 text-sm text-foreground hover:bg-dark-500"
+                                  >
+                                    <Tag size={16} className="text-sky-400" />
+                                    Set Label / Tag
+                                  </button>
                                   <button
                                     onClick={() => {
                                       setRenameModal(file)
@@ -2347,6 +2616,89 @@ export default function FilesPage({ onViewVersions }) {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Duplicate File Check Modal */}
+      {duplicatePrompt && (
+        <Modal onClose={() => setDuplicatePrompt(null)}>
+          <div className="space-y-4">
+            <h3 className="font-semibold text-foreground text-lg">Duplicate File Detected</h3>
+            <p className="text-sm text-muted-foreground">
+              <strong className="text-foreground">{duplicatePrompt.file.name}</strong> already exists in this folder (currently <span className="font-mono text-xs">v{duplicatePrompt.existingFile.current_version_num || 1}</span>). How would you like to proceed?
+            </p>
+            <div className="flex flex-col gap-2 pt-2">
+              <button
+                onClick={async () => {
+                  const { file: newF, existingFile, remainingFiles } = duplicatePrompt
+                  setDuplicatePrompt(null)
+                  await uploadAsNewVersion(existingFile, newF)
+                  if (remainingFiles?.length > 0) await processFiles(remainingFiles)
+                }}
+                className="btn-primary text-sm w-full justify-center"
+              >
+                Upload as New Version (v{(duplicatePrompt.existingFile.current_version_num || 1) + 1})
+              </button>
+              <button
+                onClick={async () => {
+                  const { file: newF, remainingFiles } = duplicatePrompt
+                  setDuplicatePrompt(null)
+                  await processFiles([newF], true)
+                  if (remainingFiles?.length > 0) await processFiles(remainingFiles)
+                }}
+                className="btn-secondary text-sm w-full justify-center"
+              >
+                Keep Both (Upload Copy)
+              </button>
+              <button
+                onClick={async () => {
+                  const { remainingFiles } = duplicatePrompt
+                  setDuplicatePrompt(null)
+                  if (remainingFiles?.length > 0) await processFiles(remainingFiles)
+                }}
+                className="px-4 py-2 rounded-xl text-sm text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+              >
+                Skip File
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      {/* Set Tag / Label Modal */}
+      {tagModalFile && (
+        <Modal onClose={() => setTagModalFile(null)}>
+          <div className="space-y-4">
+            <div>
+              <h3 className="font-semibold text-foreground text-base">Set File Label</h3>
+              <p className="text-xs text-muted-foreground truncate mt-0.5">{tagModalFile.file_name}</p>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {Object.keys(FILE_TAGS).map(tagName => {
+                const active = tagModalFile.file_tag === tagName
+                return (
+                  <button
+                    key={tagName}
+                    onClick={() => updateFileTag(tagModalFile, tagName)}
+                    className={`px-3 py-2.5 rounded-xl text-sm font-medium border flex items-center justify-between transition-all ${
+                      active ? FILE_TAGS[tagName] + ' ring-2 ring-primary/30' : 'bg-muted/40 border-border text-foreground hover:bg-muted'
+                    }`}
+                  >
+                    <span>{tagName}</span>
+                    {active && <span className="text-[10px] font-bold">ACTIVE</span>}
+                  </button>
+                )
+              })}
+            </div>
+            {tagModalFile.file_tag && (
+              <button
+                onClick={() => updateFileTag(tagModalFile, tagModalFile.file_tag)}
+                className="w-full py-2 rounded-xl text-xs font-medium text-red-400 hover:bg-red-500/10 transition-colors"
+              >
+                Clear Label
+              </button>
+            )}
+          </div>
+        </Modal>
       )}
     </div>
   )
