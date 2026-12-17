@@ -5,6 +5,7 @@ import {
   GetObjectCommand,
   DeleteObjectCommand,
   ListObjectVersionsCommand,
+  ListObjectsV2Command,
   HeadBucketCommand,
 } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
@@ -94,12 +95,27 @@ export function createS3ClientForNode(node) {
 }
 
 /**
- * Verify bucket credentials using HeadBucket.
+ * Verify bucket credentials using HeadBucket (with ListObjectsV2 fallback for R2 Object-scoped tokens).
  */
 export async function testStorageNodeConnection(node) {
   const client = createS3ClientForNode(node)
-  await client.send(new HeadBucketCommand({ Bucket: node.bucket_name }))
-  return true
+  try {
+    await client.send(new HeadBucketCommand({ Bucket: node.bucket_name }))
+    return true
+  } catch (headErr) {
+    try {
+      await client.send(new ListObjectsV2Command({ Bucket: node.bucket_name, MaxKeys: 1 }))
+      return true
+    } catch (listErr) {
+      const status = listErr?.$metadata?.httpStatusCode || headErr?.$metadata?.httpStatusCode
+      const msg = (listErr?.message && listErr.message !== 'UnknownError')
+        ? listErr.message
+        : (headErr?.message && headErr.message !== 'UnknownError')
+          ? headErr.message
+          : `S3 connection failed (HTTP ${status || 'unknown'}). Please check Bucket Name, Endpoint, and API Keys.`
+      throw new Error(msg)
+    }
+  }
 }
 
 /**
