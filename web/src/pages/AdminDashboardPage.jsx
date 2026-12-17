@@ -28,6 +28,8 @@ export default function AdminDashboardPage() {
   const [newAdminEmail, setNewAdminEmail] = useState('')
   const [addingAdmin, setAddingAdmin] = useState(false)
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false)
+  const [confirmAction, setConfirmAction] = useState(null)
+  const [confirmBusy, setConfirmBusy] = useState(false)
   const [userFilter, setUserFilter] = useState('all')
   const [storageNodes, setStorageNodes] = useState([])
   const [userEmailToId, setUserEmailToId] = useState(new Map())
@@ -43,7 +45,7 @@ export default function AdminDashboardPage() {
   const [broadcastUserId, setBroadcastUserId] = useState('')
   const [sendingBroadcast, setSendingBroadcast] = useState(false)
 
-  useBodyScrollLock(showLogoutConfirm)
+  useBodyScrollLock(showLogoutConfirm || Boolean(confirmAction))
 
   const navigateTab = (tab, push = true) => {
     setActiveTab(tab)
@@ -301,7 +303,7 @@ export default function AdminDashboardPage() {
     }
   }
 
-  async function deleteApprovedUser(email) {
+  function deleteApprovedUser(email) {
     if (adminRecord?.role !== 'super_admin') {
       toast.error('Only the Super Administrator can delete user accounts.')
       return
@@ -311,33 +313,34 @@ export default function AdminDashboardPage() {
       return
     }
 
-    if (!confirm(`Permanently delete user account ${email}? This removes their login, profile, storage nodes, and file records.`)) return
-    try {
-      const { data: { session } } = await supabase.auth.getSession()
-      const token = session?.access_token
-      const proxyUrl = (import.meta.env.VITE_PROXY_URL || 'https://api.neofilestransfer.site').replace(/\/$/, '')
+    setConfirmAction({
+      title: 'Delete User Account',
+      description: `Permanently delete ${email}? This removes their login, profile, storage nodes, and file records.`,
+      confirmLabel: 'Delete User',
+      onConfirm: async () => {
+        const { data: { session } } = await supabase.auth.getSession()
+        const token = session?.access_token
+        const proxyUrl = (import.meta.env.VITE_PROXY_URL || 'https://api.neofilestransfer.site').replace(/\/$/, '')
 
-      const res = await fetch(`${proxyUrl}/admin/users`, {
-        method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ email }),
-      })
+        const res = await fetch(`${proxyUrl}/admin/users`, {
+          method: 'DELETE',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ email }),
+        })
 
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok) {
-        throw new Error(data.error || 'Failed to delete user account')
-      }
+        const data = await res.json().catch(() => ({}))
+        if (!res.ok) {
+          throw new Error(data.error || 'Failed to delete user account')
+        }
 
-      setApprovedUsers(prev => prev.filter(u => u.email?.toLowerCase() !== email.toLowerCase()))
-      toast.success(`User ${email} permanently deleted`)
-      await fetchData(false)
-    } catch (err) {
-      console.error(err)
-      toast.error(err.message || 'Failed to delete user account')
-    }
+        setApprovedUsers(prev => prev.filter(u => u.email?.toLowerCase() !== email.toLowerCase()))
+        toast.success(`User ${email} permanently deleted`)
+        await fetchData(false)
+      },
+    })
   }
 
   async function togglePauseUser(user) {
@@ -440,7 +443,7 @@ export default function AdminDashboardPage() {
     }
   }
 
-  async function handleDeleteAdmin(admin) {
+  function handleDeleteAdmin(admin) {
     if (adminRecord?.role !== 'super_admin') {
       toast.error('Only the Super Administrator can remove administrators.')
       return
@@ -451,31 +454,30 @@ export default function AdminDashboardPage() {
       return
     }
 
-    if (!confirm(`Are you sure you want to remove administrator access for ${admin.email}?`)) return
+    setConfirmAction({
+      title: 'Revoke Admin Access',
+      description: `Are you sure you want to remove administrator access for ${admin.email}?`,
+      confirmLabel: 'Remove Admin',
+      onConfirm: async () => {
+        const { error: deleteErr } = await supabase
+          .from('admins')
+          .delete()
+          .eq('id', admin.id)
 
-    try {
-      const { error: deleteErr } = await supabase
-        .from('admins')
-        .delete()
-        .eq('id', admin.id)
+        if (deleteErr) throw deleteErr
 
-      if (deleteErr) throw deleteErr
+        setAdminsList(prev => prev.filter(a => a.id !== admin.id))
 
-      setAdminsList(prev => prev.filter(a => a.id !== admin.id))
+        await supabase.from('admin_activity_logs').insert({
+          admin_id: profile?.id,
+          action: 'admin_removed',
+          details: `Removed admin: ${admin.email}`,
+        })
 
-      // Log admin activity
-      await supabase.from('admin_activity_logs').insert({
-        admin_id: profile?.id,
-        action: 'admin_removed',
-        details: `Removed admin: ${admin.email}`,
-      })
-
-      toast.success(`Removed administrator access for ${admin.email}`)
-      await fetchData(false)
-    } catch (err) {
-      console.error(err)
-      toast.error(`Failed to remove admin: ${err.message || JSON.stringify(err)}`)
-    }
+        toast.success(`Removed administrator access for ${admin.email}`)
+        await fetchData(false)
+      },
+    })
   }
 
   async function handleSendBroadcast(e) {
@@ -601,27 +603,29 @@ export default function AdminDashboardPage() {
   const userIdToEmail = new Map()
   userEmailToId.forEach((uid, em) => userIdToEmail.set(uid, em))
 
-  async function handleDisableShareLink(link) {
-    if (!confirm(`Disable public share link for "${link.file_name}"?`)) return
-    try {
-      const { data: { session } } = await supabase.auth.getSession()
-      const token = session?.access_token
-      const proxyUrl = (import.meta.env.VITE_PROXY_URL || 'https://api.neofilestransfer.site').replace(/\/$/, '')
-      const res = await fetch(`${proxyUrl}/admin/files/disable-share`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ file_id: link.id, file_name: link.file_name }),
-      })
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error || 'Failed to disable share link')
-      setPublicLinks(prev => prev.filter(l => l.id !== link.id))
-      toast.success(`Share link disabled for ${link.file_name}`)
-    } catch (err) {
-      toast.error(err.message || 'Failed to disable share link')
-    }
+  function handleDisableShareLink(link) {
+    setConfirmAction({
+      title: 'Disable Share Link',
+      description: `Make "${link.file_name}" private and disable its public share link immediately?`,
+      confirmLabel: 'Disable Link',
+      onConfirm: async () => {
+        const { data: { session } } = await supabase.auth.getSession()
+        const token = session?.access_token
+        const proxyUrl = (import.meta.env.VITE_PROXY_URL || 'https://api.neofilestransfer.site').replace(/\/$/, '')
+        const res = await fetch(`${proxyUrl}/admin/files/disable-share`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ file_id: link.id, file_name: link.file_name }),
+        })
+        const data = await res.json().catch(() => ({}))
+        if (!res.ok) throw new Error(data.error || 'Failed to disable share link')
+        setPublicLinks(prev => prev.filter(l => l.id !== link.id))
+        toast.success(`Share link disabled for ${link.file_name}`)
+      },
+    })
   }
 
   async function handleSaveBlockedExtensions(e) {
@@ -1553,6 +1557,55 @@ export default function AdminDashboardPage() {
           </>
         )}
       </div>
+
+      {/* In-Website Confirmation Modal */}
+      {confirmAction && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
+          <div className="w-full max-w-md bg-card border border-border rounded-2xl p-6 shadow-2xl space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-destructive/10 border border-destructive/20 flex items-center justify-center shrink-0 text-destructive">
+                <AlertTriangle size={20} />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-base font-bold text-foreground font-['Space_Grotesk']">
+                  {confirmAction.title}
+                </h3>
+                <p className="text-xs sm:text-sm text-muted-foreground mt-1 leading-relaxed">
+                  {confirmAction.description}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                disabled={confirmBusy}
+                onClick={() => setConfirmAction(null)}
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-muted hover:bg-accent text-foreground border border-border transition-colors disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={confirmBusy}
+                onClick={async () => {
+                  setConfirmBusy(true)
+                  try {
+                    await confirmAction.onConfirm()
+                    setConfirmAction(null)
+                  } catch (err) {
+                    toast.error(err.message || 'Action failed')
+                  } finally {
+                    setConfirmBusy(false)
+                  }
+                }}
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-destructive hover:bg-destructive/90 text-destructive-foreground shadow-sm transition-colors inline-flex items-center gap-1.5 disabled:opacity-50"
+              >
+                {confirmBusy ? 'Processing...' : confirmAction.confirmLabel}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Sign Out Confirmation Modal */}
       <LogoutConfirmModal
