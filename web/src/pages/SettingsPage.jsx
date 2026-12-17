@@ -515,15 +515,30 @@ export default function SettingsPage() {
                 Get instant alerts whenever someone downloads one of your shared files.
               </p>
             </div>
-            <label className="inline-flex items-center gap-2 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={notifyOnDownload}
-                onChange={e => setNotifyOnDownload(e.target.checked)}
-                className="w-4 h-4 accent-indigo-500 rounded"
-              />
-              <span className="text-xs font-medium text-foreground">Enabled</span>
-            </label>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={notifyOnDownload}
+              onClick={() => setNotifyOnDownload(prev => !prev)}
+              className="inline-flex items-center gap-2.5 cursor-pointer select-none flex-shrink-0"
+            >
+              <span className={`text-xs font-semibold ${notifyOnDownload ? 'text-primary' : 'text-muted-foreground'}`}>
+                {notifyOnDownload ? 'ON' : 'OFF'}
+              </span>
+              <span
+                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 border ${
+                  notifyOnDownload
+                    ? 'bg-primary border-primary shadow-sm shadow-primary/30'
+                    : 'bg-muted border-border'
+                }`}
+              >
+                <span
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform duration-200 ${
+                    notifyOnDownload ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
+              </span>
+            </button>
           </div>
 
           <div>
