@@ -38,6 +38,7 @@ export default function SettingsPage() {
   const [testingB2, setTestingB2] = useState(false)
   const [showAppKey, setShowAppKey] = useState(false)
   const [showB2Help, setShowB2Help] = useState(false)
+  const [showAddB2Form, setShowAddB2Form] = useState(false)
   const [migrateSourceNode, setMigrateSourceNode] = useState(null)
   const [migratingBucket, setMigratingBucket] = useState(false)
   const [bucketMigrateText, setBucketMigrateText] = useState('')
@@ -140,6 +141,7 @@ export default function SettingsPage() {
         app_key: '',
         max_gb: '10',
       })
+      setShowAddB2Form(false)
       await loadB2Nodes()
     } catch (err) {
       toast.error(formatErrorMessage(err))
@@ -447,11 +449,36 @@ export default function SettingsPage() {
               </div>
             )}
 
-            {/* Add New B2 Bucket Form */}
+            {/* Add New B2 Bucket Form (shown directly if 0 buckets, or toggled via "+ Add Another Bucket") */}
+            {b2Nodes.length > 0 && !showAddB2Form ? (
+              <div className="pt-2 border-t border-border">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowAddB2Form(true)}
+                >
+                  <Plus size={14} /> Add Another Bucket
+                </Button>
+              </div>
+            ) : (
             <form onSubmit={handleAddB2Node} className="space-y-4 pt-2 border-t border-border">
-              <h4 className="text-sm font-semibold text-foreground flex items-center gap-2">
-                <Plus size={15} className="text-primary" /> Add Backblaze B2 Bucket
-              </h4>
+              <div className="flex items-center justify-between">
+                <h4 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                  <Plus size={15} className="text-primary" /> Add Backblaze B2 Bucket
+                </h4>
+                {b2Nodes.length > 0 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setShowAddB2Form(false)}
+                    className="h-7 text-xs text-muted-foreground"
+                  >
+                    Cancel
+                  </Button>
+                )}
+              </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
@@ -529,6 +556,7 @@ export default function SettingsPage() {
                 )}
               </Button>
             </form>
+            )}
           </div>
         </div>
       )}
