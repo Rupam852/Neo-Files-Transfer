@@ -389,31 +389,30 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
   }
 
   Future<void> _revokeUser(Map<String, dynamic> user) async {
-    final userId = user['id'];
-    final email = user['email'] as String;
+    final email = (user['email'] as String).trim();
 
     try {
-      await _client.from('approved_users').delete().eq('id', userId);
+      final token = _client.auth.currentSession?.accessToken;
+      final res = await Dio().delete(
+        '${AppConfig.proxyUrl}/admin/users',
+        data: {'email': email},
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
 
-      // Also clean up pending_registrations for this email
-      await _client.from('pending_registrations').delete().eq('email', email);
+      final data = res.data is Map ? res.data as Map : <String, dynamic>{};
+      if (data['success'] != true) {
+        throw Exception(data['error'] ?? 'Failed to delete user account');
+      }
 
-      await _client.from('admin_activity_logs').insert({
-        'admin_id': _client.auth.currentUser?.id,
-        'action': 'revoke_user',
-        'details': 'Revoked user console access: $email',
-      });
-
-      // Send revoke/deletion notification email via Resend API
-      _sendStatusEmail(email, 'suspended');
-
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Revoked access for user: $email'), backgroundColor: Colors.redAccent),
+        SnackBar(content: Text('Permanently deleted user: $email'), backgroundColor: Colors.redAccent),
       );
       _loadAdminData(showSpinner: false);
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to revoke user: $e'), backgroundColor: Colors.redAccent),
+        SnackBar(content: Text('Failed to delete user: $e'), backgroundColor: Colors.redAccent),
       );
     }
   }
