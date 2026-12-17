@@ -8,7 +8,7 @@ import {
   Share2, History, FileText, Image, Video, Archive, Table,
   Presentation, File, SortAsc, Plus, Folder, ChevronRight,
   CheckSquare, Square, FolderInput, X, Code2, BarChart2, Eye,
-  RotateCcw, Trash, ShieldCheck, LayoutGrid, List, Star, Tag,
+  RotateCcw, Trash, ShieldCheck, LayoutGrid, List, Star, Tag, Info,
 } from 'lucide-react'
 import { formatFileSize, formatUploadSpeed, formatDate, getExtension, generateShareUrl, generateDirectDownloadUrl, generateMediaPreviewUrl, formatErrorMessage } from '../utils/helpers'
 import { useNavigate } from 'react-router-dom'
@@ -137,6 +137,7 @@ export default function FilesPage({ onViewVersions }) {
   const [tagFilter, setTagFilter] = useState('all')
   const [duplicatePrompt, setDuplicatePrompt] = useState(null)
   const [tagModalFile, setTagModalFile] = useState(null)
+  const [infoModalFile, setInfoModalFile] = useState(null)
   const [blockedExtensions, setBlockedExtensions] = useState(DEFAULT_BLOCKED_EXTENSIONS)
 
   useEffect(() => {
@@ -1966,7 +1967,14 @@ export default function FilesPage({ onViewVersions }) {
                     </div>
 
                     <div className="flex items-center justify-between pt-2.5 border-t border-border/70">
-                      <span className="text-[11px] text-muted-foreground">{formatDate(file.created_at)}</span>
+                      <button
+                        type="button"
+                        onClick={() => setInfoModalFile(file)}
+                        className="p-1.5 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
+                        title="File Info"
+                      >
+                        <Info size={15} />
+                      </button>
                       <div className="flex items-center gap-1">
                         {viewMode === 'files' ? (
                           <>
@@ -2698,6 +2706,69 @@ export default function FilesPage({ onViewVersions }) {
                 Clear Label
               </button>
             )}
+          </div>
+        </Modal>
+      )}
+      {/* File Info Modal */}
+      {infoModalFile && (
+        <Modal onClose={() => setInfoModalFile(null)}>
+          <div className="space-y-4">
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-border">
+              <div className="min-w-0">
+                <h3 className="font-semibold text-foreground text-base truncate">{infoModalFile.file_name}</h3>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {infoModalFile.is_folder ? 'Folder' : (infoModalFile.mime_type || getExtension(infoModalFile.file_name))}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInfoModalFile(null)}
+                className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="p-2.5 rounded-xl bg-muted/50 border border-border">
+                <p className="text-muted-foreground">File Size</p>
+                <p className="font-semibold text-foreground mt-0.5">
+                  {infoModalFile.is_folder ? '—' : formatFileSize(infoModalFile.file_size || 0)}
+                </p>
+              </div>
+              <div className="p-2.5 rounded-xl bg-muted/50 border border-border">
+                <p className="text-muted-foreground">Current Version</p>
+                <p className="font-semibold text-foreground mt-0.5">
+                  {infoModalFile.is_folder ? '—' : `v${infoModalFile.current_version_num || 1}`}
+                </p>
+              </div>
+              <div className="p-2.5 rounded-xl bg-muted/50 border border-border">
+                <p className="text-muted-foreground">Created Date</p>
+                <p className="font-semibold text-foreground mt-0.5">{formatDate(infoModalFile.created_at)}</p>
+              </div>
+              <div className="p-2.5 rounded-xl bg-muted/50 border border-border">
+                <p className="text-muted-foreground">Modified Date</p>
+                <p className="font-semibold text-foreground mt-0.5">
+                  {infoModalFile.modified_at ? formatDate(infoModalFile.modified_at) : '—'}
+                </p>
+              </div>
+              <div className="p-2.5 rounded-xl bg-muted/50 border border-border">
+                <p className="text-muted-foreground">Status</p>
+                <p className="font-semibold text-foreground capitalize mt-0.5">{infoModalFile.sharing_status || 'private'}</p>
+              </div>
+              <div className="p-2.5 rounded-xl bg-muted/50 border border-border">
+                <p className="text-muted-foreground">Downloads</p>
+                <p className="font-semibold text-foreground mt-0.5">{infoModalFile.download_count || 0}</p>
+              </div>
+              <div className="p-2.5 rounded-xl bg-muted/50 border border-border">
+                <p className="text-muted-foreground">Label / Tag</p>
+                <p className="font-semibold text-foreground mt-0.5">{infoModalFile.file_tag || 'None'}</p>
+              </div>
+              <div className="p-2.5 rounded-xl bg-muted/50 border border-border">
+                <p className="text-muted-foreground">Storage</p>
+                <p className="font-semibold text-foreground uppercase mt-0.5">{infoModalFile.storage_provider || 'B2 / R2'}</p>
+              </div>
+            </div>
           </div>
         </Modal>
       )}
