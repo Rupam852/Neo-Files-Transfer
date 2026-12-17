@@ -374,6 +374,15 @@ export default {
         )
       }
 
+      // Fast status-only check for DownloadPage UI (returns paused state without downloading)
+      if (url.searchParams.get("check_status") === "true") {
+        const paused = await isOwnerPaused(sbUrl, sbKey, file.user_id)
+        return new Response(
+          JSON.stringify({ paused }),
+          { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
+        )
+      }
+
       // If it's a folder, redirect to Render proxy for dynamic ZIP compilation
       if (file.is_folder) {
         return Response.redirect(`https://api.neofilestransfer.site/download-file?${url.searchParams.toString()}`, 302)

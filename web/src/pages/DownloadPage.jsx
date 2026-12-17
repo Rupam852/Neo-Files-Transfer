@@ -67,6 +67,16 @@ export default function DownloadPage() {
   async function loadMetadata() {
     try {
       const isCustom = typeof hash === 'string' && hash.startsWith('sec_')
+      const cfWorkerUrl = (import.meta.env.VITE_CF_WORKER_URL || '').replace(/\/+$/, '')
+      const proxyUrl = (import.meta.env.VITE_PROXY_URL || 'https://api.neofilestransfer.site').replace(/\/+$/, '')
+      const statusCheckUrl = cfWorkerUrl
+        ? `${cfWorkerUrl}?hash=${encodeURIComponent(hash)}&check_status=true`
+        : `${proxyUrl}/download-file?hash=${encodeURIComponent(hash)}&check_status=true`
+
+      const checkOwnerPausedPromise = fetch(statusCheckUrl)
+        .then(r => (r.ok ? r.json() : { paused: false }))
+        .then(d => Boolean(d?.paused))
+        .catch(() => false)
 
       if (isCustom) {
         // Parallel check: custom_share_links & system_settings
@@ -106,15 +116,23 @@ export default function DownloadPage() {
           return
         }
 
-        // Fetch the corresponding file
-        const { data: linkedFile } = await supabase
-          .from('shared_files')
-          .select('id, user_id, file_name, mime_type, sharing_status, current_version_num, file_size, is_folder')
-          .eq('id', customLink.file_id)
-          .maybeSingle()
+        // Fetch the corresponding file + owner paused check in parallel
+        const [{ data: linkedFile }, isOwnerPaused] = await Promise.all([
+          supabase
+            .from('shared_files')
+            .select('id, user_id, file_name, mime_type, sharing_status, current_version_num, file_size, is_folder')
+            .eq('id', customLink.file_id)
+            .maybeSingle(),
+          checkOwnerPausedPromise,
+        ])
 
         if (!linkedFile) {
           setStatus('notfound')
+          return
+        }
+
+        if (isOwnerPaused) {
+          setStatus('owner_paused')
           return
         }
 
@@ -131,8 +149,8 @@ export default function DownloadPage() {
         return
       }
 
-      // Standard link: Parallel check shared_files & system_settings
-      const [fileRes, settingsRes] = await Promise.all([
+      // Standard link: Parallel check shared_files, system_settings & owner paused status
+      const [fileRes, settingsRes, isOwnerPaused] = await Promise.all([
         supabase
           .from('shared_files')
           .select('id, user_id, file_name, mime_type, sharing_status, current_version_num, file_size, is_folder')
@@ -141,7 +159,8 @@ export default function DownloadPage() {
         supabase
           .from('system_settings')
           .select('key, value')
-          .in('key', ['downloads_enabled', 'maintenance_mode'])
+          .in('key', ['downloads_enabled', 'maintenance_mode']),
+        checkOwnerPausedPromise,
       ])
 
       const isMaintenance = settingsRes.data?.some(
@@ -160,6 +179,11 @@ export default function DownloadPage() {
 
       if (file.sharing_status === 'private') {
         setStatus('denied')
+        return
+      }
+
+      if (isOwnerPaused) {
+        setStatus('owner_paused')
         return
       }
 
@@ -307,6 +331,21 @@ export default function DownloadPage() {
                 <KeyRound size={18} /> Unlock & Access File
               </button>
             </form>
+          </div>
+        )}
+
+        {/* State: Owner Paused */}
+        {status === 'owner_paused' && (
+          <div className="space-y-6 text-center">
+            <div className="w-16 h-16 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex items-center justify-center mx-auto text-amber-400">
+              <AlertTriangle size={32} />
+            </div>
+            <div className="space-y-2">
+              <h2 className="text-2xl font-bold text-white font-['Space_Grotesk']">Account Paused by Admin</h2>
+              <p className="text-sm text-slate-400 leading-relaxed">
+                This user account has been paused by an administrator. Shared links and downloads are temporarily unavailable.
+              </p>
+            </div>
           </div>
         )}
 
