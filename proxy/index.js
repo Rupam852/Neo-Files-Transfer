@@ -129,35 +129,6 @@ const getMimeType = (fileName = '', existingMime = null) => {
   return map[ext] || existingMime || 'application/octet-stream'
 }
 
-const fetchMediaFromDriveNode = (driveId, token, rangeHeader = null) => {
-  return new Promise((resolve, reject) => {
-    const headers = {
-      'Authorization': `Bearer ${token}`
-    }
-    if (rangeHeader) {
-      headers['Range'] = rangeHeader
-    }
-
-    const req = https.get(
-      `https://www.googleapis.com/drive/v3/files/${driveId}?alt=media`,
-      {
-        headers,
-        agent: keepAliveAgent,
-        timeout: 60000 // 60s inactivity timeout
-      },
-      (res) => {
-        resolve(res)
-      }
-    )
-    req.on('error', (err) => {
-      reject(err)
-    })
-    req.on('timeout', () => {
-      req.destroy(new Error('Google Drive API connection timed out.'))
-    })
-  })
-}
-
 const appendStreamToArchive = (archiveInstance, source, name) => {
   return new Promise((resolve, reject) => {
     let settled = false
@@ -605,93 +576,7 @@ app.get('/download-file', async (req, res) => {
       return
     }
 
-    // --- CASE B: SINGLE FILE STREAMING (WITH RANGE SEEK SUPPORT) ---
-    const clientRange = req.headers.range || null
-    let driveResponse = await fetchMediaFromDriveNode(driveFileId, accessToken, clientRange)
-
-    if (driveResponse.statusCode === 401 && refreshToken) {
-      try {
-        destroyStream(driveResponse)
-        accessToken = await refreshGoogleToken(file.user_id, refreshToken, supabaseAdmin)
-        driveResponse = await fetchMediaFromDriveNode(driveFileId, accessToken, clientRange)
-      } catch (refreshErr) {
-        console.error('Token refresh failed during download retry:', refreshErr)
-      }
-    }
-
-    if (driveResponse.statusCode !== 200 && driveResponse.statusCode !== 206) {
-      console.error('Google Drive alt=media fetch failed with status:', driveResponse.statusCode)
-      destroyStream(driveResponse)
-      const downloadUrl = `https://drive.google.com/uc?export=download&id=${driveFileId}`
-      if (isStream) {
-        return res.status(400).json({
-          error: `Failed to fetch file content from Google Drive (HTTP ${driveResponse.statusCode})`,
-          fallbackUrl: downloadUrl
-        })
-      }
-      return res.redirect(downloadUrl)
-    }
-
-    // Handle 206 Partial Content for video/audio seeking or 200 OK
-    if (driveResponse.statusCode === 206) {
-      res.status(206)
-      if (driveResponse.headers['content-range']) {
-        res.setHeader('Content-Range', driveResponse.headers['content-range'])
-      }
-    } else {
-      res.status(200)
-    }
-
-    const isInline = isPreview || isStream || req.query.inline === 'true'
-    const contentType = getMimeType(file.file_name, file.mime_type || driveResponse.headers['content-type'])
-    res.setHeader('Content-Type', contentType)
-    const dispositionType = isInline ? 'inline' : 'attachment'
-    res.setHeader('Content-Disposition', `${dispositionType}; filename="${encodeURIComponent(file.file_name)}"; filename*=UTF-8''${encodeURIComponent(file.file_name)}`)
-    res.setHeader('Cache-Control', isInline ? 'public, max-age=3600' : 'no-cache, no-store, must-revalidate')
-    
-    const gDriveContentLength = driveResponse.headers['content-length']
-    if (gDriveContentLength) {
-      res.setHeader('Content-Length', gDriveContentLength)
-    } else if (file.file_size && driveResponse.statusCode !== 206) {
-      res.setHeader('Content-Length', file.file_size)
-    }
-
-    // Increment download count and record analytics log asynchronously
-    const isStartOfStream = !clientRange || clientRange.startsWith('bytes=0-')
-    if (!skipIncrement && (!isPreview) && (driveResponse.statusCode === 200 || isStartOfStream)) {
-      (async () => {
-        try {
-          await supabaseAdmin.rpc('increment_download_count', { file_id: file.id })
-          if (customLink) {
-            await supabaseAdmin.rpc('increment_custom_share_download_count', { link_id: customLink.id })
-            if (customLink.is_one_time) {
-              await supabaseAdmin
-                .from('custom_share_links')
-                .update({ expires_at: new Date().toISOString(), is_active: false })
-                .eq('id', customLink.id)
-            }
-          }
-          const { deviceType, browser, os } = parseUserAgent(req.headers['user-agent'] || '')
-          await supabaseAdmin.from('file_download_logs').insert({
-            file_id: file.id,
-            owner_id: file.user_id,
-            custom_link_id: customLink ? customLink.id : null,
-            device_type: deviceType,
-            browser: browser,
-            os: os,
-          })
-        } catch (err) {
-          if (err.message && err.message.includes('aborted')) return
-          console.error('Failed to log download analytics:', err)
-        }
-      })()
-    }
-
-    res.on('close', () => {
-      destroyStream(driveResponse)
-    })
-
-    driveResponse.pipe(res)
+    return res.status(404).json({ error: 'File is not stored on S3 storage (Backblaze B2 / Cloudflare R2).' })
 
   } catch (error) {
     console.error('Download Proxy Error:', error)
@@ -1241,44 +1126,6 @@ app.post('/upload-file', async (req, res) => {
     return res.status(400).json({ error: err.message || 'An unexpected upload error occurred.' })
   }
 })
-
-// Helper function to refresh Google Access Token
-async function refreshGoogleToken(userId, refreshToken, supabaseAdmin) {
-  const clientId = process.env.GOOGLE_CLIENT_ID
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET
-
-  if (!clientId || !clientSecret) {
-    throw new Error('Google OAuth client credentials are not configured on the proxy server.')
-  }
-
-  const res = await fetch('https://oauth2.googleapis.com/token', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    body: new URLSearchParams({
-      client_id: clientId,
-      client_secret: clientSecret,
-      refresh_token: refreshToken,
-      grant_type: 'refresh_token',
-    }),
-  })
-
-  if (!res.ok) {
-    const errText = await res.text()
-    console.error('Failed to refresh Google token:', errText)
-    throw new Error('Failed to refresh Google access token. Please reconnect Google Drive.')
-  }
-
-  const data = await res.json()
-  const newAccessToken = data.access_token
-
-  if (!newAccessToken) {
-    throw new Error('No access token returned in refresh response.')
-  }
-
-  return newAccessToken
-}
 
 app.listen(PORT, () => {
   console.log(`Neo Transfer Download Proxy listening on port ${PORT}`)

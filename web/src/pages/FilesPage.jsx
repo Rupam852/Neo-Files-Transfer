@@ -854,17 +854,15 @@ export default function FilesPage({ onViewVersions }) {
   }
 
   async function processFiles(filesSelected) {
-    if (!profile?.drive_folder_id) {
-      const { data: b2Check } = await supabase
-        .from('storage_nodes')
-        .select('id')
-        .eq('owner_user_id', user.id)
-        .eq('is_active', true)
-        .limit(1)
-      if (!b2Check || b2Check.length === 0) {
-        toast.error('Please connect Backblaze B2 or Google Drive in Settings first')
-        return
-      }
+    const { data: b2Check } = await supabase
+      .from('storage_nodes')
+      .select('id')
+      .eq('owner_user_id', user.id)
+      .eq('is_active', true)
+      .limit(1)
+    if (!b2Check || b2Check.length === 0) {
+      toast.error('Please connect a Backblaze B2 or Cloudflare R2 bucket in Settings first')
+      return
     }
 
     const validFiles = filesSelected.filter(file => {
@@ -882,7 +880,6 @@ export default function FilesPage({ onViewVersions }) {
       const item = {
         fileObj: file,
         dbParentId: currentFolder ? currentFolder.id : null,
-        driveParentId: currentFolder ? currentFolder.google_drive_file_id : profile.drive_folder_id
       }
       currentBatch.push(item)
     }
