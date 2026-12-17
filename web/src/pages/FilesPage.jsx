@@ -1869,7 +1869,7 @@ export default function FilesPage({ onViewVersions }) {
                           <Pencil size={15} />
                         </button>
                         <button
-                          onClick={() => handleSoftDelete(file)}
+                          onClick={() => setDeleteConfirm(file)}
                           className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/10"
                           title="Move to Trash"
                         >
@@ -1879,7 +1879,7 @@ export default function FilesPage({ onViewVersions }) {
                     ) : (
                       <>
                         <button
-                          onClick={() => handleRestoreFile(file)}
+                          onClick={() => handleRestore(file)}
                           className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20 flex items-center gap-1"
                         >
                           <RotateCcw size={13} /> Restore
@@ -2010,7 +2010,7 @@ export default function FilesPage({ onViewVersions }) {
                               <Pencil size={15} />
                             </button>
                             <button
-                              onClick={() => handleSoftDelete(file)}
+                              onClick={() => setDeleteConfirm(file)}
                               className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/10 transition-colors"
                               title="Move to Trash"
                             >
@@ -2020,7 +2020,7 @@ export default function FilesPage({ onViewVersions }) {
                         ) : (
                           <>
                             <button
-                              onClick={() => handleRestoreFile(file)}
+                              onClick={() => handleRestore(file)}
                               className="p-1.5 rounded-lg text-emerald-500 hover:bg-emerald-500/10 transition-colors"
                               title="Restore"
                             >
