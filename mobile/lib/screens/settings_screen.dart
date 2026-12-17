@@ -145,12 +145,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _showChangeAndMigrateB2Dialog(bool isLight, Map<String, dynamic> sourceNode) async {
-    final labelCtrl = TextEditingController(text: 'New Backblaze B2');
-    final endpointCtrl = TextEditingController(text: 'https://s3.us-west-004.backblazeb2.com');
+    final labelCtrl = TextEditingController();
+    final endpointCtrl = TextEditingController();
     final bucketCtrl = TextEditingController();
     final keyIdCtrl = TextEditingController();
     final appKeyCtrl = TextEditingController();
-    final maxGbCtrl = TextEditingController(text: '10');
+    final maxGbCtrl = TextEditingController();
     bool migrating = false;
     String statusText = '';
     String? errorMsg;
@@ -309,12 +309,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _showAddB2Dialog(bool isLight) async {
-    final labelCtrl = TextEditingController(text: 'My Backblaze B2');
-    final endpointCtrl = TextEditingController(text: 'https://s3.us-west-004.backblazeb2.com');
+    final labelCtrl = TextEditingController();
+    final endpointCtrl = TextEditingController();
     final bucketCtrl = TextEditingController();
     final keyIdCtrl = TextEditingController();
     final appKeyCtrl = TextEditingController();
-    final maxGbCtrl = TextEditingController(text: '10');
+    final maxGbCtrl = TextEditingController();
     bool testing = false;
     String? errorMsg;
 

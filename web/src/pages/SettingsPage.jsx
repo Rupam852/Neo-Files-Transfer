@@ -43,20 +43,20 @@ export default function SettingsPage() {
   const [migratingBucket, setMigratingBucket] = useState(false)
   const [bucketMigrateText, setBucketMigrateText] = useState('')
   const [migrateTargetForm, setMigrateTargetForm] = useState({
-    label: 'New Backblaze B2',
-    endpoint: 'https://s3.us-west-004.backblazeb2.com',
+    label: '',
+    endpoint: '',
     bucket_name: '',
     key_id: '',
     app_key: '',
-    max_gb: '10',
+    max_gb: '',
   })
   const [b2Form, setB2Form] = useState({
-    label: 'My Backblaze B2',
-    endpoint: 'https://s3.us-west-004.backblazeb2.com',
+    label: '',
+    endpoint: '',
     bucket_name: '',
     key_id: '',
     app_key: '',
-    max_gb: '10',
+    max_gb: '',
   })
 
   const tabs = [
@@ -134,12 +134,12 @@ export default function SettingsPage() {
 
       toast.success('Backblaze B2 bucket connected & verified!')
       setB2Form({
-        label: 'My Backblaze B2',
-        endpoint: testData.endpoint,
+        label: '',
+        endpoint: '',
         bucket_name: '',
         key_id: '',
         app_key: '',
-        max_gb: '10',
+        max_gb: '',
       })
       setShowAddB2Form(false)
       await loadB2Nodes()
@@ -252,12 +252,12 @@ export default function SettingsPage() {
       toast.success(`All ${migratedCount} files migrated to ${newNode.bucket_name} with zero link loss!`)
       setMigrateSourceNode(null)
       setMigrateTargetForm({
-        label: 'New Backblaze B2',
-        endpoint: testData.endpoint,
+        label: '',
+        endpoint: '',
         bucket_name: '',
         key_id: '',
         app_key: '',
-        max_gb: '10',
+        max_gb: '',
       })
       await loadB2Nodes()
     } catch (err) {
@@ -512,6 +512,7 @@ export default function SettingsPage() {
                   <Input
                     type="number"
                     min="1"
+                    placeholder="10"
                     value={b2Form.max_gb}
                     onChange={e => setB2Form(f => ({ ...f, max_gb: e.target.value }))}
                   />
@@ -666,6 +667,7 @@ export default function SettingsPage() {
                 <Input
                   value={migrateTargetForm.label}
                   onChange={e => setMigrateTargetForm(f => ({ ...f, label: e.target.value }))}
+                  placeholder="New Backblaze B2"
                   disabled={migratingBucket}
                 />
               </div>
@@ -684,6 +686,7 @@ export default function SettingsPage() {
                 <Input
                   value={migrateTargetForm.endpoint}
                   onChange={e => setMigrateTargetForm(f => ({ ...f, endpoint: e.target.value }))}
+                  placeholder="https://s3.us-west-004.backblazeb2.com"
                   disabled={migratingBucket}
                   required
                 />
@@ -693,6 +696,7 @@ export default function SettingsPage() {
                 <Input
                   type="number"
                   min="1"
+                  placeholder="10"
                   value={migrateTargetForm.max_gb}
                   onChange={e => setMigrateTargetForm(f => ({ ...f, max_gb: e.target.value }))}
                   disabled={migratingBucket}
