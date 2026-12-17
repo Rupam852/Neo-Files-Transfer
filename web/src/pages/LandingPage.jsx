@@ -513,9 +513,9 @@ export default function LandingPage() {
       </section>
 
       {/* ─── FEATURES SECTION ────────────────────────────── */}
-      <section id="features" className="relative z-10 py-28 border-y border-white/[0.04]">
+      <section id="features" className="relative z-10 py-28 border-y border-border">
         {/* Background tint */}
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-slate-950/40 to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-muted/40 to-transparent pointer-events-none" />
 
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6">
           <div className="text-center max-w-2xl mx-auto mb-16 space-y-3 animate-fade-in-up">
@@ -536,8 +536,8 @@ export default function LandingPage() {
               {
                 num: '01',
                 icon: <HardDrive size={22} />,
-                title: 'Keep files in your Drive',
-                desc: 'No need to upload files to a third-party server. Link any Drive folder and keep full ownership of your data.',
+                title: 'Your Own B2 or R2 Bucket',
+                desc: 'Connect your own Backblaze B2 or Cloudflare R2 bucket (10 GB free) and keep 100% ownership of your data.',
                 gradient: 'from-indigo-500 to-cyan-400',
                 glow: 'group-hover:border-indigo-500/30',
                 iconBg: 'bg-indigo-500/10 border-indigo-500/20 text-indigo-400',
@@ -582,7 +582,7 @@ export default function LandingPage() {
                 num: '06',
                 icon: <Activity size={22} />,
                 title: 'Bypass rate limits',
-                desc: 'Get around Google\'s download rate limits. Our proxy layer streams files directly to your users\' devices at full speed.',
+                desc: 'Stream files directly through Cloudflare Edge with zero bandwidth fees and full-speed downloads on any device.',
                 gradient: 'from-amber-500 to-orange-400',
                 glow: 'group-hover:border-amber-500/30',
                 iconBg: 'bg-amber-500/10 border-amber-500/20 text-amber-400',
