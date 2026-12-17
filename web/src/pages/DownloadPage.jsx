@@ -321,7 +321,7 @@ export default function DownloadPage() {
       <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-indigo-500/5 blur-[120px] pointer-events-none" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-purple-500/5 blur-[120px] pointer-events-none" />
 
-      <div className="w-full max-w-lg bg-slate-950/80 backdrop-blur-3xl border border-slate-900 rounded-3xl p-6 sm:p-8 shadow-2xl relative z-10">
+      <div className="w-full max-w-lg bg-card/90 backdrop-blur-3xl border border-border rounded-3xl p-6 sm:p-8 shadow-2xl relative z-10">
         
         {/* State: PIN Required */}
         {status === 'pin_required' && (
@@ -331,8 +331,8 @@ export default function DownloadPage() {
             </div>
 
             <div className="space-y-2">
-              <h2 className="text-2xl font-bold text-white font-['Space_Grotesk']">Password Protected</h2>
-              <p className="text-sm text-slate-400">This link is protected. Enter the PIN provided by the owner to download.</p>
+              <h2 className="text-2xl font-bold text-foreground font-['Space_Grotesk']">Password Protected</h2>
+              <p className="text-sm text-muted-foreground">This link is protected. Enter the PIN provided by the owner to download.</p>
             </div>
 
             <form onSubmit={handleVerifyPin} className="space-y-4">
@@ -346,7 +346,7 @@ export default function DownloadPage() {
                     setPinError('')
                   }}
                   placeholder="Enter PIN / Password"
-                  className="w-full bg-slate-900/90 border border-slate-800 rounded-xl px-4 py-3.5 text-center text-lg tracking-widest text-white focus:outline-none focus:border-indigo-500 transition-all"
+                  className="w-full bg-muted/80 border border-border rounded-xl px-4 py-3.5 text-center text-lg tracking-widest text-foreground focus:outline-none focus:border-primary transition-all"
                   autoFocus
                 />
               </div>
@@ -372,8 +372,8 @@ export default function DownloadPage() {
               <AlertTriangle size={32} />
             </div>
             <div className="space-y-2">
-              <h2 className="text-2xl font-bold text-white font-['Space_Grotesk']">Account Paused by Admin</h2>
-              <p className="text-sm text-slate-400 leading-relaxed">
+              <h2 className="text-2xl font-bold text-foreground font-['Space_Grotesk']">Account Paused by Admin</h2>
+              <p className="text-sm text-muted-foreground leading-relaxed">
                 This user account has been paused by an administrator. Shared links and downloads are temporarily unavailable.
               </p>
             </div>
@@ -387,8 +387,8 @@ export default function DownloadPage() {
               <AlertTriangle size={36} />
             </div>
             <div className="space-y-2">
-              <h2 className="text-2xl font-bold text-white font-['Space_Grotesk']">Link Expired</h2>
-              <p className="text-sm text-slate-400 px-4">
+              <h2 className="text-2xl font-bold text-foreground font-['Space_Grotesk']">Link Expired</h2>
+              <p className="text-sm text-muted-foreground px-4">
                 This custom download link has reached its expiration time and is no longer accessible.
               </p>
             </div>
@@ -402,8 +402,8 @@ export default function DownloadPage() {
               <AlertTriangle size={36} />
             </div>
             <div className="space-y-2">
-              <h2 className="text-2xl font-bold text-white font-['Space_Grotesk']">Download Limit Reached</h2>
-              <p className="text-sm text-slate-400 px-4">
+              <h2 className="text-2xl font-bold text-foreground font-['Space_Grotesk']">Download Limit Reached</h2>
+              <p className="text-sm text-muted-foreground px-4">
                 This share link has reached its maximum allowed number of downloads.
               </p>
             </div>
@@ -418,19 +418,19 @@ export default function DownloadPage() {
                 <Download size={12} />
                 Secure Link Resolved
               </div>
-              <h2 className="text-2xl font-bold text-white font-['Space_Grotesk']">Ready to Download</h2>
-              <p className="text-sm text-slate-400 text-center">High-speed encrypted cloud transfer ready.</p>
+              <h2 className="text-2xl font-bold text-foreground font-['Space_Grotesk']">Ready to Download</h2>
+              <p className="text-sm text-muted-foreground text-center">High-speed encrypted cloud transfer ready.</p>
             </div>
 
             {/* File Info Block */}
-            <div className="bg-slate-900/50 border border-slate-900 rounded-2xl p-5 flex items-center justify-between gap-4">
+            <div className="bg-muted/50 border border-border rounded-2xl p-5 flex items-center justify-between gap-4">
               <div className="flex items-center gap-4 min-w-0">
                 <div className="w-14 h-14 bg-indigo-500/10 border border-indigo-500/20 rounded-xl flex items-center justify-center text-indigo-400 flex-shrink-0">
                   <FileIcon size={28} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-white truncate leading-tight mb-1">{fileInfo?.file_name}</p>
-                  <p className="text-xs text-slate-400 font-medium">{fileInfo?.is_folder ? 'Folder • Compressed as ZIP' : formatFileSize(totalBytes)}</p>
+                  <p className="text-sm font-semibold text-foreground truncate leading-tight mb-1">{fileInfo?.file_name}</p>
+                  <p className="text-xs text-muted-foreground font-medium">{fileInfo?.is_folder ? 'Folder • Compressed as ZIP' : formatFileSize(totalBytes)}</p>
                 </div>
               </div>
 
@@ -438,7 +438,7 @@ export default function DownloadPage() {
               <button
                 type="button"
                 onClick={() => setShowQrModal(true)}
-                className="p-2.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl text-slate-300 hover:text-indigo-400 transition-all flex-shrink-0 cursor-pointer"
+                className="p-2.5 bg-muted hover:bg-accent border border-border rounded-xl text-muted-foreground hover:text-primary transition-all flex-shrink-0 cursor-pointer"
                 title="Scan QR on Mobile"
               >
                 <QrCode size={20} />
@@ -451,14 +451,14 @@ export default function DownloadPage() {
                 <button
                   type="button"
                   onClick={() => setShowInAppPreview(!showInAppPreview)}
-                  className="w-full py-2.5 bg-slate-900/60 hover:bg-slate-900 border border-slate-800 rounded-xl text-xs font-semibold text-indigo-300 flex items-center justify-center gap-2 transition-all cursor-pointer"
+                  className="w-full py-2.5 bg-muted/60 hover:bg-muted border border-border rounded-xl text-xs font-semibold text-primary flex items-center justify-center gap-2 transition-all cursor-pointer"
                 >
                   {showInAppPreview ? <EyeOff size={14} /> : <Eye size={14} />}
                   {showInAppPreview ? 'Hide In-App Stream Player' : 'Stream / Preview In-App'}
                 </button>
 
                 {showInAppPreview && (
-                  <div className="bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden p-3 animate-fade-in">
+                  <div className="bg-muted/40 border border-border rounded-2xl overflow-hidden p-3 animate-fade-in">
                     {isVideo && (
                       <video
                         src={streamUrl}
@@ -490,7 +490,7 @@ export default function DownloadPage() {
                 <AlertTriangle className="text-amber-500 flex-shrink-0 mt-0.5" size={18} />
                 <div className="space-y-1">
                   <p className="text-xs font-semibold text-amber-400">Android APK File</p>
-                  <p className="text-[11px] text-slate-400 leading-relaxed">
+                  <p className="text-[11px] text-muted-foreground leading-relaxed">
                     Browser may ask: <strong>"File might be harmful. Download anyway?"</strong>. Tap <strong>"Download anyway"</strong> to proceed.
                   </p>
                 </div>
@@ -537,8 +537,8 @@ export default function DownloadPage() {
                 <Sparkles size={12} />
                 Download Initiated
               </div>
-              <h2 className="text-2xl font-bold text-white font-['Space_Grotesk']">Download Started!</h2>
-              <p className="text-sm text-slate-400 truncate max-w-xs mx-auto">{fileInfo?.file_name}</p>
+              <h2 className="text-2xl font-bold text-foreground font-['Space_Grotesk']">Download Started!</h2>
+              <p className="text-sm text-muted-foreground truncate max-w-xs mx-auto">{fileInfo?.file_name}</p>
             </div>
 
             {fileInfo?.file_name?.toLowerCase().endsWith('.apk') && isAndroidPhone ? (
@@ -567,7 +567,7 @@ export default function DownloadPage() {
                 </div>
               </div>
             ) : (
-              <div className="bg-slate-900/40 rounded-xl p-4 text-sm text-slate-300 leading-relaxed border border-slate-900">
+              <div className="bg-muted/40 rounded-xl p-4 text-sm text-foreground/90 leading-relaxed border border-border">
                 Your file download has started. Check your browser's download manager or Downloads folder.
               </div>
             )}
@@ -580,7 +580,7 @@ export default function DownloadPage() {
                 className={`w-full py-3 rounded-xl font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
                   isInitiating
                     ? 'bg-slate-800/80 text-slate-300 border border-slate-700/60 cursor-not-allowed shadow-inner'
-                    : 'bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 text-slate-200 active:scale-[0.98]'
+                    : 'bg-muted hover:bg-accent border border-border text-foreground active:scale-[0.98]'
                 }`}
               >
                 {isInitiating ? (
@@ -605,9 +605,9 @@ export default function DownloadPage() {
               <ShieldX size={36} />
             </div>
             <div className="space-y-2">
-              <h1 className="text-3xl font-extrabold text-white font-['Space_Grotesk']">403</h1>
+              <h1 className="text-3xl font-extrabold text-foreground font-['Space_Grotesk']">403</h1>
               <h2 className="text-xl font-bold text-slate-200">Access Denied</h2>
-              <p className="text-sm text-slate-400 px-4">
+              <p className="text-sm text-muted-foreground px-4">
                 This file sharing configuration is private.
               </p>
             </div>
@@ -622,7 +622,7 @@ export default function DownloadPage() {
             </div>
             <div className="space-y-2">
               <h2 className="text-xl font-bold text-slate-200">Service Temporarily Busy</h2>
-              <p className="text-sm text-slate-400 px-4">
+              <p className="text-sm text-muted-foreground px-4">
                 The platform downloads are temporarily disabled by the administrator. Please retry later.
               </p>
             </div>
@@ -632,13 +632,13 @@ export default function DownloadPage() {
         {/* State: notfound */}
         {status === 'notfound' && (
           <div className="space-y-6 text-center">
-            <div className="w-16 h-16 bg-slate-900 border border-slate-800 rounded-2xl flex items-center justify-center mx-auto text-slate-400">
+            <div className="w-16 h-16 bg-muted border border-border rounded-2xl flex items-center justify-center mx-auto text-muted-foreground">
               <FileX size={36} />
             </div>
             <div className="space-y-2">
               <h1 className="text-3xl font-extrabold text-white font-['Space_Grotesk']">404</h1>
               <h2 className="text-xl font-bold text-slate-200">File Not Found</h2>
-              <p className="text-sm text-slate-400 px-4">
+              <p className="text-sm text-muted-foreground px-4">
                 The requested file hash does not resolve to an active storage link or has been removed.
               </p>
             </div>

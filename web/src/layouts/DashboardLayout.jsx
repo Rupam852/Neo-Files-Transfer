@@ -210,9 +210,9 @@ export default function DashboardLayout() {
             alt="Neo Files Logo" 
             className="w-8 h-8 object-contain"
           />
-          <span className="font-semibold text-gray-100">Neo Files</span>
+          <span className="font-semibold text-foreground">Neo Files</span>
           <button
-            className="ml-auto lg:hidden text-gray-400 hover:text-gray-200"
+            className="ml-auto lg:hidden text-muted-foreground hover:text-foreground"
             onClick={(e) => {
               e.stopPropagation()
               setSidebarOpen(false)
@@ -234,7 +234,7 @@ export default function DashboardLayout() {
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                 currentTab === item.id
                   ? 'bg-primary-600/20 text-primary-400'
-                  : 'text-gray-400 hover:bg-dark-500 hover:text-gray-200'
+                  : 'text-muted-foreground hover:bg-dark-500 hover:text-foreground'
               }`}
             >
               <item.icon size={20} />
@@ -252,7 +252,7 @@ export default function DashboardLayout() {
               className="w-9 h-9 rounded-full object-cover ring-2 ring-dark-300"
             />
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-gray-200 truncate">
+              <p className="text-sm font-medium text-foreground truncate">
                 {profile?.name || 'User'}
               </p>
               <p className="text-xs text-gray-500 truncate">
@@ -276,7 +276,7 @@ export default function DashboardLayout() {
         <header className="h-16 bg-dark-700 border-b border-dark-400 flex items-center justify-between px-4 lg:px-6">
           <div className="flex items-center gap-4">
             <button
-              className="lg:hidden text-gray-400 hover:text-gray-200"
+              className="lg:hidden text-muted-foreground hover:text-foreground"
               onClick={() => setSidebarOpen(true)}
             >
               <Menu size={24} />
@@ -315,7 +315,7 @@ export default function DashboardLayout() {
               {profileOpen && (
                 <div className="absolute right-0 mt-2 w-48 bg-dark-600 rounded-lg shadow-xl border border-dark-400 py-1 z-50">
                   <div className="px-4 py-2 border-b border-dark-400">
-                    <p className="text-sm font-medium text-gray-200 truncate">{profile?.name}</p>
+                    <p className="text-sm font-medium text-foreground truncate">{profile?.name}</p>
                     <p className="text-xs text-gray-400 truncate">{profile?.email}</p>
                   </div>
                   <button
@@ -323,7 +323,7 @@ export default function DashboardLayout() {
                       navigateTab('settings')
                       setProfileOpen(false)
                     }}
-                    className="flex items-center gap-2 px-4 py-2 text-sm text-gray-300 hover:bg-dark-500 w-full text-left"
+                    className="flex items-center gap-2 px-4 py-2 text-sm text-foreground/90 hover:bg-dark-500 w-full text-left"
                   >
                     <Settings size={16} /> Settings
                   </button>

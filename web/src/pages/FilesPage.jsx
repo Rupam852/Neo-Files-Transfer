@@ -1300,7 +1300,7 @@ export default function FilesPage({ onViewVersions }) {
               }}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${viewMode === 'files'
                   ? 'bg-primary-500 text-white shadow-md shadow-primary-500/20'
-                  : 'text-gray-400 hover:text-gray-200'
+                  : 'text-muted-foreground hover:text-foreground'
                 }`}
             >
               <Folder size={14} /> My Files
@@ -1314,7 +1314,7 @@ export default function FilesPage({ onViewVersions }) {
               }}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${viewMode === 'trash'
                   ? 'bg-red-500 text-white shadow-md shadow-red-500/20'
-                  : 'text-gray-400 hover:text-gray-200'
+                  : 'text-muted-foreground hover:text-foreground'
                 }`}
             >
               <Trash size={14} /> Recycle Bin
@@ -1322,7 +1322,7 @@ export default function FilesPage({ onViewVersions }) {
           </div>
 
           {viewMode === 'files' && (
-            <div className="flex flex-wrap items-center gap-2 text-base md:text-lg font-bold text-gray-100 ml-1">
+            <div className="flex flex-wrap items-center gap-2 text-base md:text-lg font-bold text-foreground ml-1">
               <button
                 onClick={handleNavigateRoot}
                 className="hover:text-primary-400 transition-colors duration-200 text-left"
@@ -1456,7 +1456,7 @@ export default function FilesPage({ onViewVersions }) {
         </div>
       ) : filteredFiles.length === 0 ? (
         <div className="card text-center py-12">
-          <FileText size={48} className="mx-auto text-gray-300 mb-4" />
+          <FileText size={48} className="mx-auto text-muted-foreground/50 mb-4" />
           <p className="text-gray-400">No files yet. Upload your first file to get started.</p>
         </div>
       ) : (
@@ -1508,7 +1508,7 @@ export default function FilesPage({ onViewVersions }) {
                 )}
                 <button
                   onClick={() => setSelectedIds(new Set())}
-                  className="p-1.5 rounded-lg text-gray-500 hover:text-gray-300 hover:bg-dark-400 transition-all"
+                  className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-dark-400 transition-all"
                   title="Clear selection"
                 >
                   <X size={14} />
@@ -1583,10 +1583,10 @@ export default function FilesPage({ onViewVersions }) {
                             <Icon size={16} className={`transition-colors ${isSelected ? 'text-primary-400' : 'text-gray-400 group-hover:text-primary-400'}`} />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <span className="text-sm font-medium text-gray-100 group-hover:text-primary-400 transition-colors text-left truncate block w-full">
+                            <span className="text-sm font-medium text-foreground group-hover:text-primary transition-colors text-left truncate block w-full">
                               {file.file_name}
                             </span>
-                            <p className="text-xs text-gray-400 group-hover:text-gray-300 transition-colors">
+                            <p className="text-xs text-muted-foreground group-hover:text-foreground/80 transition-colors">
                               {file.is_folder ? 'Folder' : getExtension(file.file_name)}
                             </p>
                           </div>
@@ -1616,7 +1616,7 @@ export default function FilesPage({ onViewVersions }) {
                       </td>
                       <td className="px-4 py-3 text-sm text-gray-400 hidden lg:table-cell">
                         <div className="flex flex-col gap-0.5">
-                          <span className="text-gray-300">{formatDate(file.created_at)}</span>
+                          <span className="text-foreground/80">{formatDate(file.created_at)}</span>
                           {file.current_version_num > 1 && file.modified_at && (
                             <span className="text-[11px] text-indigo-400/80 font-medium">
                               Modified: {formatDate(file.modified_at)}
@@ -1660,7 +1660,7 @@ export default function FilesPage({ onViewVersions }) {
                                         setPreviewModalFile(file)
                                         setActiveMenu(null)
                                       }}
-                                      className="flex items-center gap-2 w-full px-4 py-2 text-sm text-gray-200 hover:bg-dark-500"
+                                      className="flex items-center gap-2 w-full px-4 py-2 text-sm text-foreground hover:bg-dark-500"
                                     >
                                       <Eye size={16} className="text-indigo-400" />
                                       Preview File
@@ -1671,7 +1671,7 @@ export default function FilesPage({ onViewVersions }) {
                                       setShareModal(file)
                                       setActiveMenu(null)
                                     }}
-                                    className="flex items-center gap-2 w-full px-4 py-2 text-sm text-gray-200 hover:bg-dark-500"
+                                    className="flex items-center gap-2 w-full px-4 py-2 text-sm text-foreground hover:bg-dark-500"
                                   >
                                     <Share2 size={16} className="text-primary-400" />
                                     Share & Security Links
@@ -1682,7 +1682,7 @@ export default function FilesPage({ onViewVersions }) {
                                         setAnalyticsModalFile(file)
                                         setActiveMenu(null)
                                       }}
-                                      className="flex items-center gap-2 w-full px-4 py-2 text-sm text-gray-200 hover:bg-dark-500"
+                                      className="flex items-center gap-2 w-full px-4 py-2 text-sm text-foreground hover:bg-dark-500"
                                     >
                                       <BarChart2 size={16} className="text-emerald-400" />
                                       View Analytics
@@ -1694,7 +1694,7 @@ export default function FilesPage({ onViewVersions }) {
                                       setNewName(file.file_name.replace(/\.[^/.]+$/, ''))
                                       setActiveMenu(null)
                                     }}
-                                    className="flex items-center gap-2 w-full px-4 py-2 text-sm text-gray-200 hover:bg-dark-500"
+                                    className="flex items-center gap-2 w-full px-4 py-2 text-sm text-foreground hover:bg-dark-500"
                                   >
                                     <Pencil size={16} />
                                     Rename
@@ -1709,7 +1709,7 @@ export default function FilesPage({ onViewVersions }) {
                                         }
                                         setActiveMenu(null)
                                       }}
-                                      className="flex items-center gap-2 w-full px-4 py-2 text-sm text-gray-200 hover:bg-dark-500"
+                                      className="flex items-center gap-2 w-full px-4 py-2 text-sm text-foreground hover:bg-dark-500"
                                     >
                                       <History size={16} />
                                       Manage Versions
@@ -1802,7 +1802,7 @@ export default function FilesPage({ onViewVersions }) {
       {/* Rename Modal */}
       {renameModal && (
         <Modal onClose={() => setRenameModal(null)}>
-          <h3 className="font-semibold text-gray-100 mb-4">Rename File</h3>
+          <h3 className="font-semibold text-foreground mb-4">Rename File</h3>
           <input
             type="text"
             className="input-field mb-4"
@@ -1821,7 +1821,7 @@ export default function FilesPage({ onViewVersions }) {
       {/* Delete Confirm Modal (single) */}
       {deleteConfirm && (
         <Modal onClose={() => setDeleteConfirm(null)}>
-          <h3 className="font-semibold text-gray-100 mb-2">Delete File</h3>
+          <h3 className="font-semibold text-foreground mb-2">Delete File</h3>
           <p className="text-sm text-gray-400 mb-4">
             Are you sure you want to delete <strong>{deleteConfirm.file_name}</strong>?
             This action cannot be undone.
@@ -1841,12 +1841,12 @@ export default function FilesPage({ onViewVersions }) {
               <Trash2 size={18} />
             </div>
             <div>
-              <h3 className="font-semibold text-gray-100">Delete {selectedIds.size} item(s)?</h3>
+              <h3 className="font-semibold text-foreground">Delete {selectedIds.size} item(s)?</h3>
               <p className="text-xs text-gray-400">This cannot be undone.</p>
             </div>
           </div>
           <p className="text-sm text-gray-400 mb-5">
-            You are about to permanently delete <strong className="text-gray-200">{selectedIds.size}</strong> selected file(s) and/or folder(s). All contents and sub-files will also be deleted.
+            You are about to permanently delete <strong className="text-foreground">{selectedIds.size}</strong> selected file(s) and/or folder(s). All contents and sub-files will also be deleted.
           </p>
           <div className="flex justify-end gap-2">
             <button className="btn-secondary text-sm" onClick={() => setBulkDeleteConfirm(false)}>Cancel</button>
@@ -1858,7 +1858,7 @@ export default function FilesPage({ onViewVersions }) {
       {/* Move To Modal */}
       {moveModal && (
         <Modal onClose={() => setMoveModal(false)}>
-          <h3 className="font-semibold text-gray-100 mb-1 text-lg font-['Space_Grotesk']">Move {selectedIds.size} item(s) to...</h3>
+          <h3 className="font-semibold text-foreground mb-1 text-lg font-['Space_Grotesk']">Move {selectedIds.size} item(s) to...</h3>
           <p className="text-xs text-gray-400 mb-4">Select a destination folder</p>
           <div className="space-y-1 max-h-64 overflow-y-auto pr-1">
             {/* Root option */}
@@ -1867,7 +1867,7 @@ export default function FilesPage({ onViewVersions }) {
               disabled={currentFolder === null}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-left transition-all ${currentFolder === null
                 ? 'opacity-40 cursor-not-allowed bg-dark-500'
-                : 'hover:bg-dark-500 text-gray-200'
+                : 'hover:bg-dark-500 text-foreground'
                 }`}
             >
               <Folder size={16} className="text-yellow-400 flex-shrink-0" />
@@ -1884,7 +1884,7 @@ export default function FilesPage({ onViewVersions }) {
                   disabled={currentFolder?.id === folder.id}
                   className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-left transition-all ${currentFolder?.id === folder.id
                     ? 'opacity-40 cursor-not-allowed bg-dark-500'
-                    : 'hover:bg-dark-500 text-gray-200'
+                    : 'hover:bg-dark-500 text-foreground'
                     }`}
                 >
                   <Folder size={16} className="text-yellow-400 flex-shrink-0" />
@@ -1935,7 +1935,7 @@ export default function FilesPage({ onViewVersions }) {
       {/* Create Folder Modal */}
       {folderCreateModal && (
         <Modal onClose={() => { setFolderCreateModal(false); setFolderName('') }}>
-          <h3 className="font-semibold text-gray-100 mb-4 text-lg font-['Space_Grotesk']">Create New Folder</h3>
+          <h3 className="font-semibold text-foreground mb-4 text-lg font-['Space_Grotesk']">Create New Folder</h3>
           <input
             type="text"
             placeholder="Folder name"
@@ -1967,7 +1967,7 @@ export default function FilesPage({ onViewVersions }) {
       {uploadQueue.length > 0 && (
         <div className="fixed bottom-6 right-6 bg-dark-600 border border-dark-400 rounded-xl shadow-2xl p-4 max-w-sm w-full z-50 animate-scale-in">
           <div className="flex items-center justify-between gap-4 mb-3">
-            <h4 className="text-sm font-semibold text-gray-100">Upload Queue</h4>
+            <h4 className="text-sm font-semibold text-foreground">Upload Queue</h4>
             <span className="text-xs bg-primary-500/10 text-primary-400 px-2 py-0.5 rounded-full font-medium">
               {uploadQueue.length} {uploadQueue.length === 1 ? 'file' : 'files'} remaining
             </span>
@@ -2030,7 +2030,7 @@ export default function FilesPage({ onViewVersions }) {
                   <p className="text-primary-400 text-xs font-bold uppercase tracking-wider">
                     Uploading file {uploadInfo.current} of {uploadInfo.total}
                   </p>
-                  <p className="text-gray-100 text-sm font-semibold tracking-wide break-words max-h-16 overflow-hidden line-clamp-2 px-1" title={uploadInfo.fileName}>
+                  <p className="text-foreground text-sm font-semibold tracking-wide break-words max-h-16 overflow-hidden line-clamp-2 px-1" title={uploadInfo.fileName}>
                     {uploadInfo.fileName}
                   </p>
                   <div className="pt-2 space-y-1.5">
@@ -2054,7 +2054,7 @@ export default function FilesPage({ onViewVersions }) {
                   </div>
                 </>
               ) : (
-                <p className="text-gray-100 text-sm font-semibold tracking-wide break-words leading-relaxed">
+                <p className="text-foreground text-sm font-semibold tracking-wide break-words leading-relaxed">
                   {processingText}
                 </p>
               )}

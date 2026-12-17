@@ -9,7 +9,7 @@ export default function AccessDeniedPage() {
           <ShieldX size={32} className="text-red-500" />
         </div>
         <h1 className="text-4xl font-bold text-gray-50 mb-2">403</h1>
-        <h2 className="text-xl font-semibold text-gray-100 mb-3">Access Denied</h2>
+        <h2 className="text-xl font-semibold text-foreground mb-3">Access Denied</h2>
         <p className="text-gray-400 mb-8">
           You do not have permission to access this file.
         </p>

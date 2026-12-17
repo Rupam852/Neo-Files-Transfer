@@ -176,7 +176,7 @@ export default function DashboardPage({ onNavigate }) {
 
       {/* Quick Actions */}
       <div className="card">
-        <h2 className="font-semibold text-gray-100 mb-4">Quick Actions</h2>
+        <h2 className="font-semibold text-foreground mb-4">Quick Actions</h2>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <button
             onClick={() => goTo('/dashboard/files')}
@@ -185,7 +185,7 @@ export default function DashboardPage({ onNavigate }) {
             <div className="w-10 h-10 bg-dark-500 border-dark-400 hover:bg-dark-400 rounded-lg flex items-center justify-center">
               <Files size={20} className="text-blue-400" />
             </div>
-            <span className="text-sm font-medium text-gray-200">My Files</span>
+            <span className="text-sm font-medium text-foreground">My Files</span>
           </button>
           <button
             onClick={() => goTo('/dashboard/shared')}
@@ -194,7 +194,7 @@ export default function DashboardPage({ onNavigate }) {
             <div className="w-10 h-10 bg-dark-500 border-dark-400 rounded-lg flex items-center justify-center">
               <Share2 size={20} className="text-purple-400" />
             </div>
-            <span className="text-sm font-medium text-gray-200">Shared</span>
+            <span className="text-sm font-medium text-foreground">Shared</span>
           </button>
           <button
             onClick={() => {
@@ -206,7 +206,7 @@ export default function DashboardPage({ onNavigate }) {
             <div className="w-10 h-10 bg-dark-500 border-dark-400 rounded-lg flex items-center justify-center">
               <Download size={20} className="text-green-400" />
             </div>
-            <span className="text-sm font-medium text-gray-200">Upload</span>
+            <span className="text-sm font-medium text-foreground">Upload</span>
           </button>
           <button
             onClick={() => goTo('/dashboard/settings')}
@@ -215,7 +215,7 @@ export default function DashboardPage({ onNavigate }) {
             <div className="w-10 h-10 bg-dark-500 border-dark-400 rounded-lg flex items-center justify-center">
               <FolderOpen size={20} className="text-gray-400" />
             </div>
-            <span className="text-sm font-medium text-gray-200">Settings</span>
+            <span className="text-sm font-medium text-foreground">Settings</span>
           </button>
         </div>
       </div>
@@ -231,7 +231,7 @@ export default function DashboardPage({ onNavigate }) {
                   <Download size={20} />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-gray-100">Download Statistics</h3>
+                  <h3 className="text-lg font-bold text-foreground">Download Statistics</h3>
                   <p className="text-xs text-gray-400">
                     Total Downloads: <span className="font-semibold text-amber-400">{stats.totalDownloads}</span>
                   </p>
@@ -239,7 +239,7 @@ export default function DashboardPage({ onNavigate }) {
               </div>
               <button
                 onClick={() => setShowDownloadsModal(false)}
-                className="p-1.5 text-gray-400 hover:text-gray-200 hover:bg-dark-500 rounded-lg transition-colors"
+                className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-dark-500 rounded-lg transition-colors"
               >
                 <X size={18} />
               </button>
@@ -275,7 +275,7 @@ export default function DashboardPage({ onNavigate }) {
                         }`}>
                           {file.sharing_status}
                         </span>
-                        <p className="text-sm font-medium text-gray-100 truncate">{file.file_name}</p>
+                        <p className="text-sm font-medium text-foreground truncate">{file.file_name}</p>
                       </div>
                       <p className="text-xs text-gray-400 truncate">
                         Link: {window.location.origin}/s/{file.unique_share_hash}
@@ -289,7 +289,7 @@ export default function DashboardPage({ onNavigate }) {
                       </span>
                       <button
                         onClick={() => copyShareLink(file.unique_share_hash, file.id)}
-                        className="p-2 bg-dark-400 hover:bg-dark-300 text-gray-300 rounded-lg transition-colors"
+                        className="p-2 bg-dark-400 hover:bg-dark-300 text-foreground/90 rounded-lg transition-colors"
                         title="Copy Share Link"
                       >
                         {copiedId === file.id ? <Check size={15} className="text-emerald-400" /> : <Copy size={15} />}
@@ -353,7 +353,7 @@ function StatCard({ icon: Icon, label, value, color, loading, onClick, hint }) {
         <Icon size={20} />
       </div>
       <div className="flex-1">
-        <p className="text-2xl font-bold text-gray-100 leading-none">
+        <p className="text-2xl font-bold text-foreground leading-none">
           {loading ? '—' : value}
         </p>
         <p className="text-xs text-gray-400 mt-1">{label}</p>

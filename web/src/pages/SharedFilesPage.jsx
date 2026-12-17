@@ -85,7 +85,7 @@ export default function SharedFilesPage() {
             <div key={file.id} className="card flex flex-col sm:flex-row sm:items-center gap-4">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1">
-                  <h3 className="text-sm font-medium text-gray-100 truncate">{file.file_name}</h3>
+                  <h3 className="text-sm font-medium text-foreground truncate">{file.file_name}</h3>
                   <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${
                     file.sharing_status === 'public'
                       ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
@@ -115,7 +115,7 @@ export default function SharedFilesPage() {
                   onClick={() => toggleStatus(file)}
                   className={`text-sm flex items-center gap-1.5 py-2 px-4 rounded-lg font-medium transition-colors border ${
                     file.sharing_status === 'public'
-                      ? 'bg-dark-500 text-gray-300 border-dark-300 hover:bg-dark-400 hover:text-gray-200'
+                      ? 'bg-dark-500 text-foreground/90 border-dark-300 hover:bg-dark-400 hover:text-foreground'
                       : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20 hover:bg-emerald-500/20'
                   }`}
                 >
@@ -137,7 +137,7 @@ export default function SharedFilesPage() {
           <div className="bg-dark-600 rounded-xl shadow-xl p-6 w-full max-w-md" onClick={e => e.stopPropagation()}>
             <div className="space-y-5 font-sans text-left">
               <div>
-                <h3 className="font-semibold text-gray-100 text-lg font-['Space_Grotesk'] mb-1">Share File</h3>
+                <h3 className="font-semibold text-foreground text-lg font-['Space_Grotesk'] mb-1">Share File</h3>
                 <p className="text-xs text-gray-400 truncate">{shareModal.file_name}</p>
               </div>
 
@@ -213,7 +213,7 @@ export default function SharedFilesPage() {
               <div className="w-12 h-12 border-4 border-primary-500 border-t-transparent rounded-full animate-spin" />
             </div>
             <div className="space-y-1.5 px-2">
-              <p className="text-gray-100 text-sm font-semibold tracking-wide break-words break-all leading-relaxed">
+              <p className="text-foreground text-sm font-semibold tracking-wide break-words break-all leading-relaxed">
                 {processingText}
               </p>
             </div>

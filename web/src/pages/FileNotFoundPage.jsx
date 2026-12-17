@@ -9,7 +9,7 @@ export default function FileNotFoundPage() {
           <FileX size={32} className="text-gray-400" />
         </div>
         <h1 className="text-4xl font-bold text-gray-50 mb-2">404</h1>
-        <h2 className="text-xl font-semibold text-gray-100 mb-3">File Not Found</h2>
+        <h2 className="text-xl font-semibold text-foreground mb-3">File Not Found</h2>
         <p className="text-gray-400 mb-8">
           The requested file does not exist or has been removed.
         </p>

@@ -349,7 +349,7 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-100 font-['Space_Grotesk']">Settings</h1>
+      <h1 className="text-2xl font-bold text-foreground font-['Space_Grotesk']">Settings</h1>
 
       {/* Tabs */}
       <div className="flex border-b border-dark-400 gap-4">
@@ -362,7 +362,7 @@ export default function SettingsPage() {
               className={`pb-3 px-1 text-sm font-medium flex items-center gap-2 border-b-2 transition-colors ${
                 activeTab === tab.id
                   ? 'border-indigo-500 text-indigo-400'
-                  : 'border-transparent text-gray-400 hover:text-gray-300'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
               }`}
             >
               <Icon size={16} />
@@ -375,9 +375,9 @@ export default function SettingsPage() {
       {/* Profile Tab */}
       {activeTab === 'profile' && (
         <div className="card max-w-lg space-y-4">
-          <h3 className="font-semibold text-gray-100">Profile Information</h3>
+          <h3 className="font-semibold text-foreground">Profile Information</h3>
           <div>
-            <label className="block text-sm font-medium text-gray-200 mb-1">
+            <label className="block text-sm font-medium text-foreground/90 mb-1">
               Display Name
             </label>
             <input
@@ -388,7 +388,7 @@ export default function SettingsPage() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-200 mb-1">
+            <label className="block text-sm font-medium text-foreground/90 mb-1">
               Email
             </label>
             <input
@@ -652,11 +652,11 @@ export default function SettingsPage() {
       {/* Security Tab */}
       {activeTab === 'security' && (
         <div className="card max-w-lg space-y-4">
-          <h3 className="font-semibold text-gray-100">Security</h3>
+          <h3 className="font-semibold text-foreground">Security</h3>
           <p className="text-sm text-gray-500">
             Your account is secured with Google OAuth. Sessions are managed by Supabase Authentication.
           </p>
-          <div className="space-y-2 text-sm text-gray-300">
+          <div className="space-y-2 text-sm text-muted-foreground">
             <div className="flex items-center gap-2">
               <Check size={16} className="text-green-400" />
               Google OAuth Authentication

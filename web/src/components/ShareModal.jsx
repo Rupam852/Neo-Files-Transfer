@@ -257,7 +257,7 @@ export default function ShareModal({ file, sharingEnabled, onClose, onFileUpdate
               className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-semibold transition-all duration-200 ${
                 activeTab === 'direct'
                   ? 'bg-gradient-to-r from-primary-600 to-indigo-600 text-white shadow-md shadow-primary-500/25'
-                  : 'text-gray-400 hover:text-gray-200 hover:bg-white/5'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-accent/50'
               }`}
             >
               <Globe size={14} /> Permanent & CDN Links
@@ -267,7 +267,7 @@ export default function ShareModal({ file, sharingEnabled, onClose, onFileUpdate
               className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-semibold transition-all duration-200 ${
                 activeTab === 'custom'
                   ? 'bg-gradient-to-r from-primary-600 to-indigo-600 text-white shadow-md shadow-primary-500/25'
-                  : 'text-gray-400 hover:text-gray-200 hover:bg-white/5'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-accent/50'
               }`}
             >
               <Shield size={14} /> PIN & Security Links
@@ -316,7 +316,7 @@ export default function ShareModal({ file, sharingEnabled, onClose, onFileUpdate
                       </div>
                       <div>
                         <div className="flex items-center gap-1.5">
-                          <p className="text-xs font-bold text-gray-200">
+                          <p className="text-xs font-bold text-foreground">
                             {file.sharing_status === 'public' ? 'Public (Active)' : 'Private (Paused)'}
                           </p>
                           <span className={`text-[10px] px-1.5 py-0.2 rounded font-semibold ${file.sharing_status === 'public' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-400'}`}>
@@ -372,7 +372,7 @@ export default function ShareModal({ file, sharingEnabled, onClose, onFileUpdate
                       <input
                         type="text"
                         readOnly
-                        className="bg-transparent text-xs text-gray-200 select-all font-mono outline-none flex-1 truncate pr-2"
+                        className="bg-transparent text-xs text-foreground select-all font-mono outline-none flex-1 truncate pr-2"
                         value={webShareUrl}
                       />
                       <div className="flex items-center gap-1.5 shrink-0">
@@ -417,7 +417,7 @@ export default function ShareModal({ file, sharingEnabled, onClose, onFileUpdate
                         <button
                           type="button"
                           onClick={() => downloadQrImage('qr-canvas-direct', file.file_name)}
-                          className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-2 mx-auto shadow-md hover:shadow-lg transition-all active:scale-95"
+                          className="px-4 py-2 bg-secondary hover:bg-accent text-foreground border border-border rounded-xl text-xs font-semibold flex items-center justify-center gap-2 mx-auto shadow-sm hover:shadow transition-all active:scale-95"
                         >
                           <Download size={13} /> Download QR Code (PNG)
                         </button>
@@ -448,7 +448,7 @@ export default function ShareModal({ file, sharingEnabled, onClose, onFileUpdate
                       <input
                         type="text"
                         readOnly
-                        className="bg-transparent text-xs text-gray-200 select-all font-mono outline-none flex-1 truncate pr-2"
+                        className="bg-transparent text-xs text-foreground select-all font-mono outline-none flex-1 truncate pr-2"
                         value={directDownloadUrl}
                       />
                       <div className="flex items-center gap-1.5 shrink-0">
@@ -494,7 +494,7 @@ export default function ShareModal({ file, sharingEnabled, onClose, onFileUpdate
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   {/* Label / Note */}
                   <div>
-                    <label className="text-[11px] text-gray-300 font-semibold block mb-1">Recipient / Label</label>
+                    <label className="text-[11px] text-foreground/80 font-semibold block mb-1">Recipient / Label</label>
                     <input
                       type="text"
                       placeholder="e.g. Client, Marketing Team"
@@ -506,7 +506,7 @@ export default function ShareModal({ file, sharingEnabled, onClose, onFileUpdate
 
                   {/* PIN Code */}
                   <div>
-                    <label className="text-[11px] text-gray-300 font-semibold block mb-1">Password / PIN (Optional)</label>
+                    <label className="text-[11px] text-foreground/80 font-semibold block mb-1">Password / PIN (Optional)</label>
                     <div className="relative">
                       <input
                         type={showPin ? 'text' : 'password'}
@@ -518,7 +518,7 @@ export default function ShareModal({ file, sharingEnabled, onClose, onFileUpdate
                       <button
                         type="button"
                         onClick={() => setShowPin(!showPin)}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-200 p-0.5"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5"
                       >
                         {showPin ? <EyeOff size={14} /> : <Eye size={14} />}
                       </button>
@@ -527,7 +527,7 @@ export default function ShareModal({ file, sharingEnabled, onClose, onFileUpdate
 
                   {/* Expiration */}
                   <div>
-                    <label className="text-[11px] text-gray-300 font-semibold block mb-1">Link Expiry</label>
+                    <label className="text-[11px] text-foreground/80 font-semibold block mb-1">Link Expiry</label>
                     <select
                       className="input-field text-xs py-2 bg-dark-800/80 border-dark-400/80 rounded-xl"
                       value={expiryDays}
@@ -543,7 +543,7 @@ export default function ShareModal({ file, sharingEnabled, onClose, onFileUpdate
 
                   {/* Max Downloads */}
                   <div>
-                    <label className="text-[11px] text-gray-300 font-semibold block mb-1">
+                    <label className="text-[11px] text-foreground/80 font-semibold block mb-1">
                       Download Limit {isOneTime && <span className="text-amber-400 font-normal">(Locked to 1)</span>}
                     </label>
                     <input
@@ -576,7 +576,7 @@ export default function ShareModal({ file, sharingEnabled, onClose, onFileUpdate
                       className="w-4 h-4 rounded bg-dark-700 border-dark-400 text-primary-500 focus:ring-0 focus:ring-offset-0 cursor-pointer"
                     />
                     <div>
-                      <span className="text-xs text-gray-200 font-semibold flex items-center gap-1.5">
+                      <span className="text-xs text-foreground font-semibold flex items-center gap-1.5">
                         <Zap size={13} className="text-amber-400" /> One-Time Self-Destruct
                       </span>
                       <p className="text-[10px] text-gray-400">
@@ -598,7 +598,7 @@ export default function ShareModal({ file, sharingEnabled, onClose, onFileUpdate
               {/* Active Protected Links List */}
               <div className="space-y-2.5 pt-1">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-bold text-gray-300 uppercase tracking-wider flex items-center gap-1.5">
+                  <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
                     Active Protected Links
                     <span className="px-1.5 py-0.2 rounded-full bg-primary-500/20 text-primary-300 text-[10px] font-bold">
                       {customLinks.length}
@@ -629,7 +629,7 @@ export default function ShareModal({ file, sharingEnabled, onClose, onFileUpdate
                         >
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="text-xs font-bold text-gray-200">
+                              <span className="text-xs font-bold text-foreground">
                                 {lnk.label || 'Protected Link'}
                               </span>
                               {lnk.pin_code && (
@@ -654,7 +654,7 @@ export default function ShareModal({ file, sharingEnabled, onClose, onFileUpdate
                           </div>
 
                           <div className="flex items-center justify-between text-[11px] text-gray-400">
-                            <span>Downloads: <strong className="text-gray-200 font-semibold">{lnk.download_count || 0}</strong>{lnk.max_downloads ? ` / ${lnk.max_downloads}` : ' (Unlimited)'}</span>
+                            <span>Downloads: <strong className="text-foreground font-semibold">{lnk.download_count || 0}</strong>{lnk.max_downloads ? ` / ${lnk.max_downloads}` : ' (Unlimited)'}</span>
                             {lnk.expires_at && (
                               <span className={isExpired ? 'text-red-400 font-semibold' : 'text-gray-400'}>
                                 {isExpired ? 'Expired' : `Expires: ${new Date(lnk.expires_at).toLocaleDateString()}`}
@@ -668,7 +668,7 @@ export default function ShareModal({ file, sharingEnabled, onClose, onFileUpdate
                               type="text"
                               readOnly
                               value={linkUrl}
-                              className="bg-transparent text-[11px] text-gray-300 font-mono select-all outline-none flex-1 truncate pr-2"
+                              className="bg-transparent text-[11px] text-foreground/90 font-mono select-all outline-none flex-1 truncate pr-2"
                             />
                             <div className="flex items-center gap-1 shrink-0">
                               <button
@@ -684,7 +684,7 @@ export default function ShareModal({ file, sharingEnabled, onClose, onFileUpdate
                                 className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
                                   copiedLink === lnk.id
                                     ? 'bg-emerald-600 text-white'
-                                    : 'bg-dark-500 hover:bg-dark-400 text-gray-200 border border-dark-300/60'
+                                    : 'bg-dark-500 hover:bg-dark-400 text-foreground border border-dark-300/60'
                                 }`}
                               >
                                 {copiedLink === lnk.id ? <Check size={12} /> : <Copy size={12} />}
@@ -706,7 +706,7 @@ export default function ShareModal({ file, sharingEnabled, onClose, onFileUpdate
                               <button
                                 type="button"
                                 onClick={() => downloadQrImage(`qr-canvas-custom-${lnk.id}`, `${file.file_name}_${lnk.label || 'link'}`)}
-                                className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-[11px] font-semibold flex items-center gap-1.5 shadow"
+                                className="px-3 py-1.5 bg-secondary hover:bg-accent text-foreground border border-border rounded-lg text-[11px] font-semibold flex items-center gap-1.5 shadow-sm"
                               >
                                 <Download size={12} /> Download QR (PNG)
                               </button>

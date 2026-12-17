@@ -165,7 +165,7 @@ export default function VersionApiModal({ file, onClose, onFileUpdated }) {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="font-bold text-gray-100 font-['Space_Grotesk'] text-lg">
+                <h3 className="font-bold text-foreground font-['Space_Grotesk'] text-lg">
                   Get Version API
                 </h3>
                 <span className="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
@@ -177,7 +177,7 @@ export default function VersionApiModal({ file, onClose, onFileUpdated }) {
           </div>
           <button
             onClick={onClose}
-            className="p-2 text-gray-400 hover:text-gray-200 rounded-lg hover:bg-dark-500 transition-colors"
+            className="p-2 text-muted-foreground hover:text-foreground rounded-lg hover:bg-dark-500 transition-colors"
           >
             <X size={18} />
           </button>
@@ -187,7 +187,7 @@ export default function VersionApiModal({ file, onClose, onFileUpdated }) {
         <div className="p-6 space-y-5 overflow-y-auto">
           {/* Editable Version Input Section */}
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider">
+            <label className="block text-xs font-bold text-muted-foreground uppercase tracking-wider">
               APK Version (Editable)
             </label>
             <input
@@ -205,7 +205,7 @@ export default function VersionApiModal({ file, onClose, onFileUpdated }) {
           {/* Editable Release Notes / Description Section */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider">
+              <label className="block text-xs font-bold text-muted-foreground uppercase tracking-wider">
                 Release Notes / Description
               </label>
               <div className="flex items-center gap-2">
@@ -222,7 +222,7 @@ export default function VersionApiModal({ file, onClose, onFileUpdated }) {
                     type="button"
                     onClick={() => setPreviewMode('edit')}
                     className={`px-2 py-0.5 rounded text-[11px] font-semibold transition-all ${
-                      previewMode === 'edit' ? 'bg-primary-600 text-white shadow-sm' : 'text-gray-400 hover:text-gray-200'
+                      previewMode === 'edit' ? 'bg-primary-600 text-white shadow-sm' : 'text-muted-foreground hover:text-foreground'
                     }`}
                   >
                     Edit
@@ -231,7 +231,7 @@ export default function VersionApiModal({ file, onClose, onFileUpdated }) {
                     type="button"
                     onClick={() => setPreviewMode('preview')}
                     className={`px-2 py-0.5 rounded text-[11px] font-semibold transition-all ${
-                      previewMode === 'preview' ? 'bg-primary-600 text-white shadow-sm' : 'text-gray-400 hover:text-gray-200'
+                      previewMode === 'preview' ? 'bg-primary-600 text-white shadow-sm' : 'text-muted-foreground hover:text-foreground'
                     }`}
                   >
                     Preview
@@ -243,20 +243,20 @@ export default function VersionApiModal({ file, onClose, onFileUpdated }) {
             {previewMode === 'edit' ? (
               <textarea
                 rows={5}
-                className="input-field w-full text-xs font-sans text-gray-100 bg-dark-700 border-dark-400 focus:border-emerald-500 p-3 leading-relaxed resize-y font-mono"
+                className="input-field w-full text-xs font-sans text-foreground bg-dark-700 border-dark-400 focus:border-emerald-500 p-3 leading-relaxed resize-y font-mono"
                 value={description}
                 onPaste={handleDescriptionPaste}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder={"🚀 What's new in this update:\n• Ultra-fast download engine\n• Real-time notifications\n• Light and dark theme\n• Bug fixes and speed improvements"}
               />
             ) : (
-              <div className="w-full min-h-[110px] p-3.5 bg-dark-700/80 border border-dark-400 rounded-xl space-y-1.5 text-xs text-gray-200 leading-relaxed font-sans">
+              <div className="w-full min-h-[110px] p-3.5 bg-dark-700/80 border border-dark-400 rounded-xl space-y-1.5 text-xs text-foreground leading-relaxed font-sans">
                 {description.trim() ? (
                   description.split('\n').map((line, idx) => {
                     const trimmed = line.trim()
                     if (trimmed.startsWith('•') || trimmed.startsWith('*') || trimmed.startsWith('-')) {
                       return (
-                        <div key={idx} className="flex items-start gap-2 pl-1 text-gray-200">
+                        <div key={idx} className="flex items-start gap-2 pl-1 text-foreground">
                           <span className="text-emerald-400 font-bold">•</span>
                           <span>{trimmed.replace(/^[\t ]*[\*\-•]\s*/, '')}</span>
                         </div>
@@ -269,7 +269,7 @@ export default function VersionApiModal({ file, onClose, onFileUpdated }) {
                         </p>
                       )
                     }
-                    return <p key={idx} className={trimmed ? 'text-gray-300' : 'h-2'}>{line}</p>
+                    return <p key={idx} className={trimmed ? 'text-foreground/90' : 'h-2'}>{line}</p>
                   })
                 ) : (
                   <p className="text-gray-500 italic">No description entered yet.</p>
@@ -316,7 +316,7 @@ export default function VersionApiModal({ file, onClose, onFileUpdated }) {
               <input
                 type="text"
                 readOnly
-                className="input-field text-xs font-mono bg-dark-700 border-dark-400 text-gray-200 select-all"
+                className="input-field text-xs font-mono bg-dark-700 border-dark-400 text-foreground select-all"
                 value={apiUrl || 'Generating link...'}
               />
               <button

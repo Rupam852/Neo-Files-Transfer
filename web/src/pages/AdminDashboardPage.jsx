@@ -582,7 +582,7 @@ export default function AdminDashboardPage() {
           <div className="w-8 h-8 bg-primary-600 rounded-lg flex items-center justify-center">
             <ShieldCheck size={16} className="text-white" />
           </div>
-          <span className="font-semibold text-gray-100">Admin Dashboard</span>
+          <span className="font-semibold text-foreground">Admin Dashboard</span>
         </div>
         <div className="flex items-center gap-3">
           {profile?.avatar_url && (
@@ -618,7 +618,7 @@ export default function AdminDashboardPage() {
           <button
             onClick={() => navigateTab('pending')}
             className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-              activeTab === 'pending' ? 'bg-primary-600 text-white' : 'text-gray-300 hover:bg-dark-500'
+              activeTab === 'pending' ? 'bg-primary-600 text-white' : 'text-muted-foreground hover:bg-dark-500 hover:text-foreground'
             }`}
           >
             Pending ({pendingCount})
@@ -626,7 +626,7 @@ export default function AdminDashboardPage() {
           <button
             onClick={() => navigateTab('approved')}
             className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-              activeTab === 'approved' ? 'bg-primary-600 text-white' : 'text-gray-300 hover:bg-dark-500'
+              activeTab === 'approved' ? 'bg-primary-600 text-white' : 'text-muted-foreground hover:bg-dark-500 hover:text-foreground'
             }`}
           >
             Approved ({approvedCount})
@@ -634,7 +634,7 @@ export default function AdminDashboardPage() {
           <button
             onClick={() => navigateTab('admins')}
             className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-              activeTab === 'admins' ? 'bg-primary-600 text-white' : 'text-gray-300 hover:bg-dark-500'
+              activeTab === 'admins' ? 'bg-primary-600 text-white' : 'text-muted-foreground hover:bg-dark-500 hover:text-foreground'
             }`}
           >
             <ShieldCheck size={16} className="inline mr-1" />
@@ -643,7 +643,7 @@ export default function AdminDashboardPage() {
           <button
             onClick={() => navigateTab('broadcast')}
             className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-              activeTab === 'broadcast' ? 'bg-primary-600 text-white' : 'text-gray-300 hover:bg-dark-500'
+              activeTab === 'broadcast' ? 'bg-primary-600 text-white' : 'text-muted-foreground hover:bg-dark-500 hover:text-foreground'
             }`}
           >
             <Radio size={16} className="inline mr-1" />
@@ -652,7 +652,7 @@ export default function AdminDashboardPage() {
           <button
             onClick={() => navigateTab('settings')}
             className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-              activeTab === 'settings' ? 'bg-primary-600 text-white' : 'text-gray-300 hover:bg-dark-500'
+              activeTab === 'settings' ? 'bg-primary-600 text-white' : 'text-muted-foreground hover:bg-dark-500 hover:text-foreground'
             }`}
           >
             <Settings size={16} className="inline mr-1" />
@@ -708,7 +708,7 @@ export default function AdminDashboardPage() {
                       ) : (
                         filteredPending.map(user => (
                           <tr key={user.id} className="hover:bg-dark-500">
-                            <td className="px-4 py-3 text-sm font-medium text-gray-100">{user.name}</td>
+                            <td className="px-4 py-3 text-sm font-medium text-foreground">{user.name}</td>
                             <td className="px-4 py-3 text-sm text-gray-400 truncate max-w-[150px] sm:max-w-xs">{user.email}</td>
                             <td className="px-4 py-3 text-sm text-gray-400 hidden md:table-cell">{user.phone}</td>
                             <td className="px-4 py-3">
@@ -796,7 +796,7 @@ export default function AdminDashboardPage() {
                       ) : (
                         filteredApproved.map(user => (
                           <tr key={user.id} className="hover:bg-dark-500">
-                            <td className="px-4 py-3 text-sm font-medium text-gray-100 truncate max-w-[150px] sm:max-w-xs">{user.email}</td>
+                            <td className="px-4 py-3 text-sm font-medium text-foreground truncate max-w-[150px] sm:max-w-xs">{user.email}</td>
                             <td className="px-4 py-3">
                               <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${
                                 user.is_paused
@@ -856,7 +856,7 @@ export default function AdminDashboardPage() {
                 {/* Add Admin Form (visible only to super_admin) */}
                 {adminRecord?.role === 'super_admin' ? (
                   <div className="card max-w-lg">
-                    <h3 className="font-semibold text-gray-100 flex items-center gap-2 mb-4">
+                    <h3 className="font-semibold text-foreground flex items-center gap-2 mb-4">
                       <ShieldCheck size={18} className="text-primary-400" /> Promote User to Admin
                     </h3>
                     <form onSubmit={handleAddAdmin} className="space-y-4">
@@ -899,7 +899,7 @@ export default function AdminDashboardPage() {
                 {/* Admins List */}
                 <div className="bg-dark-600 rounded-xl border border-dark-300 overflow-hidden">
                   <div className="px-4 py-3 bg-dark-500 border-b border-dark-300 flex items-center justify-between">
-                    <h3 className="font-semibold text-gray-100">Administrators List</h3>
+                    <h3 className="font-semibold text-foreground">Administrators List</h3>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full">
@@ -916,7 +916,7 @@ export default function AdminDashboardPage() {
                       <tbody className="divide-y divide-dark-400">
                         {adminsList.map(admin => (
                           <tr key={admin.id} className="hover:bg-dark-500">
-                            <td className="px-4 py-3 text-sm font-medium text-gray-100 flex items-center gap-2 truncate max-w-[150px] sm:max-w-xs">
+                            <td className="px-4 py-3 text-sm font-medium text-foreground flex items-center gap-2 truncate max-w-[150px] sm:max-w-xs">
                               {admin.avatar_url ? (
                                 <img
                                   src={admin.avatar_url}
@@ -965,7 +965,7 @@ export default function AdminDashboardPage() {
             {/* Settings Tab */}
             {activeTab === 'settings' && (
               <div className="card max-w-lg space-y-4">
-                <h3 className="font-semibold text-gray-100 flex items-center gap-2">
+                <h3 className="font-semibold text-foreground flex items-center gap-2">
                   <Activity size={18} /> System Controls
                 </h3>
                 <SettingToggle
@@ -996,7 +996,7 @@ export default function AdminDashboardPage() {
                 <div className="lg:col-span-2 card space-y-5">
                   <div className="flex items-center justify-between border-b border-dark-400 pb-4">
                     <div>
-                      <h3 className="font-semibold text-lg text-gray-100 flex items-center gap-2">
+                      <h3 className="font-semibold text-lg text-foreground flex items-center gap-2">
                         <Radio size={20} className="text-primary-400" /> Push Broadcast Console
                       </h3>
                       <p className="text-xs text-gray-400 mt-1">
@@ -1011,7 +1011,7 @@ export default function AdminDashboardPage() {
                   <form onSubmit={handleSendBroadcast} className="space-y-4">
                     {/* Target Selector */}
                     <div>
-                      <label className="block text-xs font-semibold text-gray-300 uppercase tracking-wider mb-2">
+                      <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
                         Broadcast Target
                       </label>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -1065,7 +1065,7 @@ export default function AdminDashboardPage() {
                     {/* Specific User Dropdown */}
                     {broadcastTargetType === 'user' && (
                       <div>
-                        <label className="block text-xs font-semibold text-gray-300 uppercase tracking-wider mb-1.5">
+                        <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">
                           Select User
                         </label>
                         <select
@@ -1085,7 +1085,7 @@ export default function AdminDashboardPage() {
 
                     {/* Notification Title */}
                     <div>
-                      <label className="block text-xs font-semibold text-gray-300 uppercase tracking-wider mb-1.5">
+                      <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">
                         Notification Title
                       </label>
                       <input
@@ -1100,7 +1100,7 @@ export default function AdminDashboardPage() {
 
                     {/* Notification Message */}
                     <div>
-                      <label className="block text-xs font-semibold text-gray-300 uppercase tracking-wider mb-1.5">
+                      <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">
                         Notification Message Body
                       </label>
                       <textarea
@@ -1133,7 +1133,7 @@ export default function AdminDashboardPage() {
                 {/* Quick Presets & Tips */}
                 <div className="space-y-4">
                   <div className="card space-y-3">
-                    <h4 className="font-semibold text-gray-100 flex items-center gap-2 text-sm">
+                    <h4 className="font-semibold text-foreground flex items-center gap-2 text-sm">
                       <Sparkles size={16} className="text-amber-400" /> Quick Notification Templates
                     </h4>
                     <div className="space-y-2">
@@ -1194,7 +1194,7 @@ export default function AdminDashboardPage() {
                   </div>
 
                   <div className="card space-y-2 bg-dark-600/60">
-                    <h4 className="font-semibold text-gray-100 flex items-center gap-2 text-xs uppercase tracking-wider">
+                    <h4 className="font-semibold text-foreground flex items-center gap-2 text-xs uppercase tracking-wider">
                       <Bell size={14} className="text-primary-400" /> How Closed-App Push Works
                     </h4>
                     <p className="text-xs text-gray-400 leading-relaxed">
@@ -1232,7 +1232,7 @@ function StatCard({ icon: Icon, label, value, color }) {
         <Icon size={20} />
       </div>
       <div>
-        <p className="text-2xl font-bold text-gray-100 leading-none">{value}</p>
+        <p className="text-2xl font-bold text-foreground leading-none">{value}</p>
         <p className="text-xs text-gray-400 mt-1">{label}</p>
       </div>
     </div>
@@ -1243,7 +1243,7 @@ function SettingToggle({ label, description, checked, onChange }) {
   return (
     <div className="flex items-start justify-between gap-4 py-3 border-b border-dark-400 last:border-0">
       <div>
-        <p className="text-sm font-medium text-gray-100">{label}</p>
+        <p className="text-sm font-medium text-foreground">{label}</p>
         <p className="text-xs text-gray-400 mt-0.5">{description}</p>
       </div>
       <button

@@ -45,7 +45,7 @@ export default function FileAnalyticsModal({ file, onClose }) {
         {/* Header */}
         <div className="flex items-start justify-between pb-3 border-b border-dark-400">
           <div>
-            <h3 className="font-semibold text-gray-100 text-lg font-['Space_Grotesk'] flex items-center gap-2">
+            <h3 className="font-semibold text-foreground text-lg font-['Space_Grotesk'] flex items-center gap-2">
               <BarChart2 size={20} className="text-primary-400" />
               Download Analytics & Logs
             </h3>
@@ -53,7 +53,7 @@ export default function FileAnalyticsModal({ file, onClose }) {
           </div>
           <button
             onClick={onClose}
-            className="p-1 text-gray-400 hover:text-gray-200 hover:bg-dark-500 rounded-lg"
+            className="p-1 text-muted-foreground hover:text-foreground hover:bg-dark-500 rounded-lg"
           >
             <X size={18} />
           </button>
@@ -67,7 +67,7 @@ export default function FileAnalyticsModal({ file, onClose }) {
             </div>
             <div>
               <p className="text-[11px] text-gray-400 font-medium">Total Downloads</p>
-              <p className="text-lg font-bold text-gray-100 font-['Space_Grotesk']">
+              <p className="text-lg font-bold text-foreground font-['Space_Grotesk']">
                 {file.download_count || logs.length}
               </p>
             </div>
@@ -79,7 +79,7 @@ export default function FileAnalyticsModal({ file, onClose }) {
             </div>
             <div>
               <p className="text-[11px] text-gray-400 font-medium">Mobile Traffic</p>
-              <p className="text-lg font-bold text-gray-100 font-['Space_Grotesk']">
+              <p className="text-lg font-bold text-foreground font-['Space_Grotesk']">
                 {mobileCount}
               </p>
             </div>
@@ -91,7 +91,7 @@ export default function FileAnalyticsModal({ file, onClose }) {
             </div>
             <div>
               <p className="text-[11px] text-gray-400 font-medium">Desktop Traffic</p>
-              <p className="text-lg font-bold text-gray-100 font-['Space_Grotesk']">
+              <p className="text-lg font-bold text-foreground font-['Space_Grotesk']">
                 {desktopCount}
               </p>
             </div>
@@ -123,10 +123,10 @@ export default function FileAnalyticsModal({ file, onClose }) {
                       {log.device_type === 'Mobile' ? <Smartphone size={14} /> : <Monitor size={14} />}
                     </div>
                     <div>
-                      <p className="font-semibold text-gray-200 flex items-center gap-1.5">
+                      <p className="font-semibold text-foreground flex items-center gap-1.5">
                         <span>{log.os || 'Unknown OS'}</span>
                         <span className="text-gray-500">•</span>
-                        <span className="text-gray-300">{log.browser || 'Browser'}</span>
+                        <span className="text-foreground/90">{log.browser || 'Browser'}</span>
                       </p>
                       <p className="text-[11px] text-gray-400 flex items-center gap-2">
                         {log.country && <span>📍 {log.country}</span>}

@@ -62,7 +62,7 @@ export default function MediaPreviewModal({ file, onClose }) {
               {isVideo ? <Video size={16} /> : isAudio ? <Music size={16} /> : isImage ? <ImageIcon size={16} /> : isPdf ? <FileText size={16} /> : <Code size={16} />}
             </div>
             <div className="min-w-0">
-              <h3 className="font-semibold text-gray-100 text-sm truncate font-['Space_Grotesk']">
+              <h3 className="font-semibold text-foreground text-sm truncate font-['Space_Grotesk']">
                 {file.file_name}
               </h3>
               <p className="text-[11px] text-gray-400">
@@ -81,7 +81,7 @@ export default function MediaPreviewModal({ file, onClose }) {
             </a>
             <button
               onClick={onClose}
-              className="p-1.5 text-gray-400 hover:text-gray-200 hover:bg-dark-500 rounded-lg transition-colors"
+              className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-dark-500 rounded-lg transition-colors"
             >
               <X size={18} />
             </button>
@@ -109,7 +109,7 @@ export default function MediaPreviewModal({ file, onClose }) {
                 <Music size={36} />
               </div>
               <div>
-                <h4 className="text-base font-semibold text-gray-100 truncate">{file.file_name}</h4>
+                <h4 className="text-base font-semibold text-foreground truncate">{file.file_name}</h4>
                 <p className="text-xs text-gray-400 mt-1">{formatFileSize(file.file_size || 0)}</p>
               </div>
               <audio
@@ -154,7 +154,7 @@ export default function MediaPreviewModal({ file, onClose }) {
                   {loadError}
                 </div>
               ) : (
-                <pre className="w-full h-full p-4 bg-dark-900 border border-dark-500 rounded-xl font-mono text-xs text-gray-300 overflow-auto whitespace-pre-wrap select-text leading-relaxed">
+                <pre className="w-full h-full p-4 bg-dark-900 border border-dark-500 rounded-xl font-mono text-xs text-foreground overflow-auto whitespace-pre-wrap select-text leading-relaxed">
                   {textContent}
                 </pre>
               )}
@@ -168,7 +168,7 @@ export default function MediaPreviewModal({ file, onClose }) {
                 <FileText size={32} />
               </div>
               <div>
-                <p className="text-sm font-semibold text-gray-200">Preview not available for .{ext} files</p>
+                <p className="text-sm font-semibold text-foreground">Preview not available for .{ext} files</p>
                 <p className="text-xs text-gray-400 mt-1">You can download the file to view it on your device.</p>
               </div>
               <a

@@ -67,7 +67,7 @@ export default function LoginPage() {
       </div>
 
       {/* Main Container Card */}
-      <div className="w-full max-w-4xl bg-slate-950/80 backdrop-blur-3xl border border-slate-900 rounded-3xl overflow-hidden shadow-2xl flex flex-col md:flex-row h-auto md:h-[600px] relative z-10">
+      <div className="w-full max-w-4xl bg-card/90 backdrop-blur-3xl border border-border rounded-3xl overflow-hidden shadow-2xl flex flex-col md:flex-row h-auto md:h-[600px] relative z-10">
         
         {/* Left Side: Dark Blue Rounded Panel with App Logo */}
         <div className="hidden md:flex md:w-1/2 m-3 rounded-2xl bg-gradient-to-br from-indigo-950/50 via-[#0a152e] to-[#040914] border border-slate-900/60 p-8 flex-col justify-between relative overflow-hidden">
@@ -121,17 +121,17 @@ export default function LoginPage() {
               alt="Neo Files Logo" 
               className="w-9 h-9 object-contain"
             />
-            <span className="font-bold text-lg text-white font-['Space_Grotesk']">
+            <span className="font-bold text-lg text-foreground font-['Space_Grotesk']">
               Neo<span className="text-indigo-400">Files</span>
             </span>
           </div>
 
           {/* Header Title block */}
           <div className="space-y-2.5 text-center md:text-left mt-auto md:mt-0 mb-8">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white font-['Space_Grotesk'] flex items-center justify-center md:justify-start gap-2">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground font-['Space_Grotesk'] flex items-center justify-center md:justify-start gap-2">
               Welcome Back
             </h1>
-            <p className="text-xs sm:text-sm text-slate-400">
+            <p className="text-xs sm:text-sm text-muted-foreground">
               Sign in to gain entry into your private console node.
             </p>
           </div>
@@ -150,7 +150,7 @@ export default function LoginPage() {
 
             <button
               onClick={handleLogin}
-              className="w-full flex items-center justify-center gap-3 bg-slate-900/50 hover:bg-slate-900 border border-slate-800 hover:border-slate-700 text-gray-200 hover:text-white font-semibold py-3.5 px-4 rounded-xl transition-all duration-300 transform hover:scale-[1.01] active:scale-[0.99] shadow-lg shadow-black/20 cursor-pointer"
+              className="w-full flex items-center justify-center gap-3 bg-muted/60 hover:bg-muted border border-border text-foreground font-semibold py-3.5 px-4 rounded-xl transition-all duration-300 transform hover:scale-[1.01] active:scale-[0.99] shadow-sm cursor-pointer"
             >
               <svg className="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24">
                 <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4" />
@@ -164,7 +164,7 @@ export default function LoginPage() {
             {/* Instant Access Note */}
             <div className="bg-indigo-500/5 border border-indigo-500/15 rounded-xl p-3.5 flex items-start gap-3">
               <Shield size={16} className="text-indigo-400 mt-0.5 flex-shrink-0" />
-              <p className="text-[11px] text-slate-300/90 leading-relaxed">
+              <p className="text-[11px] text-muted-foreground leading-relaxed">
                 Instant access: Sign up or sign in directly with your Google account — no approval wait or email verification needed.
               </p>
             </div>
@@ -174,7 +174,7 @@ export default function LoginPage() {
           <div className="mt-8 mb-auto md:mb-0 text-center md:text-left">
             <Link 
               to="/" 
-              className="inline-flex items-center gap-2 text-xs font-semibold text-slate-500 hover:text-indigo-400 transition-colors"
+              className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-primary transition-colors"
             >
               <ArrowLeft size={14} />
               Back to Home

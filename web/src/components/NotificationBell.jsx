@@ -87,11 +87,11 @@ export default function NotificationBell() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-xs font-bold text-gray-100">{newNotif.title || 'Notification'}</p>
-                        <p className="text-xs text-gray-300 mt-0.5 leading-relaxed">{newNotif.message}</p>
+                        <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{newNotif.message}</p>
                       </div>
                       <button
                         onClick={() => toast.dismiss(t.id)}
-                        className="text-gray-500 hover:text-gray-300 p-1"
+                        className="text-muted-foreground hover:text-foreground p-1"
                       >
                         <X size={14} />
                       </button>
@@ -267,7 +267,7 @@ export default function NotificationBell() {
       {/* Bell Icon Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="relative p-2 rounded-lg text-gray-400 hover:text-gray-200 hover:bg-dark-500 transition-colors"
+        className="relative p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-dark-500 transition-colors"
         title="Notifications"
       >
         <Bell size={19} className={unreadCount > 0 ? 'text-primary-400' : ''} />
@@ -298,7 +298,7 @@ export default function NotificationBell() {
             <div className="flex items-center gap-1">
               <button
                 onClick={() => setShowPreferences(true)}
-                className="p-1.5 text-gray-400 hover:text-gray-200 hover:bg-dark-400 rounded-lg text-xs font-medium transition-colors"
+                className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-dark-400 rounded-lg text-xs font-medium transition-colors"
                 title="Notification Preferences"
               >
                 <Sliders size={14} />
@@ -335,7 +335,7 @@ export default function NotificationBell() {
                 <div className="w-10 h-10 rounded-full bg-dark-500 text-gray-500 flex items-center justify-center mx-auto">
                   <Bell size={18} />
                 </div>
-                <p className="text-xs font-semibold text-gray-300">No notifications yet</p>
+                <p className="text-xs font-semibold text-foreground/80">No notifications yet</p>
                 <p className="text-[11px] text-gray-500 leading-relaxed">
                   You will receive real-time alerts when someone downloads your shared files or when your account is approved.
                 </p>
@@ -360,7 +360,7 @@ export default function NotificationBell() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-1 mb-0.5">
                       <p className={`text-xs font-semibold truncate ${
-                        notif.is_read ? 'text-gray-300' : 'text-gray-100'
+                        notif.is_read ? 'text-muted-foreground' : 'text-foreground'
                       }`}>
                         {notif.title}
                       </p>
@@ -370,7 +370,7 @@ export default function NotificationBell() {
                     </div>
 
                     <p className={`text-xs leading-relaxed ${
-                      notif.is_read ? 'text-gray-400' : 'text-gray-200'
+                      notif.is_read ? 'text-muted-foreground/80' : 'text-foreground/90'
                     }`}>
                       {notif.message}
                     </p>
@@ -414,7 +414,7 @@ export default function NotificationBell() {
               </div>
               <button
                 onClick={() => setShowPreferences(false)}
-                className="text-gray-400 hover:text-gray-200 p-1.5 rounded-lg hover:bg-dark-500"
+                className="text-muted-foreground hover:text-foreground p-1.5 rounded-lg hover:bg-dark-500"
               >
                 <X size={18} />
               </button>
@@ -423,7 +423,7 @@ export default function NotificationBell() {
             <div className="space-y-3 divide-y divide-dark-500/60">
               <div className="flex items-center justify-between pt-2">
                 <div className="space-y-0.5 pr-4">
-                  <p className="text-xs font-semibold text-gray-200">Download Alerts</p>
+                  <p className="text-xs font-semibold text-foreground">Download Alerts</p>
                   <p className="text-[11px] text-gray-400">Notify when external users download your shared files</p>
                 </div>
                 <input
@@ -436,7 +436,7 @@ export default function NotificationBell() {
 
               <div className="flex items-center justify-between pt-3">
                 <div className="space-y-0.5 pr-4">
-                  <p className="text-xs font-semibold text-gray-200">Upload Completion</p>
+                  <p className="text-xs font-semibold text-foreground">Upload Completion</p>
                   <p className="text-[11px] text-gray-400">Notify when files finish uploading to Google Drive</p>
                 </div>
                 <input
@@ -449,7 +449,7 @@ export default function NotificationBell() {
 
               <div className="flex items-center justify-between pt-3">
                 <div className="space-y-0.5 pr-4">
-                  <p className="text-xs font-semibold text-gray-200">Security & Account Alerts</p>
+                  <p className="text-xs font-semibold text-foreground">Security & Account Alerts</p>
                   <p className="text-[11px] text-gray-400">Notify on login, approval, and administrative events</p>
                 </div>
                 <input
@@ -462,7 +462,7 @@ export default function NotificationBell() {
 
               <div className="flex items-center justify-between pt-3">
                 <div className="space-y-0.5 pr-4">
-                  <p className="text-xs font-semibold text-gray-200">System & Update Alerts</p>
+                  <p className="text-xs font-semibold text-foreground">System & Update Alerts</p>
                   <p className="text-[11px] text-gray-400">Notify when new features and versions are published</p>
                 </div>
                 <input

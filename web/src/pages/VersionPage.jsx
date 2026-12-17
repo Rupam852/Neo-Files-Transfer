@@ -250,7 +250,7 @@ export default function VersionPage({ fileId: propFileId, onBack }) {
       <div className="card">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h3 className="font-semibold text-gray-100">Upload New Version</h3>
+            <h3 className="font-semibold text-foreground">Upload New Version</h3>
             <p className="text-sm text-gray-400 mt-1">
               The share link stays the same. Users always get the latest version.
             </p>
@@ -275,7 +275,7 @@ export default function VersionPage({ fileId: propFileId, onBack }) {
       {/* Version List */}
       <div className="bg-dark-600 rounded-xl border border-dark-300 overflow-hidden">
         <div className="bg-dark-500 border-b border-dark-300 px-4 py-3">
-          <h3 className="text-sm font-medium text-gray-200">
+          <h3 className="text-sm font-medium text-foreground">
             {versions.length} Version{versions.length !== 1 ? 's' : ''}
           </h3>
         </div>
@@ -296,7 +296,7 @@ export default function VersionPage({ fileId: propFileId, onBack }) {
                       {isCurrent ? <Check size={16} /> : <Clock size={16} />}
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-gray-100">
+                      <p className="text-sm font-medium text-foreground">
                         Version {version.version_number}
                         {isCurrent && (
                           <span className="ml-2 text-xs bg-primary-600/20 text-primary-400 px-2 py-0.5 rounded-full">
@@ -338,7 +338,7 @@ export default function VersionPage({ fileId: propFileId, onBack }) {
               <p className="text-primary-400 text-xs font-bold uppercase tracking-wider">
                 Uploading New Version
               </p>
-              <p className="text-gray-100 text-sm font-semibold tracking-wide break-words max-h-16 overflow-hidden line-clamp-2 px-1" title={file?.file_name}>
+              <p className="text-foreground text-sm font-semibold tracking-wide break-words max-h-16 overflow-hidden line-clamp-2 px-1" title={file?.file_name}>
                 {file?.file_name}
               </p>
               <div className="pt-2 space-y-1.5">
