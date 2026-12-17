@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../services/supabase'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { 
   User, Shield, LogOut, Check,
@@ -25,7 +25,18 @@ import LogoutConfirmModal from '../components/LogoutConfirmModal'
 export default function SettingsPage() {
   const { profile, signOut, refreshProfile } = useAuth()
   const navigate = useNavigate()
-  const [activeTab, setActiveTab] = useState('profile')
+  const [searchParams] = useSearchParams()
+  const [activeTab, setActiveTab] = useState(() => {
+    const t = searchParams.get('tab')
+    return t === 'b2' || t === 'security' ? t : 'profile'
+  })
+
+  useEffect(() => {
+    const t = searchParams.get('tab')
+    if (t === 'b2' || t === 'security' || t === 'profile') {
+      setActiveTab(t)
+    }
+  }, [searchParams])
   const [displayName, setDisplayName] = useState(profile?.name || '')
   const [saving, setSaving] = useState(false)
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false)

@@ -1,9 +1,18 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../services/supabase'
-import { Files, Share2, Globe, Download, FolderOpen, X, Copy, Check, ExternalLink, AlertTriangle } from 'lucide-react'
+import { Files, Share2, Globe, Download, X, Copy, Check, ExternalLink, HardDrive } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'react-hot-toast'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
 
 export default function DashboardPage({ onNavigate }) {
   const { user, profile } = useAuth()
@@ -28,15 +37,30 @@ export default function DashboardPage({ onNavigate }) {
   const [downloadFilesList, setDownloadFilesList] = useState([])
   const [showDownloadsModal, setShowDownloadsModal] = useState(false)
   const [copiedId, setCopiedId] = useState(null)
+  const [hasB2Bucket, setHasB2Bucket] = useState(true)
+  const [showB2SetupModal, setShowB2SetupModal] = useState(false)
 
   useEffect(() => {
     async function loadStats() {
       if (!user) return
       try {
-        const { data: files } = await supabase
-          .from('shared_files')
-          .select('id, file_name, sharing_status, unique_share_hash, is_folder, download_count, created_at')
-          .eq('user_id', user.id)
+        const [{ data: files }, { count: b2Count }] = await Promise.all([
+          supabase
+            .from('shared_files')
+            .select('id, file_name, sharing_status, unique_share_hash, is_folder, download_count, created_at')
+            .eq('user_id', user.id),
+          supabase
+            .from('storage_nodes')
+            .select('id', { count: 'exact', head: true })
+            .eq('owner_user_id', user.id)
+            .eq('is_active', true),
+        ])
+
+        const connected = (b2Count || 0) > 0
+        setHasB2Bucket(connected)
+        if (!connected && !sessionStorage.getItem('neo_b2_prompt_dismissed')) {
+          setShowB2SetupModal(true)
+        }
 
         if (files) {
           const sumDownloads = files.reduce((acc, f) => acc + (f.download_count || 0), 0)
@@ -71,8 +95,16 @@ export default function DashboardPage({ onNavigate }) {
     setTimeout(() => setCopiedId(null), 2000)
   }
 
-  // Check if folder is configured
-  const showFolderWarning = !profile?.drive_folder_id
+  function goToB2Settings() {
+    setShowB2SetupModal(false)
+    navigate('/dashboard/settings?tab=b2')
+    if (onNavigate) onNavigate('settings')
+  }
+
+  function dismissB2Modal() {
+    sessionStorage.setItem('neo_b2_prompt_dismissed', '1')
+    setShowB2SetupModal(false)
+  }
 
   return (
     <div className="space-y-6">
@@ -86,22 +118,19 @@ export default function DashboardPage({ onNavigate }) {
         </p>
       </div>
 
-      {/* Folder Warning */}
-      {showFolderWarning && (
-        <div className="bg-amber-900/30 border border-amber-600/30 rounded-xl p-4 flex items-start gap-3">
-          <FolderOpen size={20} className="text-amber-400 mt-0.5 flex-shrink-0" />
-          <div className="flex-1">
-            <p className="text-sm font-medium text-amber-200">Google Drive folder not configured</p>
-            <p className="text-xs text-amber-400 mt-0.5">
-              Please connect your Google Drive folder in Settings to start uploading files.
+      {/* Backblaze B2 Bucket Warning Banner */}
+      {!hasB2Bucket && (
+        <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 flex items-center gap-3">
+          <HardDrive size={20} className="text-amber-500 flex-shrink-0" />
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium text-foreground">Backblaze B2 bucket not connected</p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Please connect a Backblaze B2 bucket before using Neo Files Transfer features.
             </p>
           </div>
-          <button
-            onClick={() => goTo('/dashboard/settings')}
-            className="btn-primary text-xs py-1.5 px-3"
-          >
-            Configure
-          </button>
+          <Button type="button" size="sm" onClick={goToB2Settings}>
+            Go to B2 Settings
+          </Button>
         </div>
       )}
 
@@ -273,6 +302,28 @@ export default function DashboardPage({ onNavigate }) {
           </div>
         </div>
       )}
+      {/* First-Login Backblaze B2 Setup Popup */}
+      <Dialog open={showB2SetupModal} onOpenChange={(open) => { if (!open) dismissB2Modal() }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader className="items-center text-center space-y-2">
+            <div className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary mx-auto">
+              <HardDrive size={24} />
+            </div>
+            <DialogTitle className="text-center">Connect Backblaze B2 Bucket</DialogTitle>
+            <DialogDescription className="text-center leading-relaxed">
+              Please connect your Backblaze B2 bucket before using Neo Files Transfer features (10 GB free, no card required).
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex-row gap-3 sm:justify-stretch pt-2">
+            <Button type="button" variant="secondary" onClick={dismissB2Modal} className="flex-1">
+              Close
+            </Button>
+            <Button type="button" onClick={goToB2Settings} className="flex-1">
+              Go to B2 Settings
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
@@ -299,6 +350,28 @@ function StatCard({ icon: Icon, label, value, color, loading, onClick, hint }) {
         </p>
         <p className="text-xs text-gray-400 mt-1">{label}</p>
       </div>
+      {/* First-Login Backblaze B2 Setup Popup */}
+      <Dialog open={showB2SetupModal} onOpenChange={(open) => { if (!open) dismissB2Modal() }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader className="items-center text-center space-y-2">
+            <div className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary mx-auto">
+              <HardDrive size={24} />
+            </div>
+            <DialogTitle className="text-center">Connect Backblaze B2 Bucket</DialogTitle>
+            <DialogDescription className="text-center leading-relaxed">
+              Please connect your Backblaze B2 bucket before using Neo Files Transfer features (10 GB free, no card required).
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex-row gap-3 sm:justify-stretch pt-2">
+            <Button type="button" variant="secondary" onClick={dismissB2Modal} className="flex-1">
+              Close
+            </Button>
+            <Button type="button" onClick={goToB2Settings} className="flex-1">
+              Go to B2 Settings
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

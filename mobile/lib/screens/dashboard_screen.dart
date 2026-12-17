@@ -76,6 +76,50 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool _isActionLoading = false;
   int _lastCompletedTransfersCount = 0;
 
+  bool _b2PromptShown = false;
+
+  Future<void> _checkB2BucketSetup(String userId) async {
+    if (_b2PromptShown) return;
+    try {
+      final nodes = await Supabase.instance.client
+          .from('storage_nodes')
+          .select('id')
+          .eq('owner_user_id', userId)
+          .eq('is_active', true)
+          .limit(1);
+      if ((nodes as List).isEmpty && mounted && !_b2PromptShown) {
+        _b2PromptShown = true;
+        showDialog(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Connect Backblaze B2 Bucket'),
+            content: const Text(
+              'Please connect your Backblaze B2 bucket before using Neo Files Transfer features (10 GB free, no card required).',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Close'),
+              ),
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                  );
+                },
+                child: const Text('Go to B2 Settings'),
+              ),
+            ],
+          ),
+        );
+      }
+    } catch (_) {
+      // Ignore if storage_nodes check fails
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -85,6 +129,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         final authService = Provider.of<AuthService>(context, listen: false);
         if (authService.currentUser != null) {
           FcmService().syncUserToken(authService.currentUser!.id);
+          _checkB2BucketSetup(authService.currentUser!.id);
         }
       } catch (e) {
         debugPrint('[DashboardScreen] Error syncing FCM token: $e');
