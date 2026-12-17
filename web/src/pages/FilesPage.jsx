@@ -1473,8 +1473,8 @@ export default function FilesPage({ onViewVersions, initialViewMode = 'files' })
       className="space-y-4 flex flex-col min-h-[calc(100vh-150px)] lg:min-h-[calc(100vh-180px)] relative"
     >
       {isDragging && viewMode === 'files' && (
-        <div className="fixed inset-0 z-[70] bg-background/75 backdrop-blur-md flex items-center justify-center p-6 pointer-events-none">
-          <div className="w-full max-w-md rounded-3xl bg-card/95 border-2 border-dashed border-primary/60 shadow-2xl px-8 py-10 flex flex-col items-center text-center">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-6 pointer-events-none">
+          <div className="w-full max-w-md rounded-3xl bg-card/95 backdrop-blur-md border-2 border-dashed border-primary/70 shadow-2xl px-8 py-10 flex flex-col items-center text-center">
             {/* Animated Dropping File Motion Graphic */}
             <div className="relative w-24 h-24 mb-5 flex items-center justify-center">
               <span className="absolute inset-0 rounded-full bg-primary/15 animate-ping" />
