@@ -71,12 +71,6 @@ export default function AuthCallback() {
         name: session.user.user_metadata?.full_name || session.user.user_metadata?.name || '',
         avatar_url: session.user.user_metadata?.avatar_url || '',
       }
-      if (session.provider_token) {
-        updateData.google_access_token = session.provider_token
-      }
-      if (session.provider_refresh_token) {
-        updateData.google_refresh_token = session.provider_refresh_token
-      }
 
       const { data: existingProfile } = await supabase
         .from('user_profiles')

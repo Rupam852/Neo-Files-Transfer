@@ -41,9 +41,7 @@ class UserProfile {
       'email': email,
       'name': name,
       'avatar_url': avatarUrl,
-      'drive_folder_id': driveFolderId,
       'is_folder_verified': isFolderVerified,
-      'google_refresh_token': googleRefreshToken,
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),
     };

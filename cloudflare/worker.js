@@ -249,7 +249,7 @@ export default {
       // 0. Direct lookup by file_id
       if (fileId) {
         const fileByIdRes = await fetch(
-          `${sbUrl}/rest/v1/shared_files?id=eq.${fileId}&select=id,file_name,mime_type,file_size,sharing_status,google_drive_file_id,storage_provider,storage_node_id,b2_object_key,user_id,is_folder,file_versions(storage_provider,storage_node_id,b2_object_key,version_number)`,
+          `${sbUrl}/rest/v1/shared_files?id=eq.${fileId}&select=id,file_name,mime_type,file_size,sharing_status,storage_provider,storage_node_id,b2_object_key,user_id,is_folder,file_versions(storage_provider,storage_node_id,b2_object_key,version_number)`,
           {
             headers: {
               apikey: sbKey,
@@ -268,7 +268,7 @@ export default {
       // 1. Fetch file record by unique_share_hash
       if (!file && hash) {
         const fileRes = await fetch(
-          `${sbUrl}/rest/v1/shared_files?unique_share_hash=eq.${hash}&select=id,file_name,mime_type,file_size,sharing_status,google_drive_file_id,storage_provider,storage_node_id,b2_object_key,user_id,is_folder,file_versions(storage_provider,storage_node_id,b2_object_key,version_number)`,
+          `${sbUrl}/rest/v1/shared_files?unique_share_hash=eq.${hash}&select=id,file_name,mime_type,file_size,sharing_status,storage_provider,storage_node_id,b2_object_key,user_id,is_folder,file_versions(storage_provider,storage_node_id,b2_object_key,version_number)`,
           {
             headers: {
               apikey: sbKey,
@@ -309,7 +309,7 @@ export default {
             }
 
             const linkedFileRes = await fetch(
-              `${sbUrl}/rest/v1/shared_files?id=eq.${customLink.file_id}&select=id,file_name,mime_type,file_size,sharing_status,google_drive_file_id,storage_provider,storage_node_id,b2_object_key,user_id,is_folder,file_versions(storage_provider,storage_node_id,b2_object_key,version_number)`,
+              `${sbUrl}/rest/v1/shared_files?id=eq.${customLink.file_id}&select=id,file_name,mime_type,file_size,sharing_status,storage_provider,storage_node_id,b2_object_key,user_id,is_folder,file_versions(storage_provider,storage_node_id,b2_object_key,version_number)`,
               {
                 headers: {
                   apikey: sbKey,

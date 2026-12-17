@@ -154,7 +154,6 @@ class FileService extends ChangeNotifier {
 
     final insertResponse = await _client.from('shared_files').insert({
       'user_id': userId,
-      'google_drive_file_id': null,
       'storage_provider': 'b2',
       'file_name': finalFolderName,
       'mime_type': 'application/vnd.neo.folder',
@@ -294,7 +293,6 @@ class FileService extends ChangeNotifier {
       final isApk = finalFileName.toLowerCase().endsWith('.apk');
       final insertPayload = <String, dynamic>{
         'user_id': userId,
-        'google_drive_file_id': null,
         'storage_provider': 'b2',
         'storage_node_id': b2Data['storage_node_id'],
         'b2_object_key': b2Data['b2_object_key'],
@@ -315,7 +313,6 @@ class FileService extends ChangeNotifier {
 
       await _client.from('file_versions').insert({
         'file_id': newFile.id,
-        'google_drive_file_id': null,
         'storage_provider': 'b2',
         'storage_node_id': b2Data['storage_node_id'],
         'b2_object_key': b2Data['b2_object_key'],
@@ -475,7 +472,6 @@ class FileService extends ChangeNotifier {
 
     final insertPayload = <String, dynamic>{
       'user_id': userId,
-      'google_drive_file_id': driveFileId,
       'file_name': finalFileName,
       'file_size': len,
       'mime_type': driveData['mimeType'] ?? '',
@@ -495,7 +491,6 @@ class FileService extends ChangeNotifier {
 
     await _client.from('file_versions').insert({
       'file_id': newFile.id,
-      'google_drive_file_id': driveFileId,
       'version_number': 1,
     });
 
@@ -729,7 +724,6 @@ class FileService extends ChangeNotifier {
     // Insert new single active version on B2
     await _client.from('file_versions').insert({
       'file_id': fileRecord.id,
-      'google_drive_file_id': null,
       'storage_provider': 'b2',
       'storage_node_id': b2Data['storage_node_id'],
       'b2_object_key': b2Data['b2_object_key'],
@@ -738,7 +732,6 @@ class FileService extends ChangeNotifier {
 
     await _client.from('shared_files').update({
       'current_version_num': nextVersionNum,
-      'google_drive_file_id': null,
       'storage_provider': 'b2',
       'storage_node_id': b2Data['storage_node_id'],
       'b2_object_key': b2Data['b2_object_key'],

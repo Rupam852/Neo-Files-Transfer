@@ -794,7 +794,6 @@ export default function FilesPage({ onViewVersions }) {
         const storageProvider = result.storage_provider || 'gdrive'
         const insertPayload = {
           user_id: user.id,
-          google_drive_file_id: result.file_id || null,
           storage_provider: storageProvider,
           storage_node_id: result.storage_node_id || null,
           b2_object_key: result.b2_object_key || null,
@@ -822,7 +821,6 @@ export default function FilesPage({ onViewVersions }) {
         if (newFile) {
           await supabase.from('file_versions').insert({
             file_id: newFile.id,
-            google_drive_file_id: result.file_id || null,
             storage_provider: storageProvider,
             storage_node_id: result.storage_node_id || null,
             b2_object_key: result.b2_object_key || null,
@@ -966,7 +964,6 @@ export default function FilesPage({ onViewVersions }) {
     try {
       const { error: insertError } = await supabase.from('shared_files').insert({
         user_id: user.id,
-        google_drive_file_id: null,
         storage_provider: 'b2',
         file_name: folderName.trim(),
         mime_type: 'application/vnd.neo.folder',
@@ -1059,7 +1056,6 @@ export default function FilesPage({ onViewVersions }) {
           .from('shared_files')
           .insert({
             user_id: user.id,
-            google_drive_file_id: null,
             storage_provider: 'b2',
             file_name: fName,
             mime_type: 'application/vnd.neo.folder',

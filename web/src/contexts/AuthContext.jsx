@@ -245,8 +245,6 @@ export function AuthProvider({ children }) {
           name: authUser.user_metadata?.full_name || authUser.user_metadata?.name || '',
           avatar_url: authUser.user_metadata?.avatar_url || '',
         }
-        if (sessionTokens.google_access_token) newProfile.google_access_token = sessionTokens.google_access_token
-        if (sessionTokens.google_refresh_token) newProfile.google_refresh_token = sessionTokens.google_refresh_token
 
         const { data: insertedData, error: insertError } = await supabase
           .from('user_profiles')
@@ -257,28 +255,7 @@ export function AuthProvider({ children }) {
         if (!insertError && insertedData) {
           profileData = insertedData
         } else {
-          profileData = { ...newProfile, is_folder_verified: false, drive_folder_id: null }
-        }
-      } else {
-        // If profile exists, sync Google tokens if needed
-        const updates = {}
-        if (sessionTokens.google_access_token && profileData.google_access_token !== sessionTokens.google_access_token) {
-          updates.google_access_token = sessionTokens.google_access_token
-        }
-        if (sessionTokens.google_refresh_token && profileData.google_refresh_token !== sessionTokens.google_refresh_token) {
-          updates.google_refresh_token = sessionTokens.google_refresh_token
-        }
-
-        if (Object.keys(updates).length > 0) {
-          const { data: updatedData } = await supabase
-            .from('user_profiles')
-            .update(updates)
-            .eq('id', authUser.id)
-            .select()
-            .maybeSingle()
-          if (updatedData) {
-            profileData = updatedData
-          }
+          profileData = { ...newProfile, is_folder_verified: false }
         }
       }
 

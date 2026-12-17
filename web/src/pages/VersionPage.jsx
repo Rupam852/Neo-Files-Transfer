@@ -166,7 +166,6 @@ export default function VersionPage({ fileId: propFileId, onBack }) {
       // Add version record
       await supabase.from('file_versions').insert({
         file_id: fileId,
-        google_drive_file_id: null,
         storage_provider: result.storage_provider || 'b2',
         storage_node_id: result.storage_node_id,
         b2_object_key: result.b2_object_key,
@@ -178,7 +177,6 @@ export default function VersionPage({ fileId: propFileId, onBack }) {
         .from('shared_files')
         .update({ 
           current_version_num: newVersionNum,
-          google_drive_file_id: null,
           storage_provider: result.storage_provider || 'b2',
           storage_node_id: result.storage_node_id,
           b2_object_key: result.b2_object_key,

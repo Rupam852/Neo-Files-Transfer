@@ -303,13 +303,6 @@ class AuthService extends ChangeNotifier with WidgetsBindingObserver {
           'avatar_url': authUser.userMetadata?['avatar_url'] ?? '',
         };
 
-        if (sessionTokens?['google_access_token'] != null) {
-          insertPayload['google_access_token'] = sessionTokens!['google_access_token'];
-        }
-        if (sessionTokens?['google_refresh_token'] != null) {
-          insertPayload['google_refresh_token'] = sessionTokens!['google_refresh_token'];
-        }
-
         final inserted = await _client
             .from('user_profiles')
             .insert(insertPayload)
@@ -331,25 +324,6 @@ class AuthService extends ChangeNotifier with WidgetsBindingObserver {
         }
       } else {
         profileData = UserProfile.fromJson(response);
-
-        // Update refresh token in DB if present in session
-        final updates = <String, dynamic>{};
-        if (sessionTokens?['google_refresh_token'] != null &&
-            profileData.googleRefreshToken != sessionTokens!['google_refresh_token']) {
-          updates['google_refresh_token'] = sessionTokens['google_refresh_token'];
-        }
-
-        if (updates.isNotEmpty) {
-          final updated = await _client
-              .from('user_profiles')
-              .update(updates)
-              .eq('id', authUser.id)
-              .select()
-              .maybeSingle();
-          if (updated != null) {
-            profileData = UserProfile.fromJson(updated);
-          }
-        }
       }
 
       _profile = profileData;

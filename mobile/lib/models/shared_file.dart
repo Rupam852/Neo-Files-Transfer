@@ -75,7 +75,6 @@ class SharedFile {
     return {
       'id': id,
       'user_id': userId,
-      'google_drive_file_id': googleDriveFileId,
       'file_name': fileName,
       'file_size': fileSize,
       'mime_type': mimeType,

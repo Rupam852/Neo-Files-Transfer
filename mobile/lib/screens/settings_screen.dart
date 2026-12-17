@@ -607,7 +607,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final folderId = await apiService.createDriveFolder('Neo Files Transfer', 'root');
 
       await _client.from('user_profiles').update({
-        'drive_folder_id': folderId,
         'is_folder_verified': true,
       }).eq('id', userId);
 
