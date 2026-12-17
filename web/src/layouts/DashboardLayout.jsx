@@ -351,65 +351,108 @@ export default function DashboardLayout() {
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Sticky Glass Top Header */}
-        <header className="sticky top-0 z-30 h-16 bg-card/85 backdrop-blur-xl border-b border-border flex items-center justify-between px-4 lg:px-6">
-          <div className="flex items-center gap-3">
+        <header className="sticky top-0 z-30 h-16 bg-card/85 backdrop-blur-xl border-b border-border flex items-center justify-between gap-3 px-4 lg:px-6">
+          {/* Left: Mobile Menu + Page Breadcrumb */}
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
-              className="lg:hidden p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+              className="lg:hidden p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted border border-transparent hover:border-border transition-colors"
               onClick={() => setSidebarOpen(true)}
+              aria-label="Open menu"
             >
-              <Menu size={22} />
+              <Menu size={20} />
             </button>
-            <span className="font-semibold text-sm sm:text-base text-foreground capitalize font-['Space_Grotesk']">
-              {currentTab === 'shared' ? 'Shared Files' : currentTab}
-            </span>
+            <div className="flex items-center gap-2 min-w-0">
+              <button
+                type="button"
+                onClick={() => navigateTab('dashboard')}
+                className="hidden sm:inline-flex items-center text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+              >
+                Console
+              </button>
+              <span className="hidden sm:inline text-muted-foreground/50 text-xs">/</span>
+              {(() => {
+                const activeNav = navItems.find(n => n.id === currentTab)
+                const ActiveIcon = activeNav?.icon || Files
+                const title = currentTab === 'shared' ? 'Shared Files' : currentTab === 'versions' ? 'File Versions' : currentTab
+                return (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-primary/10 text-primary border border-primary/20 text-xs sm:text-sm font-semibold capitalize font-['Space_Grotesk'] truncate">
+                    <ActiveIcon size={14} className="flex-shrink-0" />
+                    <span className="truncate">{title}</span>
+                  </span>
+                )
+              })()}
+            </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          {/* Center: Command Search Bar (md+) */}
+          <button
+            type="button"
+            onClick={() => setCommandOpen(true)}
+            className="hidden md:flex items-center justify-between gap-3 w-56 lg:w-72 px-3 py-1.5 rounded-xl bg-muted/60 hover:bg-muted border border-border text-xs text-muted-foreground hover:text-foreground transition-all"
+            title="Quick Search (Ctrl+K)"
+          >
+            <span className="flex items-center gap-2 truncate">
+              <Search size={14} className="flex-shrink-0" />
+              <span className="truncate">Search files, tags...</span>
+            </span>
+            <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded-md bg-card border border-border flex-shrink-0">Ctrl+K</kbd>
+          </button>
+
+          {/* Right: Storage Pill + Upload + Utility Cluster + Profile Pill */}
+          <div className="flex items-center gap-2 sm:gap-2.5">
+            {storageSummary.count > 0 && (
+              <button
+                type="button"
+                onClick={() => navigate('/dashboard/settings?tab=b2')}
+                className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-muted/50 hover:bg-muted border border-border text-[11px] font-medium text-muted-foreground hover:text-foreground transition-colors"
+                title="Manage Cloud Storage"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                <span className="font-semibold text-foreground">{storageSummary.provider}</span>
+                <span>{formatFileSize(storageSummary.used)}</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => setCommandOpen(true)}
-              className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-muted/60 hover:bg-muted border border-border text-xs text-muted-foreground hover:text-foreground transition-colors"
+              className="md:hidden p-2 rounded-xl bg-muted/60 hover:bg-muted border border-border text-muted-foreground hover:text-foreground transition-colors"
               title="Quick Search (Ctrl+K)"
-            >
-              <Search size={14} />
-              <span>Search...</span>
-              <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-card border border-border">Ctrl+K</kbd>
-            </button>
-            <button
-              type="button"
-              onClick={() => setCommandOpen(true)}
-              className="sm:hidden p-2 rounded-xl bg-muted/60 hover:bg-muted border border-border text-muted-foreground hover:text-foreground"
-              title="Quick Search"
             >
               <Search size={16} />
             </button>
+
             {!['files', 'versions'].includes(currentTab) && (
               <button
                 onClick={handleUploadClick}
-                className="btn-primary flex items-center gap-2 text-sm"
+                className="btn-primary flex items-center gap-1.5 text-xs sm:text-sm py-2 px-3 sm:px-4 rounded-xl shadow-sm shadow-primary/20"
               >
-                <Upload size={16} />
+                <Upload size={15} />
                 <span className="hidden sm:inline">Upload</span>
               </button>
             )}
 
-            {/* In-App Notifications Bell */}
-            <NotificationBell />
+            {/* Notification + Theme Pill Group */}
+            <div className="flex items-center gap-0.5 px-1 py-0.5 rounded-xl bg-muted/50 border border-border">
+              <NotificationBell />
+              <ThemeToggle />
+            </div>
 
-            {/* Theme Toggle (Light / Dark) */}
-            <ThemeToggle />
-
+            {/* Profile Pill */}
             <div className="relative" ref={profileRef}>
               <button
                 onClick={() => setProfileOpen(!profileOpen)}
-                className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-dark-500"
+                className="flex items-center gap-2 pl-1.5 pr-2 py-1 rounded-xl bg-muted/40 hover:bg-muted border border-border transition-colors"
               >
                 <img
                   src={profile?.avatar_url || '/favicon.svg'}
                   alt="Avatar"
-                  className="w-8 h-8 rounded-full object-cover"
+                  className="w-7 h-7 rounded-lg object-cover"
                 />
-                <ChevronDown size={16} className="text-gray-400" />
+                <span className="hidden lg:inline text-xs font-semibold text-foreground max-w-[90px] truncate">
+                  {profile?.name?.split(' ')[0] || 'Account'}
+                </span>
+                <ChevronDown size={14} className="text-muted-foreground" />
               </button>
               {profileOpen && (
                 <div className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-2rem)] bg-card rounded-xl shadow-xl border border-border py-1.5 z-50">
