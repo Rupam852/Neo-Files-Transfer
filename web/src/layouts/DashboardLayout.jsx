@@ -290,6 +290,7 @@ export default function DashboardLayout() {
             type="button"
             onClick={() => {
               navigate('/dashboard/settings?tab=b2')
+              navigateTab('settings', null, false)
               setSidebarOpen(false)
             }}
             className="w-full text-left p-3 rounded-xl bg-muted/60 hover:bg-muted border border-border transition-colors space-y-2"
@@ -403,7 +404,10 @@ export default function DashboardLayout() {
             {storageSummary.count > 0 && (
               <button
                 type="button"
-                onClick={() => navigate('/dashboard/settings?tab=b2')}
+                onClick={() => {
+                  navigate('/dashboard/settings?tab=b2')
+                  navigateTab('settings', null, false)
+                }}
                 className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-muted/50 hover:bg-muted border border-border text-[11px] font-medium text-muted-foreground hover:text-foreground transition-colors"
                 title="Manage Cloud Storage"
               >
@@ -501,6 +505,14 @@ export default function DashboardLayout() {
       <CommandPalette
         open={commandOpen}
         onClose={() => setCommandOpen(false)}
+        onNavigate={(tab, fileId, customUrl) => {
+          if (customUrl) {
+            navigate(customUrl)
+            navigateTab(tab, fileId, false)
+          } else {
+            navigateTab(tab, fileId)
+          }
+        }}
       />
     </div>
   )

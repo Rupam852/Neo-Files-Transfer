@@ -8,7 +8,7 @@ import {
 } from 'lucide-react'
 import { formatFileSize } from '../utils/helpers'
 
-export default function CommandPalette({ open, onClose }) {
+export default function CommandPalette({ open, onClose, onNavigate }) {
   const { user } = useAuth()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
@@ -49,11 +49,11 @@ export default function CommandPalette({ open, onClose }) {
   if (!open) return null
 
   const quickActions = [
-    { label: 'Overview Dashboard', path: '/dashboard', icon: LayoutDashboard },
-    { label: 'My Files', path: '/dashboard/files', icon: FolderOpen },
-    { label: 'Shared Links', path: '/dashboard/shared', icon: Share2 },
-    { label: 'Cloud Storage Settings (B2 / R2)', path: '/dashboard/settings?tab=b2', icon: HardDrive },
-    { label: 'Account Settings', path: '/dashboard/settings', icon: Settings },
+    { label: 'Overview Dashboard', tab: 'dashboard', icon: LayoutDashboard },
+    { label: 'My Files', tab: 'files', icon: FolderOpen },
+    { label: 'Shared Links', tab: 'shared', icon: Share2 },
+    { label: 'Cloud Storage Settings (B2 / R2)', tab: 'settings', customUrl: '/dashboard/settings?tab=b2', icon: HardDrive },
+    { label: 'Account Settings', tab: 'settings', icon: Settings },
   ].filter(a => a.label.toLowerCase().includes(query.toLowerCase()))
 
   const matchedFiles = files.filter(f =>
@@ -61,9 +61,13 @@ export default function CommandPalette({ open, onClose }) {
     (f.file_tag && f.file_tag.toLowerCase().includes(query.toLowerCase()))
   ).slice(0, 8)
 
-  function go(path) {
+  function go(tab, fileId = null, customUrl = null) {
     onClose()
-    navigate(path)
+    if (onNavigate) {
+      onNavigate(tab, fileId, customUrl)
+    } else {
+      navigate(customUrl || (tab === 'dashboard' ? '/dashboard' : `/dashboard/${tab}`))
+    }
   }
 
   return (
@@ -86,9 +90,10 @@ export default function CommandPalette({ open, onClose }) {
               if (e.key === 'Escape') onClose()
               if (e.key === 'Enter') {
                 if (matchedFiles.length > 0) {
-                  go('/dashboard/files')
+                  const first = matchedFiles[0]
+                  go(first.is_folder ? 'files' : 'versions', first.is_folder ? null : first.id)
                 } else if (quickActions.length > 0) {
-                  go(quickActions[0].path)
+                  go(quickActions[0].tab, null, quickActions[0].customUrl || null)
                 }
               }
             }}
@@ -114,8 +119,8 @@ export default function CommandPalette({ open, onClose }) {
                   const Icon = action.icon
                   return (
                     <button
-                      key={action.path}
-                      onClick={() => go(action.path)}
+                      key={action.label}
+                      onClick={() => go(action.tab, null, action.customUrl || null)}
                       className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm text-foreground hover:bg-muted transition-colors text-left"
                     >
                       <span className="flex items-center gap-2.5">
@@ -141,7 +146,7 @@ export default function CommandPalette({ open, onClose }) {
                 {matchedFiles.map(file => (
                   <button
                     key={file.id}
-                    onClick={() => go(file.is_folder ? '/dashboard/files' : `/dashboard/files/${file.id}/versions`)}
+                    onClick={() => go(file.is_folder ? 'files' : 'versions', file.is_folder ? null : file.id)}
                     className="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-sm text-foreground hover:bg-muted transition-colors text-left"
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
