@@ -958,15 +958,26 @@ class FileService extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Permanently delete a file (Google Drive + DB records)
+  // Permanently delete a file (Backblaze B2 + DB records)
   Future<void> deletePermanently(SharedFile file) async {
     final userId = _authService.currentUser?.id;
     if (userId == null) return;
 
-    try {
-      await _apiService.deleteDriveFile(file.googleDriveFileId);
-    } catch (e) {
-      debugPrint('Warning: Google Drive delete failed: $e');
+    if (file.storageProvider == 'b2' && file.storageNodeId != null && file.b2ObjectKey != null) {
+      try {
+        final token = _client.auth.currentSession?.accessToken;
+        await Dio().delete(
+          '${AppConfig.proxyUrl}/b2/object',
+          data: {
+            'node_id': file.storageNodeId,
+            'object_key': file.b2ObjectKey,
+            'file_size': file.fileSize,
+          },
+          options: Options(headers: {'Authorization': 'Bearer $token'}),
+        );
+      } catch (e) {
+        debugPrint('Warning: Backblaze B2 delete failed: $e');
+      }
     }
 
     await _client.from('file_versions').delete().eq('file_id', file.id);

@@ -60,31 +60,21 @@ export function generateDirectDownloadUrl(hash, isFolder, fileSize, skipIncremen
   }
 
   // 2. Fallback to Render Proxy
-  if (proxyUrl) {
-    const cleanProxy = proxyUrl.endsWith('/') ? proxyUrl.slice(0, -1) : proxyUrl
-    return `${cleanProxy}/download-file?hash=${hash}${incrementParam}`
-  }
-
-  // 3. Fallback: Supabase regional Deno Edge Function
-  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
-  return `${supabaseUrl}/functions/v1/download-file?hash=${hash}${incrementParam}`
+  const cleanProxy = (proxyUrl || 'https://api.neofilestransfer.site').replace(/\/+$/, '')
+  return `${cleanProxy}/download-file?hash=${hash}${incrementParam}`
 }
 
 export function generateMediaPreviewUrl(file) {
   if (!file) return ''
-  const proxyUrl = import.meta.env.VITE_PROXY_URL
-  const cleanProxy = proxyUrl ? (proxyUrl.endsWith('/') ? proxyUrl.slice(0, -1) : proxyUrl) : ''
-  if (cleanProxy && file.id) {
+  const proxyUrl = import.meta.env.VITE_PROXY_URL || 'https://api.neofilestransfer.site'
+  const cleanProxy = proxyUrl.replace(/\/+$/, '')
+  if (file.id) {
     return `${cleanProxy}/download-file?file_id=${file.id}&preview=true&inline=true&skip_increment=true`
   }
   if (file.unique_share_hash) {
-    if (cleanProxy) {
-      return `${cleanProxy}/download-file?hash=${file.unique_share_hash}&preview=true&inline=true&skip_increment=true`
-    }
-    return generateDirectDownloadUrl(file.unique_share_hash, file.is_folder, file.file_size, true)
+    return `${cleanProxy}/download-file?hash=${file.unique_share_hash}&preview=true&inline=true&skip_increment=true`
   }
-  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
-  return `${supabaseUrl}/functions/v1/download-file?file_id=${file.id}&preview=true&inline=true&skip_increment=true`
+  return ''
 }
 
 export function generateVersionApiUrl(apiKey) {

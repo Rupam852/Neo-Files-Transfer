@@ -692,10 +692,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       }
       folderPaths.sort((a, b) => a.split('/').length.compareTo(b.split('/').length));
 
-      // 5. Create folders sequentially
+      // 5. Create folders sequentially (B2-native, no Drive folder required)
       final Map<String, Map<String, String>> pathLookup = {};
-      final driveFolderId = authService.profile?.driveFolderId;
-      if (driveFolderId == null) throw Exception('Drive folder not configured.');
 
       for (final path in folderPaths) {
         if (_uploadCancelToken?.isCancelled == true) {
