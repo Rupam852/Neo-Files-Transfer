@@ -573,195 +573,164 @@ export default function AdminDashboardPage() {
 
   const pendingCount = pendingUsers.filter(u => u.status === 'pending' && !adminEmails.has(u.email?.toLowerCase())).length
   const approvedCount = approvedUsers.filter(u => !adminEmails.has(u.email?.toLowerCase())).length
+  const activeUserCount = approvedUsers.filter(u => !adminEmails.has(u.email?.toLowerCase()) && !u.is_paused).length
+  const pausedUserCount = approvedUsers.filter(u => !adminEmails.has(u.email?.toLowerCase()) && u.is_paused).length
 
   return (
-    <div className="min-h-screen bg-dark-800">
-      {/* Header */}
-      <header className="bg-dark-700 border-b border-dark-400 h-16 flex items-center justify-between px-4 lg:px-6">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-primary-600 rounded-lg flex items-center justify-center">
-            <ShieldCheck size={16} className="text-white" />
+    <div className="min-h-screen bg-background text-foreground">
+      {/* Sticky Glass Header */}
+      <header className="sticky top-0 z-30 bg-card/90 backdrop-blur-xl border-b border-border h-16 flex items-center justify-between px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 bg-primary rounded-xl flex items-center justify-center shadow-sm shrink-0">
+            <ShieldCheck size={18} className="text-primary-foreground" />
           </div>
-          <span className="font-semibold text-foreground">Admin Dashboard</span>
+          <div className="min-w-0">
+            <span className="font-bold text-foreground font-['Space_Grotesk'] block truncate">Admin Console</span>
+            <span className="text-[11px] text-muted-foreground hidden sm:block">Neo Files Management</span>
+          </div>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           {profile?.avatar_url && (
             <img
               src={profile.avatar_url}
               alt="Avatar"
-              className="w-8 h-8 rounded-full border border-dark-300 object-cover"
+              className="w-8 h-8 rounded-full border border-border object-cover"
             />
           )}
           <ThemeToggle />
-          <span className="text-sm text-gray-400 hidden sm:block">{profile?.email}</span>
+          <span className="text-xs text-muted-foreground hidden md:block max-w-[200px] truncate">{profile?.email}</span>
           <button
             onClick={handleSignOut}
-            className="text-gray-400 hover:text-red-400 p-2"
+            className="p-2 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
             title="Sign Out"
+            aria-label="Sign Out"
           >
             <LogOut size={18} />
           </button>
         </div>
       </header>
 
-      <div className="max-w-7xl mx-auto p-4 lg:p-6 pb-24">
-        {/* Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <StatCard icon={Users} label="Total Registrations" value={pendingCount + approvedCount} color="blue" />
-          <StatCard icon={Clock} label="Pending" value={pendingCount} color="orange" />
-          <StatCard icon={UserCheck} label="Approved" value={approvedCount} color="green" />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 space-y-6">
+        {/* Responsive Stats Grid (2x2 on mobile, 4 cols on desktop) */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <StatCard icon={Users} label="Total Users" value={approvedCount} color="blue" />
+          <StatCard icon={UserCheck} label="Active Users" value={activeUserCount} color="green" />
+          <StatCard icon={Pause} label="Paused Users" value={pausedUserCount} color="orange" />
           <StatCard icon={ShieldCheck} label="Administrators" value={adminsList.length} color="primary" />
         </div>
 
-        {/* Tabs */}
-        <div className="flex flex-wrap items-center gap-1 bg-dark-600 rounded-lg border border-dark-400 p-1 mb-6 w-fit">
-          <button
-            onClick={() => navigateTab('pending')}
-            className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-              activeTab === 'pending' ? 'bg-primary-600 text-white' : 'text-muted-foreground hover:bg-dark-500 hover:text-foreground'
-            }`}
-          >
-            Pending ({pendingCount})
-          </button>
-          <button
-            onClick={() => navigateTab('approved')}
-            className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-              activeTab === 'approved' ? 'bg-primary-600 text-white' : 'text-muted-foreground hover:bg-dark-500 hover:text-foreground'
-            }`}
-          >
-            Approved ({approvedCount})
-          </button>
-          <button
-            onClick={() => navigateTab('admins')}
-            className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-              activeTab === 'admins' ? 'bg-primary-600 text-white' : 'text-muted-foreground hover:bg-dark-500 hover:text-foreground'
-            }`}
-          >
-            <ShieldCheck size={16} className="inline mr-1" />
-            Admins ({adminsList.length})
-          </button>
-          <button
-            onClick={() => navigateTab('broadcast')}
-            className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-              activeTab === 'broadcast' ? 'bg-primary-600 text-white' : 'text-muted-foreground hover:bg-dark-500 hover:text-foreground'
-            }`}
-          >
-            <Radio size={16} className="inline mr-1" />
-            Broadcast
-          </button>
-          <button
-            onClick={() => navigateTab('settings')}
-            className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-              activeTab === 'settings' ? 'bg-primary-600 text-white' : 'text-muted-foreground hover:bg-dark-500 hover:text-foreground'
-            }`}
-          >
-            <Settings size={16} className="inline mr-1" />
-            Settings
-          </button>
-        </div>
+        {/* Scrollable Tabs Bar + Search */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex items-center gap-1 overflow-x-auto bg-card rounded-xl border border-border p-1 shadow-sm">
+            <button
+              onClick={() => navigateTab('approved')}
+              className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-all flex items-center gap-1.5 ${
+                activeTab === 'approved' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+              }`}
+            >
+              <Users size={15} />
+              Users ({approvedCount})
+            </button>
+            <button
+              onClick={() => navigateTab('admins')}
+              className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-all flex items-center gap-1.5 ${
+                activeTab === 'admins' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+              }`}
+            >
+              <ShieldCheck size={15} />
+              Admins ({adminsList.length})
+            </button>
+            <button
+              onClick={() => navigateTab('broadcast')}
+              className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-all flex items-center gap-1.5 ${
+                activeTab === 'broadcast' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+              }`}
+            >
+              <Radio size={15} />
+              Broadcast
+            </button>
+            <button
+              onClick={() => navigateTab('settings')}
+              className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-all flex items-center gap-1.5 ${
+                activeTab === 'settings' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+              }`}
+            >
+              <Settings size={15} />
+              Settings
+            </button>
+            {pendingCount > 0 && (
+              <button
+                onClick={() => navigateTab('pending')}
+                className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-all flex items-center gap-1.5 ${
+                  activeTab === 'pending' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                }`}
+              >
+                <Clock size={15} />
+                Legacy ({pendingCount})
+              </button>
+            )}
+          </div>
 
-        {/* Search */}
-        {activeTab !== 'settings' && activeTab !== 'admins' && activeTab !== 'broadcast' && (
-          <div className="mb-4">
-            <div className="relative max-w-md">
-              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          {activeTab !== 'settings' && activeTab !== 'admins' && activeTab !== 'broadcast' && (
+            <div className="relative w-full md:w-72">
+              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <input
                 type="text"
-                placeholder="Search by name or email..."
-                className="input-field pl-10"
+                placeholder="Search by email..."
+                className="input-field pl-9 w-full"
                 value={search}
                 onChange={e => setSearch(e.target.value)}
               />
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
         {/* Content */}
         {loading ? (
-          <div className="flex justify-center py-12">
-            <div className="w-8 h-8 border-4 border-primary-600 border-t-transparent rounded-full animate-spin" />
+          <div className="flex justify-center py-16">
+            <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
           </div>
         ) : (
           <>
-            {/* Pending Tab */}
+            {/* Pending Tab (legacy) */}
             {activeTab === 'pending' && (
-              <div className="bg-dark-600 rounded-xl border border-dark-300 overflow-hidden">
+              <div className="bg-card rounded-2xl border border-border overflow-hidden shadow-sm">
                 <div className="overflow-x-auto">
                   <table className="w-full">
                     <thead>
-                      <tr className="bg-dark-500 border-b border-dark-300">
-                        <th className="text-left text-xs font-medium text-gray-400 uppercase tracking-wider px-4 py-3">Name</th>
-                        <th className="text-left text-xs font-medium text-gray-400 uppercase tracking-wider px-4 py-3">Email</th>
-                        <th className="text-left text-xs font-medium text-gray-400 uppercase tracking-wider px-4 py-3 hidden md:table-cell">Phone</th>
-                        <th className="text-left text-xs font-medium text-gray-400 uppercase tracking-wider px-4 py-3">Status</th>
-                        <th className="text-left text-xs font-medium text-gray-400 uppercase tracking-wider px-4 py-3 hidden sm:table-cell">Submitted</th>
-                        <th className="text-left text-xs font-medium text-gray-400 uppercase tracking-wider px-4 py-3">Actions</th>
+                      <tr className="bg-muted/60 border-b border-border">
+                        <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider px-4 py-3">Name</th>
+                        <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider px-4 py-3">Email</th>
+                        <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider px-4 py-3 hidden md:table-cell">Phone</th>
+                        <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider px-4 py-3">Status</th>
+                        <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider px-4 py-3 hidden sm:table-cell">Submitted</th>
+                        <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider px-4 py-3">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-dark-400">
+                    <tbody className="divide-y divide-border">
                       {filteredPending.length === 0 ? (
                         <tr>
-                          <td colSpan={6} className="text-center py-8 text-gray-400 text-sm">
+                          <td colSpan={6} className="text-center py-8 text-muted-foreground text-sm">
                             No pending registrations
                           </td>
                         </tr>
                       ) : (
                         filteredPending.map(user => (
-                          <tr key={user.id} className="hover:bg-dark-500">
+                          <tr key={user.id} className="hover:bg-muted/40 transition-colors">
                             <td className="px-4 py-3 text-sm font-medium text-foreground">{user.name}</td>
-                            <td className="px-4 py-3 text-sm text-gray-400 truncate max-w-[150px] sm:max-w-xs">{user.email}</td>
-                            <td className="px-4 py-3 text-sm text-gray-400 hidden md:table-cell">{user.phone}</td>
+                            <td className="px-4 py-3 text-sm text-muted-foreground truncate max-w-[150px] sm:max-w-xs">{user.email}</td>
+                            <td className="px-4 py-3 text-sm text-muted-foreground hidden md:table-cell">{user.phone}</td>
                             <td className="px-4 py-3">
-                              <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
-                                user.status === 'pending' ? 'bg-amber-900/30 text-amber-400' :
-                                user.status === 'approved' ? 'bg-green-900/30 text-green-400' :
-                                'bg-red-900/30 text-red-400'
-                              }`}>
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-500/10 text-amber-500">
                                 {user.status}
                               </span>
                             </td>
-                            <td className="px-4 py-3 text-sm text-gray-400 hidden sm:table-cell">{formatDate(user.submitted_at)}</td>
+                            <td className="px-4 py-3 text-sm text-muted-foreground hidden sm:table-cell">{formatDate(user.submitted_at)}</td>
                             <td className="px-4 py-3">
                               <div className="flex items-center gap-1">
-                                {user.status === 'pending' && (
-                                  <>
-                                    <button
-                                      onClick={() => approveUser(user)}
-                                      className="p-1.5 text-green-400 hover:bg-dark-500 rounded-lg"
-                                      title="Approve"
-                                    >
-                                      <Check size={16} />
-                                    </button>
-                                    <button
-                                      onClick={() => rejectUser(user)}
-                                      className="p-1.5 text-red-400 hover:bg-dark-500 rounded-lg"
-                                      title="Reject"
-                                    >
-                                      <X size={16} />
-                                    </button>
-                                  </>
-                                )}
-                                <button
-                                  onClick={() => deleteUser(user.id)}
-                                  className="p-1.5 text-gray-400 hover:bg-dark-500 rounded-lg"
-                                  title="Delete"
-                                >
-                                  <Trash2 size={16} />
-                                </button>
-                                <a
-                                  href={`mailto:${user.email}`}
-                                  className="p-1.5 text-blue-400 hover:bg-dark-500 rounded-lg"
-                                  title="Email"
-                                >
-                                  <Mail size={16} />
-                                </a>
-                                <a
-                                  href={`tel:${user.phone}`}
-                                  className="p-1.5 text-gray-400 hover:bg-dark-500 rounded-lg"
-                                  title="Call"
-                                >
-                                  <Phone size={16} />
-                                </a>
+                                <button onClick={() => approveUser(user)} className="p-1.5 text-emerald-500 hover:bg-muted rounded-lg" title="Approve"><Check size={16} /></button>
+                                <button onClick={() => rejectUser(user)} className="p-1.5 text-destructive hover:bg-muted rounded-lg" title="Reject"><X size={16} /></button>
+                                <button onClick={() => deleteUser(user.id)} className="p-1.5 text-muted-foreground hover:bg-muted rounded-lg" title="Delete"><Trash2 size={16} /></button>
                               </div>
                             </td>
                           </tr>
@@ -773,108 +742,153 @@ export default function AdminDashboardPage() {
               </div>
             )}
 
-            {/* Approved Tab */}
+            {/* Users Tab (Responsive Mobile Cards + Desktop Table) */}
             {activeTab === 'approved' && (
-              <div className="bg-dark-600 rounded-xl border border-dark-300 overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="w-full">
-                    <thead>
-                      <tr className="bg-dark-500 border-b border-dark-300">
-                        <th className="text-left text-xs font-medium text-gray-400 uppercase tracking-wider px-4 py-3">Email</th>
-                        <th className="text-left text-xs font-medium text-gray-400 uppercase tracking-wider px-4 py-3">Status</th>
-                        <th className="text-left text-xs font-medium text-gray-400 uppercase tracking-wider px-4 py-3 hidden sm:table-cell">Approved At</th>
-                        <th className="text-left text-xs font-medium text-gray-400 uppercase tracking-wider px-4 py-3">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-dark-400">
-                      {filteredApproved.length === 0 ? (
-                        <tr>
-                          <td colSpan={4} className="text-center py-8 text-gray-400 text-sm">
-                            No approved users
-                          </td>
-                        </tr>
-                      ) : (
-                        filteredApproved.map(user => (
-                          <tr key={user.id} className="hover:bg-dark-500">
-                            <td className="px-4 py-3 text-sm font-medium text-foreground truncate max-w-[150px] sm:max-w-xs">{user.email}</td>
-                            <td className="px-4 py-3">
-                              <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${
+              <>
+                {/* Mobile Card View (< md) */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:hidden">
+                  {filteredApproved.length === 0 ? (
+                    <div className="col-span-full bg-card border border-border rounded-2xl p-8 text-center text-muted-foreground text-sm">
+                      No users found
+                    </div>
+                  ) : (
+                    filteredApproved.map(user => (
+                      <div key={user.id} className="bg-card border border-border rounded-2xl p-4 space-y-3 shadow-sm">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-foreground truncate">{user.email}</p>
+                            <p className="text-xs text-muted-foreground mt-0.5">Joined {formatDate(user.approved_at)}</p>
+                          </div>
+                          <span className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${
+                            user.is_paused
+                              ? 'bg-amber-500/10 text-amber-500 border-amber-500/20'
+                              : 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
+                          }`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${user.is_paused ? 'bg-amber-500' : 'bg-emerald-500 animate-pulse'}`} />
+                            {user.is_paused ? 'Paused' : 'Active'}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-2 pt-2 border-t border-border">
+                          {adminRecord?.role === 'super_admin' && (
+                            <button
+                              onClick={() => togglePauseUser(user)}
+                              className={`flex-1 py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border transition-colors ${
                                 user.is_paused
-                                  ? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
-                                  : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                              }`}>
-                                <span className={`w-1.5 h-1.5 rounded-full ${
-                                  user.is_paused ? 'bg-amber-400' : 'bg-emerald-400 animate-pulse'
-                                }`} />
-                                {user.is_paused ? 'Paused' : 'Active'}
-                              </span>
-                            </td>
-                            <td className="px-4 py-3 text-sm text-gray-400 hidden sm:table-cell">{formatDate(user.approved_at)}</td>
-                            <td className="px-4 py-3">
-                              <div className="flex items-center gap-1">
-                                {adminRecord?.role === 'super_admin' && (
-                                  <button
-                                    onClick={() => togglePauseUser(user)}
-                                    className={`p-1.5 rounded-lg ${
-                                      user.is_paused
-                                        ? 'text-emerald-400 hover:bg-emerald-500/10'
-                                        : 'text-amber-400 hover:bg-amber-500/10'
-                                    }`}
-                                    title={user.is_paused ? "Resume Account" : "Pause Account"}
-                                  >
-                                    {user.is_paused ? <Play size={16} /> : <Pause size={16} />}
-                                  </button>
-                                )}
-                                <button
-                                  onClick={() => deleteApprovedUser(user.email)}
-                                  className="p-1.5 text-red-400 hover:bg-dark-500 rounded-lg"
-                                  title="Revoke Approval & Delete"
-                                >
-                                  <Trash2 size={16} />
-                                </button>
-                                <a
-                                  href={`mailto:${user.email}`}
-                                  className="p-1.5 text-blue-400 hover:bg-dark-500 rounded-lg"
-                                  title="Email"
-                                >
-                                  <Mail size={16} />
-                                </a>
-                              </div>
+                                  ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20 hover:bg-emerald-500/20'
+                                  : 'bg-amber-500/10 text-amber-500 border-amber-500/20 hover:bg-amber-500/20'
+                              }`}
+                            >
+                              {user.is_paused ? <><Play size={14} /> Resume</> : <><Pause size={14} /> Pause</>}
+                            </button>
+                          )}
+                          <a
+                            href={`mailto:${user.email}`}
+                            className="flex-1 py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 bg-muted hover:bg-accent text-foreground border border-border transition-colors"
+                          >
+                            <Mail size={14} /> Email
+                          </a>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                {/* Desktop Table View (>= md) */}
+                <div className="hidden md:block bg-card rounded-2xl border border-border overflow-hidden shadow-sm">
+                  <div className="overflow-x-auto">
+                    <table className="w-full">
+                      <thead>
+                        <tr className="bg-muted/60 border-b border-border">
+                          <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider px-5 py-3.5">Email</th>
+                          <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider px-5 py-3.5">Status</th>
+                          <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider px-5 py-3.5">Joined</th>
+                          <th className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider px-5 py-3.5">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border">
+                        {filteredApproved.length === 0 ? (
+                          <tr>
+                            <td colSpan={4} className="text-center py-10 text-muted-foreground text-sm">
+                              No users found
                             </td>
                           </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
+                        ) : (
+                          filteredApproved.map(user => (
+                            <tr key={user.id} className="hover:bg-muted/40 transition-colors">
+                              <td className="px-5 py-3.5 text-sm font-medium text-foreground">{user.email}</td>
+                              <td className="px-5 py-3.5">
+                                <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${
+                                  user.is_paused
+                                    ? 'bg-amber-500/10 text-amber-500 border-amber-500/20'
+                                    : 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
+                                }`}>
+                                  <span className={`w-1.5 h-1.5 rounded-full ${
+                                    user.is_paused ? 'bg-amber-500' : 'bg-emerald-500 animate-pulse'
+                                  }`} />
+                                  {user.is_paused ? 'Paused' : 'Active'}
+                                </span>
+                              </td>
+                              <td className="px-5 py-3.5 text-sm text-muted-foreground">{formatDate(user.approved_at)}</td>
+                              <td className="px-5 py-3.5">
+                                <div className="flex items-center justify-end gap-1.5">
+                                  {adminRecord?.role === 'super_admin' && (
+                                    <button
+                                      onClick={() => togglePauseUser(user)}
+                                      className={`px-2.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 border transition-colors ${
+                                        user.is_paused
+                                          ? 'text-emerald-500 border-emerald-500/20 hover:bg-emerald-500/10'
+                                          : 'text-amber-500 border-amber-500/20 hover:bg-amber-500/10'
+                                      }`}
+                                      title={user.is_paused ? "Resume Account" : "Pause Account"}
+                                    >
+                                      {user.is_paused ? <><Play size={14} /> Resume</> : <><Pause size={14} /> Pause</>}
+                                    </button>
+                                  )}
+                                  <a
+                                    href={`mailto:${user.email}`}
+                                    className="px-2.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 text-foreground bg-muted hover:bg-accent border border-border transition-colors"
+                                    title="Email"
+                                  >
+                                    <Mail size={14} /> Email
+                                  </a>
+                                </div>
+                              </td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
-              </div>
+              </>
             )}
 
             {/* Admins Tab */}
             {activeTab === 'admins' && (
-              <div className="space-y-6">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Add Admin Form (visible only to super_admin) */}
                 {adminRecord?.role === 'super_admin' ? (
-                  <div className="card max-w-lg">
+                  <div className="card h-fit">
                     <h3 className="font-semibold text-foreground flex items-center gap-2 mb-4">
-                      <ShieldCheck size={18} className="text-primary-400" /> Promote User to Admin
+                      <ShieldCheck size={18} className="text-primary" /> Promote User to Admin
                     </h3>
                     <form onSubmit={handleAddAdmin} className="space-y-4">
                       <div>
-                        <label className="block text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">
+                        <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
                           User Email Address
                         </label>
                         <input
                           type="email"
                           placeholder="user@example.com"
-                          className="input-field"
+                          className="input-field w-full"
                           value={newAdminEmail}
                           onChange={e => setNewAdminEmail(e.target.value)}
                           required
                           disabled={addingAdmin}
                         />
-                        <p className="text-xs text-gray-500 mt-1">
-                          The user must have logged into the system at least once before they can be promoted.
+                        <p className="text-xs text-muted-foreground mt-1.5">
+                          The user must have signed in at least once before they can be promoted.
                         </p>
                       </div>
                       <button
@@ -889,67 +903,67 @@ export default function AdminDashboardPage() {
                     </form>
                   </div>
                 ) : (
-                  <div className="card max-w-lg bg-dark-600/50 border border-amber-900/30">
-                    <p className="text-sm text-amber-400 flex items-center gap-2">
+                  <div className="card h-fit border-amber-500/20 bg-amber-500/5">
+                    <p className="text-sm text-amber-500 flex items-center gap-2">
                       <ShieldCheck size={16} /> Only the Super Administrator can add or remove other administrators.
                     </p>
                   </div>
                 )}
 
                 {/* Admins List */}
-                <div className="bg-dark-600 rounded-xl border border-dark-300 overflow-hidden">
-                  <div className="px-4 py-3 bg-dark-500 border-b border-dark-300 flex items-center justify-between">
+                <div className="lg:col-span-2 bg-card rounded-2xl border border-border overflow-hidden shadow-sm">
+                  <div className="px-5 py-3.5 bg-muted/60 border-b border-border flex items-center justify-between">
                     <h3 className="font-semibold text-foreground">Administrators List</h3>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full">
                       <thead>
-                        <tr className="bg-dark-500 border-b border-dark-300">
-                          <th className="text-left text-xs font-medium text-gray-400 uppercase tracking-wider px-4 py-3">Email</th>
-                          <th className="text-left text-xs font-medium text-gray-400 uppercase tracking-wider px-4 py-3">Role</th>
-                          <th className="text-left text-xs font-medium text-gray-400 uppercase tracking-wider px-4 py-3 hidden sm:table-cell">Added At</th>
+                        <tr className="bg-muted/40 border-b border-border">
+                          <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider px-4 py-3">Email</th>
+                          <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider px-4 py-3">Role</th>
+                          <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider px-4 py-3 hidden sm:table-cell">Added At</th>
                           {adminRecord?.role === 'super_admin' && (
-                            <th className="text-left text-xs font-medium text-gray-400 uppercase tracking-wider px-4 py-3">Actions</th>
+                            <th className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider px-4 py-3">Actions</th>
                           )}
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-dark-400">
+                      <tbody className="divide-y divide-border">
                         {adminsList.map(admin => (
-                          <tr key={admin.id} className="hover:bg-dark-500">
-                            <td className="px-4 py-3 text-sm font-medium text-foreground flex items-center gap-2 truncate max-w-[150px] sm:max-w-xs">
+                          <tr key={admin.id} className="hover:bg-muted/40 transition-colors">
+                            <td className="px-4 py-3 text-sm font-medium text-foreground flex items-center gap-2 truncate max-w-[180px] sm:max-w-xs">
                               {admin.avatar_url ? (
                                 <img
                                   src={admin.avatar_url}
                                   alt="Avatar"
-                                  className="w-6 h-6 rounded-full border border-dark-300 object-cover flex-shrink-0"
+                                  className="w-6 h-6 rounded-full border border-border object-cover flex-shrink-0"
                                 />
                               ) : (
-                                <div className="w-6 h-6 bg-primary-600/25 border border-primary-500/20 text-primary-400 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0">
+                                <div className="w-6 h-6 bg-primary/15 border border-primary/20 text-primary rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0">
                                   A
                                 </div>
                               )}
-                              <span>{admin.email}</span>
+                              <span className="truncate">{admin.email}</span>
                             </td>
                             <td className="px-4 py-3 text-sm">
                               <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                                admin.role === 'super_admin' ? 'bg-purple-900/30 text-purple-400' : 'bg-primary-900/30 text-primary-400'
+                                admin.role === 'super_admin' ? 'bg-purple-500/10 text-purple-500' : 'bg-primary/10 text-primary'
                               }`}>
                                 {admin.role === 'super_admin' ? 'Super Admin' : 'Admin'}
                               </span>
                             </td>
-                            <td className="px-4 py-3 text-sm text-gray-400 hidden sm:table-cell">{formatDate(admin.created_at)}</td>
+                            <td className="px-4 py-3 text-sm text-muted-foreground hidden sm:table-cell">{formatDate(admin.created_at)}</td>
                             {adminRecord?.role === 'super_admin' && (
-                              <td className="px-4 py-3 text-sm">
+                              <td className="px-4 py-3 text-sm text-right">
                                 {admin.email.toLowerCase() !== profile?.email?.toLowerCase() && admin.role !== 'super_admin' ? (
                                   <button
                                     onClick={() => handleDeleteAdmin(admin)}
-                                    className="p-1.5 text-red-400 hover:bg-dark-500 rounded-lg transition-colors"
+                                    className="p-1.5 text-destructive hover:bg-destructive/10 rounded-lg transition-colors"
                                     title="Revoke Admin Access"
                                   >
                                     <Trash2 size={16} />
                                   </button>
                                 ) : (
-                                  <span className="text-xs text-gray-500 italic">No actions available</span>
+                                  <span className="text-xs text-muted-foreground italic">Protected</span>
                                 )}
                               </td>
                             )}
@@ -964,9 +978,9 @@ export default function AdminDashboardPage() {
 
             {/* Settings Tab */}
             {activeTab === 'settings' && (
-              <div className="card max-w-lg space-y-4">
+              <div className="card max-w-xl space-y-4">
                 <h3 className="font-semibold text-foreground flex items-center gap-2">
-                  <Activity size={18} /> System Controls
+                  <Activity size={18} className="text-primary" /> System Controls
                 </h3>
                 <SettingToggle
                   label="Maintenance Mode"
@@ -994,17 +1008,17 @@ export default function AdminDashboardPage() {
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Compose Form */}
                 <div className="lg:col-span-2 card space-y-5">
-                  <div className="flex items-center justify-between border-b border-dark-400 pb-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-4">
                     <div>
                       <h3 className="font-semibold text-lg text-foreground flex items-center gap-2">
-                        <Radio size={20} className="text-primary-400" /> Push Broadcast Console
+                        <Radio size={20} className="text-primary" /> Push Broadcast Console
                       </h3>
-                      <p className="text-xs text-gray-400 mt-1">
+                      <p className="text-xs text-muted-foreground mt-1">
                         Send real-time push notifications to Android devices even when the app is completely closed.
                       </p>
                     </div>
-                    <span className="px-2.5 py-1 bg-green-500/10 border border-green-500/20 text-green-400 rounded-full text-xs font-semibold flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" /> FCM Live
+                    <span className="w-fit px-2.5 py-1 bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 rounded-full text-xs font-semibold flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" /> FCM Live
                     </span>
                   </div>
 
@@ -1020,14 +1034,14 @@ export default function AdminDashboardPage() {
                           onClick={() => { setBroadcastTargetType('topic'); setBroadcastTopic('all_users'); }}
                           className={`p-3 rounded-xl border text-left transition-all ${
                             broadcastTargetType === 'topic' && broadcastTopic === 'all_users'
-                              ? 'bg-primary-600/15 border-primary-500 text-white'
-                              : 'bg-dark-500/50 border-dark-400 text-gray-400 hover:bg-dark-500'
+                              ? 'bg-primary/10 border-primary text-primary'
+                              : 'bg-muted/50 border-border text-muted-foreground hover:bg-muted hover:text-foreground'
                           }`}
                         >
                           <div className="font-semibold text-sm flex items-center gap-2">
                             <Users size={16} /> All Active Users
                           </div>
-                          <div className="text-xs text-gray-400 mt-1">/topics/all_users</div>
+                          <div className="text-xs opacity-80 mt-1">/topics/all_users</div>
                         </button>
 
                         <button
@@ -1035,14 +1049,14 @@ export default function AdminDashboardPage() {
                           onClick={() => { setBroadcastTargetType('topic'); setBroadcastTopic('app_updates'); }}
                           className={`p-3 rounded-xl border text-left transition-all ${
                             broadcastTargetType === 'topic' && broadcastTopic === 'app_updates'
-                              ? 'bg-primary-600/15 border-primary-500 text-white'
-                              : 'bg-dark-500/50 border-dark-400 text-gray-400 hover:bg-dark-500'
+                              ? 'bg-primary/10 border-primary text-primary'
+                              : 'bg-muted/50 border-border text-muted-foreground hover:bg-muted hover:text-foreground'
                           }`}
                         >
                           <div className="font-semibold text-sm flex items-center gap-2">
                             <Smartphone size={16} /> App Updates
                           </div>
-                          <div className="text-xs text-gray-400 mt-1">/topics/app_updates</div>
+                          <div className="text-xs opacity-80 mt-1">/topics/app_updates</div>
                         </button>
 
                         <button
@@ -1050,14 +1064,14 @@ export default function AdminDashboardPage() {
                           onClick={() => setBroadcastTargetType('user')}
                           className={`p-3 rounded-xl border text-left transition-all ${
                             broadcastTargetType === 'user'
-                              ? 'bg-primary-600/15 border-primary-500 text-white'
-                              : 'bg-dark-500/50 border-dark-400 text-gray-400 hover:bg-dark-500'
+                              ? 'bg-primary/10 border-primary text-primary'
+                              : 'bg-muted/50 border-border text-muted-foreground hover:bg-muted hover:text-foreground'
                           }`}
                         >
                           <div className="font-semibold text-sm flex items-center gap-2">
                             <UserCheck size={16} /> Specific User
                           </div>
-                          <div className="text-xs text-gray-400 mt-1">Target individual device</div>
+                          <div className="text-xs opacity-80 mt-1">Target individual device</div>
                         </button>
                       </div>
                     </div>
@@ -1069,7 +1083,7 @@ export default function AdminDashboardPage() {
                           Select User
                         </label>
                         <select
-                          className="input-field"
+                          className="input-field w-full"
                           value={broadcastUserId}
                           onChange={(e) => setBroadcastUserId(e.target.value)}
                         >
@@ -1091,7 +1105,7 @@ export default function AdminDashboardPage() {
                       <input
                         type="text"
                         placeholder="e.g. ⚠️ Scheduled Maintenance Notice"
-                        className="input-field"
+                        className="input-field w-full"
                         value={broadcastTitle}
                         onChange={(e) => setBroadcastTitle(e.target.value)}
                         maxLength={100}
@@ -1106,7 +1120,7 @@ export default function AdminDashboardPage() {
                       <textarea
                         rows={4}
                         placeholder="Enter the notification description that users will see in their phone status bar..."
-                        className="input-field resize-none"
+                        className="input-field w-full resize-none"
                         value={broadcastBody}
                         onChange={(e) => setBroadcastBody(e.target.value)}
                         maxLength={300}
@@ -1117,7 +1131,7 @@ export default function AdminDashboardPage() {
                     <button
                       type="submit"
                       disabled={sendingBroadcast}
-                      className="w-full py-3 bg-gradient-to-r from-primary-600 to-indigo-600 hover:from-primary-500 hover:to-indigo-500 text-white rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-all shadow-lg shadow-primary-600/25 disabled:opacity-50"
+                      className="w-full py-3 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-all shadow-lg shadow-primary/25 disabled:opacity-50"
                     >
                       {sendingBroadcast ? (
                         <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -1134,7 +1148,7 @@ export default function AdminDashboardPage() {
                 <div className="space-y-4">
                   <div className="card space-y-3">
                     <h4 className="font-semibold text-foreground flex items-center gap-2 text-sm">
-                      <Sparkles size={16} className="text-amber-400" /> Quick Notification Templates
+                      <Sparkles size={16} className="text-amber-500" /> Quick Notification Templates
                     </h4>
                     <div className="space-y-2">
                       <button
@@ -1145,12 +1159,12 @@ export default function AdminDashboardPage() {
                           setBroadcastTargetType('topic')
                           setBroadcastTopic('all_users')
                         }}
-                        className="w-full text-left p-3 rounded-lg bg-dark-500/50 hover:bg-dark-500 border border-dark-400 transition-colors"
+                        className="w-full text-left p-3 rounded-xl bg-muted/50 hover:bg-muted border border-border transition-colors"
                       >
-                        <div className="text-xs font-semibold text-amber-400 flex items-center gap-1.5">
+                        <div className="text-xs font-semibold text-amber-500 flex items-center gap-1.5">
                           <AlertTriangle size={13} /> Maintenance Notice
                         </div>
-                        <div className="text-xs text-gray-400 mt-1">
+                        <div className="text-xs text-muted-foreground mt-1">
                           Scheduled system maintenance announcement template
                         </div>
                       </button>
@@ -1163,12 +1177,12 @@ export default function AdminDashboardPage() {
                           setBroadcastTargetType('topic')
                           setBroadcastTopic('app_updates')
                         }}
-                        className="w-full text-left p-3 rounded-lg bg-dark-500/50 hover:bg-dark-500 border border-dark-400 transition-colors"
+                        className="w-full text-left p-3 rounded-xl bg-muted/50 hover:bg-muted border border-border transition-colors"
                       >
-                        <div className="text-xs font-semibold text-primary-400 flex items-center gap-1.5">
+                        <div className="text-xs font-semibold text-primary flex items-center gap-1.5">
                           <Smartphone size={13} /> App Update Notice
                         </div>
-                        <div className="text-xs text-gray-400 mt-1">
+                        <div className="text-xs text-muted-foreground mt-1">
                           Notify users of a newly released version build
                         </div>
                       </button>
@@ -1181,23 +1195,23 @@ export default function AdminDashboardPage() {
                           setBroadcastTargetType('topic')
                           setBroadcastTopic('all_users')
                         }}
-                        className="w-full text-left p-3 rounded-lg bg-dark-500/50 hover:bg-dark-500 border border-dark-400 transition-colors"
+                        className="w-full text-left p-3 rounded-xl bg-muted/50 hover:bg-muted border border-border transition-colors"
                       >
-                        <div className="text-xs font-semibold text-green-400 flex items-center gap-1.5">
+                        <div className="text-xs font-semibold text-emerald-500 flex items-center gap-1.5">
                           <Check size={13} /> All Systems Normal
                         </div>
-                        <div className="text-xs text-gray-400 mt-1">
+                        <div className="text-xs text-muted-foreground mt-1">
                           Post-maintenance recovery announcement
                         </div>
                       </button>
                     </div>
                   </div>
 
-                  <div className="card space-y-2 bg-dark-600/60">
+                  <div className="card space-y-2 bg-muted/40">
                     <h4 className="font-semibold text-foreground flex items-center gap-2 text-xs uppercase tracking-wider">
-                      <Bell size={14} className="text-primary-400" /> How Closed-App Push Works
+                      <Bell size={14} className="text-primary" /> How Closed-App Push Works
                     </h4>
-                    <p className="text-xs text-gray-400 leading-relaxed">
+                    <p className="text-xs text-muted-foreground leading-relaxed">
                       Android devices maintain an OS-level connection to Google Play Services. Even if the user swipes away Neo Files or the phone screen is locked, these push broadcasts will instantly pop up in the status bar tray.
                     </p>
                   </div>
@@ -1208,7 +1222,6 @@ export default function AdminDashboardPage() {
         )}
       </div>
 
-      {/* Sign Out Confirmation Modal */}
       {/* Sign Out Confirmation Modal */}
       <LogoutConfirmModal
         isOpen={showLogoutConfirm}
@@ -1221,19 +1234,19 @@ export default function AdminDashboardPage() {
 
 function StatCard({ icon: Icon, label, value, color }) {
   const colors = {
-    blue: 'bg-blue-600/20 text-blue-400',
-    orange: 'bg-amber-600/20 text-amber-400',
-    green: 'bg-green-600/20 text-green-400',
-    primary: 'bg-primary-600/20 text-primary-400',
+    blue: 'bg-blue-500/15 text-blue-500',
+    orange: 'bg-amber-500/15 text-amber-500',
+    green: 'bg-emerald-500/15 text-emerald-500',
+    primary: 'bg-primary/15 text-primary',
   }
   return (
-    <div className="card flex items-center gap-4">
-      <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${colors[color]}`}>
+    <div className="card flex items-center gap-3 sm:gap-4 p-4">
+      <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${colors[color]}`}>
         <Icon size={20} />
       </div>
-      <div>
-        <p className="text-2xl font-bold text-foreground leading-none">{value}</p>
-        <p className="text-xs text-gray-400 mt-1">{label}</p>
+      <div className="min-w-0">
+        <p className="text-xl sm:text-2xl font-bold text-foreground leading-none">{value}</p>
+        <p className="text-xs text-muted-foreground mt-1 truncate">{label}</p>
       </div>
     </div>
   )
@@ -1241,18 +1254,18 @@ function StatCard({ icon: Icon, label, value, color }) {
 
 function SettingToggle({ label, description, checked, onChange }) {
   return (
-    <div className="flex items-start justify-between gap-4 py-3 border-b border-dark-400 last:border-0">
+    <div className="flex items-start justify-between gap-4 py-3 border-b border-border last:border-0">
       <div>
         <p className="text-sm font-medium text-foreground">{label}</p>
-        <p className="text-xs text-gray-400 mt-0.5">{description}</p>
+        <p className="text-xs text-muted-foreground mt-0.5">{description}</p>
       </div>
       <button
         onClick={onChange}
         className={`relative w-11 h-6 rounded-full transition-colors flex-shrink-0 ${
-          checked ? 'bg-primary-600' : 'bg-dark-200'
+          checked ? 'bg-primary' : 'bg-muted-foreground/30'
         }`}
       >
-        <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full transition-transform ${
+        <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow-sm transition-transform ${
           checked ? 'translate-x-5' : 'translate-x-0'
         }`} />
       </button>
