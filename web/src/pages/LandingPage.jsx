@@ -590,19 +590,19 @@ export default function LandingPage() {
             ].map((card, i) => (
               <div
                 key={i}
-                className={`relative bg-slate-950/50 backdrop-blur-xl border border-slate-800/60 p-7 rounded-2xl space-y-4 hover:bg-slate-900/50 transition-all duration-300 group hover:-translate-y-1 overflow-hidden animate-fade-in-up ${card.glow}`}
+                className={`relative bg-card/90 backdrop-blur-xl border border-border p-7 rounded-2xl space-y-4 hover:bg-muted/60 transition-all duration-300 group hover:-translate-y-1 overflow-hidden shadow-sm animate-fade-in-up ${card.glow}`}
                 style={{ animationDelay: `${i * 80}ms` }}
               >
                 {/* Top gradient bar */}
                 <div className={`absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r ${card.gradient} opacity-0 group-hover:opacity-100 transition-opacity duration-300`} />
                 {/* Number watermark */}
-                <span className="absolute top-4 right-5 text-5xl font-black text-slate-800/30 font-['Space_Grotesk'] select-none">{card.num}</span>
+                <span className="absolute top-4 right-5 text-5xl font-black text-muted-foreground/15 font-['Space_Grotesk'] select-none">{card.num}</span>
 
                 <div className={`w-11 h-11 ${card.iconBg} border rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300`}>
                   {card.icon}
                 </div>
-                <h3 className="font-bold text-base text-white font-['Space_Grotesk']">{card.title}</h3>
-                <p className="text-slate-400 text-sm leading-relaxed">{card.desc}</p>
+                <h3 className="font-bold text-base text-foreground font-['Space_Grotesk']">{card.title}</h3>
+                <p className="text-muted-foreground text-sm leading-relaxed">{card.desc}</p>
               </div>
             ))}
           </div>
@@ -611,7 +611,7 @@ export default function LandingPage() {
 
       {/* ─── SECURITY SECTION ────────────────────────────── */}
       <section id="security" className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-28">
-        <div className="relative bg-gradient-to-br from-slate-900/80 via-indigo-950/30 to-slate-900/80 border border-slate-800/60 rounded-3xl overflow-hidden animate-fade-in-up animation-delay-500">
+        <div className="relative bg-card/90 border border-border rounded-3xl overflow-hidden shadow-lg animate-fade-in-up animation-delay-500">
           {/* Background glow */}
           <div className="absolute top-0 right-0 w-[500px] h-[400px] bg-indigo-500/8 rounded-full blur-[120px] pointer-events-none" />
           <div className="absolute bottom-0 left-0 w-[300px] h-[300px] bg-purple-500/5 rounded-full blur-[100px] pointer-events-none" />
@@ -625,7 +625,7 @@ export default function LandingPage() {
                   Secure by design
                 </div>
 
-                <h3 className="text-3xl sm:text-4xl font-bold text-white font-['Space_Grotesk'] leading-tight">
+                <h3 className="text-3xl sm:text-4xl font-bold text-foreground font-['Space_Grotesk'] leading-tight">
                   Rest easy knowing your{' '}
                   <span className="bg-clip-text text-transparent bg-gradient-to-r from-emerald-400 to-cyan-400">
                     files are protected
@@ -660,7 +660,7 @@ export default function LandingPage() {
               <div className="w-full lg:w-auto lg:flex-shrink-0 lg:min-w-[340px] overflow-x-auto">
                 <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-lg">
                   {/* Terminal header */}
-                  <div className="flex items-center gap-2 px-4 py-3 border-b border-slate-800 bg-slate-900/50">
+                  <div className="flex items-center gap-2 px-4 py-3 border-b border-border bg-muted/60">
                     <div className="w-3 h-3 rounded-full bg-red-500/70" />
                     <div className="w-3 h-3 rounded-full bg-amber-500/70" />
                     <div className="w-3 h-3 rounded-full bg-emerald-500/70" />
@@ -686,7 +686,7 @@ export default function LandingPage() {
                 <div className="mt-5 flex justify-center lg:justify-start">
                   <Link
                     to="/login"
-                    className="px-7 py-3.5 bg-white text-slate-950 hover:bg-slate-100 rounded-xl text-sm font-bold transition-all duration-200 inline-flex items-center gap-2 transform hover:scale-[1.02] active:scale-95 w-full sm:w-auto justify-center"
+                    className="px-7 py-3.5 bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/20 rounded-xl text-sm font-bold transition-all duration-200 inline-flex items-center gap-2 transform hover:scale-[1.02] active:scale-95 w-full sm:w-auto justify-center"
                   >
                     Sign In To Console
                     <ArrowRight size={15} />
@@ -696,15 +696,15 @@ export default function LandingPage() {
             </div>
 
             {/* Stat bar */}
-            <div className="mt-10 pt-8 border-t border-slate-800/60 grid grid-cols-3 gap-6 text-center">
+            <div className="mt-10 pt-8 border-t border-border grid grid-cols-3 gap-6 text-center">
               {[
                 { val: 'AES-256', label: 'Storage Encryption' },
                 { val: '< 50ms', label: 'Response Latency' },
                 { val: 'Secure RLS', label: 'Access Enforcement' },
               ].map((s, i) => (
                 <div key={i}>
-                  <p className="text-xl sm:text-2xl font-black text-white font-['Space_Grotesk']">{s.val}</p>
-                  <p className="text-xs text-slate-500 mt-1">{s.label}</p>
+                  <p className="text-xl sm:text-2xl font-black text-foreground font-['Space_Grotesk']">{s.val}</p>
+                  <p className="text-xs text-muted-foreground mt-1">{s.label}</p>
                 </div>
               ))}
             </div>

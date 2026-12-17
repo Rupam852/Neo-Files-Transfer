@@ -552,7 +552,7 @@ export default function DownloadPage() {
                     Look at the bottom of your phone screen. Chrome may ask: <br />
                     <strong className="text-amber-300">"File might be harmful. Download anyway?"</strong>
                   </p>
-                  <div className="bg-slate-950/70 border border-amber-500/20 rounded-xl p-2.5 flex items-center justify-between text-xs">
+                  <div className="bg-muted/70 border border-amber-500/25 rounded-xl p-2.5 flex items-center justify-between text-xs">
                     <span className="text-slate-400">Tap to confirm:</span>
                     <span className="font-bold text-emerald-400 bg-emerald-500/15 px-2.5 py-1 rounded-md border border-emerald-500/30">
                       Download anyway
@@ -579,7 +579,7 @@ export default function DownloadPage() {
                 onClick={handleStartDownload}
                 className={`w-full py-3 rounded-xl font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
                   isInitiating
-                    ? 'bg-slate-800/80 text-slate-300 border border-slate-700/60 cursor-not-allowed shadow-inner'
+                    ? 'bg-muted text-muted-foreground border border-border cursor-not-allowed shadow-inner'
                     : 'bg-muted hover:bg-accent border border-border text-foreground active:scale-[0.98]'
                 }`}
               >
@@ -676,21 +676,21 @@ export default function DownloadPage() {
       {/* QR Code Modal */}
       {showQrModal && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
-          <div className="bg-slate-950 border border-slate-800 rounded-3xl p-6 max-w-xs w-full text-center space-y-4 shadow-2xl relative">
+          <div className="bg-card border border-border rounded-3xl p-6 max-w-xs w-full text-center space-y-4 shadow-2xl relative">
             <button
               type="button"
               onClick={() => setShowQrModal(false)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-900 transition-colors cursor-pointer"
+              className="absolute top-4 right-4 text-muted-foreground hover:text-foreground p-1 rounded-lg hover:bg-muted transition-colors cursor-pointer"
             >
               <X size={18} />
             </button>
 
             <div className="space-y-1 pt-1">
-              <h3 className="font-bold text-white text-base font-['Space_Grotesk']">Scan on Phone</h3>
-              <p className="text-xs text-slate-400">Open mobile camera to scan</p>
+              <h3 className="font-bold text-foreground text-base font-['Space_Grotesk']">Scan on Phone</h3>
+              <p className="text-xs text-muted-foreground">Open mobile camera to scan</p>
             </div>
 
-            <div className="p-3 bg-white rounded-2xl inline-block mx-auto shadow-inner">
+            <div className="p-3 bg-white rounded-2xl inline-block mx-auto shadow-inner border border-border">
               <QRCodeCanvas
                 value={typeof window !== 'undefined' ? window.location.href : ''}
                 size={180}
@@ -702,7 +702,7 @@ export default function DownloadPage() {
             <button
               type="button"
               onClick={() => setShowQrModal(false)}
-              className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 text-xs font-semibold rounded-xl transition-all cursor-pointer"
+              className="w-full py-2.5 bg-muted hover:bg-accent border border-border text-foreground text-xs font-semibold rounded-xl transition-all cursor-pointer"
             >
               Close
             </button>
