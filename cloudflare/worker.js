@@ -86,6 +86,7 @@ function normalizeEndpoint(endpoint) {
 }
 
 function inferRegion(endpoint, fallback = "us-west-004") {
+  if (/\.r2\.cloudflarestorage\.com/i.test(endpoint || "")) return "auto"
   const match = (endpoint || "").match(/s3\.([a-z0-9-]+)\.backblazeb2\.com/i)
   return match ? match[1] : fallback
 }

@@ -66,20 +66,22 @@ export function normalizeEndpoint(endpoint) {
 }
 
 /**
- * Infer AWS/B2 region from endpoint URL (e.g. s3.us-west-004.backblazeb2.com -> us-west-004)
+ * Infer AWS/B2/R2 region from endpoint URL (e.g. s3.us-west-004.backblazeb2.com -> us-west-004, *.r2.cloudflarestorage.com -> auto)
  */
 export function inferRegion(endpoint, fallback = 'us-west-004') {
+  if (/\.r2\.cloudflarestorage\.com/i.test(endpoint || '')) return 'auto'
   const match = (endpoint || '').match(/s3\.([a-z0-9-]+)\.backblazeb2\.com/i)
   if (match) return match[1]
   return fallback || 'us-east-1'
 }
 
 /**
- * Create an S3Client for a given storage_nodes row.
+ * Create an S3Client for a given storage_nodes row (supports Backblaze B2 and Cloudflare R2).
  */
 export function createS3ClientForNode(node) {
   const endpoint = normalizeEndpoint(node.endpoint)
-  const region = node.region || inferRegion(endpoint)
+  const isR2 = /\.r2\.cloudflarestorage\.com/i.test(endpoint)
+  const region = isR2 ? 'auto' : (node.region || inferRegion(endpoint))
   return new S3Client({
     endpoint,
     region,
@@ -87,7 +89,7 @@ export function createS3ClientForNode(node) {
       accessKeyId: node.key_id,
       secretAccessKey: decryptAppKey(node.app_key),
     },
-    forcePathStyle: false,
+    forcePathStyle: isR2,
   })
 }
 

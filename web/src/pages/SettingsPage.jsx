@@ -49,6 +49,9 @@ export default function SettingsPage() {
   const [testingB2, setTestingB2] = useState(false)
   const [showAppKey, setShowAppKey] = useState(false)
   const [showB2Help, setShowB2Help] = useState(false)
+  const [helpProvider, setHelpProvider] = useState('b2')
+  const [addProvider, setAddProvider] = useState('b2')
+  const [migrateProvider, setMigrateProvider] = useState('b2')
   const [showAddB2Form, setShowAddB2Form] = useState(false)
   const [migrateSourceNode, setMigrateSourceNode] = useState(null)
   const [migrateMode, setMigrateMode] = useState('new')
@@ -412,21 +415,21 @@ export default function SettingsPage() {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="font-semibold text-foreground text-lg">Backblaze B2 Cloud Storage</h3>
+                  <h3 className="font-semibold text-foreground text-lg">Cloud Storage (Backblaze B2 / Cloudflare R2)</h3>
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon"
                     onClick={() => setShowB2Help(true)}
                     className="h-7 w-7 rounded-full text-muted-foreground hover:text-primary"
-                    title="How to setup Backblaze B2"
-                    aria-label="Backblaze B2 setup guide"
+                    title="How to setup Backblaze B2 or Cloudflare R2"
+                    aria-label="Cloud storage setup guide"
                   >
                     <HelpCircle size={16} />
                   </Button>
                 </div>
                 <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                  Connect your own Backblaze B2 S3-compatible bucket (10 GB free, no card required). New uploads will stream directly to B2 with 0-egress Cloudflare delivery.
+                  Connect your own S3-compatible bucket: <strong>Backblaze B2</strong> (10 GB free, no card) or <strong>Cloudflare R2</strong> (10 GB free, unlimited egress). You can migrate between B2 and R2 anytime.
                 </p>
               </div>
               {b2Nodes.length > 0 && (
@@ -449,6 +452,9 @@ export default function SettingsPage() {
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
                             <span className="font-semibold text-sm text-foreground truncate">{node.label}</span>
+                            <Badge variant="outline" className="text-[10px]">
+                              {/\.r2\.cloudflarestorage\.com/i.test(node.endpoint || '') ? 'R2' : 'B2'}
+                            </Badge>
                             <Badge variant="outline" className="text-[10px]">{node.bucket_name}</Badge>
                           </div>
                           <p className="text-[11px] text-muted-foreground truncate mt-0.5">{node.endpoint}</p>
@@ -519,7 +525,7 @@ export default function SettingsPage() {
             <form onSubmit={handleAddB2Node} className="space-y-4 pt-2 border-t border-border">
               <div className="flex items-center justify-between">
                 <h4 className="text-sm font-semibold text-foreground flex items-center gap-2">
-                  <Plus size={15} className="text-primary" /> Add Backblaze B2 Bucket
+                  <Plus size={15} className="text-primary" /> Add Storage Bucket
                 </h4>
                 {b2Nodes.length > 0 && (
                   <Button
@@ -534,13 +540,38 @@ export default function SettingsPage() {
                 )}
               </div>
 
+              <div className="flex gap-2 p-1 rounded-xl bg-muted border border-border">
+                <button
+                  type="button"
+                  onClick={() => setAddProvider('b2')}
+                  className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-colors ${
+                    addProvider === 'b2'
+                      ? 'bg-background text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  Backblaze B2 (No Card)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAddProvider('r2')}
+                  className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-colors ${
+                    addProvider === 'r2'
+                      ? 'bg-background text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  Cloudflare R2 (10 GB Free)
+                </button>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-muted-foreground mb-1">Label</label>
                   <Input
                     value={b2Form.label}
                     onChange={e => setB2Form(f => ({ ...f, label: e.target.value }))}
-                    placeholder="My Backblaze B2"
+                    placeholder={addProvider === 'r2' ? 'My Cloudflare R2' : 'My Backblaze B2'}
                   />
                 </div>
                 <div>
@@ -557,7 +588,7 @@ export default function SettingsPage() {
                   <Input
                     value={b2Form.endpoint}
                     onChange={e => setB2Form(f => ({ ...f, endpoint: e.target.value }))}
-                    placeholder="https://s3.us-west-004.backblazeb2.com"
+                    placeholder={addProvider === 'r2' ? 'https://<ACCOUNT_ID>.r2.cloudflarestorage.com' : 'https://s3.us-west-004.backblazeb2.com'}
                     required
                   />
                 </div>
@@ -566,13 +597,15 @@ export default function SettingsPage() {
                   <Input
                     type="number"
                     min="1"
-                    placeholder="10"
+                    placeholder={addProvider === 'r2' ? '9' : '10'}
                     value={b2Form.max_gb}
                     onChange={e => setB2Form(f => ({ ...f, max_gb: e.target.value }))}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-muted-foreground mb-1">Key ID (keyID)</label>
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">
+                    {addProvider === 'r2' ? 'Access Key ID' : 'Key ID (keyID)'}
+                  </label>
                   <Input
                     value={b2Form.key_id}
                     onChange={e => setB2Form(f => ({ ...f, key_id: e.target.value }))}
@@ -647,18 +680,44 @@ export default function SettingsPage() {
         </div>
       )}
 
-      {/* Backblaze B2 Setup Guide Dialog */}
+      {/* Storage Setup Guide Dialog (Backblaze B2 & Cloudflare R2) */}
       <Dialog open={showB2Help} onOpenChange={setShowB2Help}>
         <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <HelpCircle size={18} className="text-primary" /> How to Setup Backblaze B2 (Free 10 GB)
+              <HelpCircle size={18} className="text-primary" /> How to Setup Storage (Free 10 GB)
             </DialogTitle>
             <DialogDescription>
-              Follow these 4 simple steps to get your Bucket Name, S3 Endpoint, Key ID, and Application Key.
+              Choose Backblaze B2 (no card) or Cloudflare R2 (unlimited egress) and follow these 4 steps.
             </DialogDescription>
           </DialogHeader>
 
+          <div className="flex gap-2 p-1 rounded-xl bg-muted border border-border">
+            <button
+              type="button"
+              onClick={() => setHelpProvider('b2')}
+              className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-colors ${
+                helpProvider === 'b2'
+                  ? 'bg-background text-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              Backblaze B2 (No Card)
+            </button>
+            <button
+              type="button"
+              onClick={() => setHelpProvider('r2')}
+              className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-colors ${
+                helpProvider === 'r2'
+                  ? 'bg-background text-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              Cloudflare R2 (10 GB Free)
+            </button>
+          </div>
+
+          {helpProvider === 'b2' ? (
           <div className="space-y-3 text-xs leading-relaxed">
             <div className="p-3.5 rounded-xl border border-border bg-muted/40 space-y-1">
               <p className="font-semibold text-foreground">1. Create a Free Backblaze B2 Account</p>
@@ -690,10 +749,44 @@ export default function SettingsPage() {
             <div className="p-3.5 rounded-xl border border-border bg-muted/40 space-y-1">
               <p className="font-semibold text-foreground">4. Connect in Neo Files Transfer</p>
               <p className="text-muted-foreground">
-                Paste your <strong>Bucket Name</strong>, <strong>S3 Endpoint</strong>, <strong>Key ID</strong>, and <strong>Application Key</strong> in the form and click <strong>Test & Connect Bucket</strong>.
+                Select <strong>Backblaze B2</strong>, paste your <strong>Bucket Name</strong>, <strong>S3 Endpoint</strong>, <strong>Key ID</strong>, and <strong>Application Key</strong>, then click <strong>Test & Connect Bucket</strong>.
               </p>
             </div>
           </div>
+          ) : (
+          <div className="space-y-3 text-xs leading-relaxed">
+            <div className="p-3.5 rounded-xl border border-border bg-muted/40 space-y-1">
+              <p className="font-semibold text-foreground">1. Enable Cloudflare R2</p>
+              <p className="text-muted-foreground">
+                Open <strong>dash.cloudflare.com → R2 Object Storage</strong> (10 GB/month free storage, 10M free downloads, $0 egress; requires card verification).
+              </p>
+            </div>
+
+            <div className="p-3.5 rounded-xl border border-border bg-muted/40 space-y-1">
+              <p className="font-semibold text-foreground">2. Create an R2 Bucket</p>
+              <p className="text-muted-foreground">
+                Click <strong>+ Create bucket</strong>, enter a <strong>Bucket Name</strong>, and copy the <strong>S3 API Endpoint</strong> from Bucket Settings (example: <code className="text-primary">https://&lt;ACCOUNT_ID&gt;.r2.cloudflarestorage.com</code>).
+              </p>
+            </div>
+
+            <div className="p-3.5 rounded-xl border border-border bg-muted/40 space-y-1">
+              <p className="font-semibold text-foreground">3. Create an R2 API Token</p>
+              <p className="text-muted-foreground">
+                Go to <strong>R2 → Manage R2 API Tokens → Create API Token</strong>. Select <strong>Object Read &amp; Write</strong> and apply it to your bucket.
+              </p>
+              <p className="text-muted-foreground">
+                Copy both <strong>Access Key ID</strong> and <strong>Secret Access Key</strong> (shown only once).
+              </p>
+            </div>
+
+            <div className="p-3.5 rounded-xl border border-border bg-muted/40 space-y-1">
+              <p className="font-semibold text-foreground">4. Connect or Migrate in Neo Files Transfer</p>
+              <p className="text-muted-foreground">
+                Select <strong>Cloudflare R2</strong>, paste your <strong>Bucket Name</strong>, <strong>S3 Endpoint</strong>, <strong>Access Key ID</strong>, and <strong>Secret Access Key</strong> (set Max Storage to <strong>9 GB</strong> to stay safely in the 10 GB free tier).
+              </p>
+            </div>
+          </div>
+          )}
 
           <DialogFooter>
             <Button type="button" onClick={() => setShowB2Help(false)}>
@@ -703,14 +796,14 @@ export default function SettingsPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Change & Migrate Backblaze B2 Bucket Dialog */}
+      {/* Change & Migrate Storage Bucket Dialog */}
       <Dialog open={Boolean(migrateSourceNode)} onOpenChange={(open) => { if (!open && !migratingBucket) setMigrateSourceNode(null) }}>
         <DialogContent className="max-w-lg" showCloseButton={!migratingBucket}>
           <DialogHeader>
-            <DialogTitle>Change & Migrate Backblaze B2 Bucket</DialogTitle>
+            <DialogTitle>Change & Migrate Storage Bucket</DialogTitle>
             <DialogDescription>
-              Enter your new Backblaze B2 credentials. All files & versions from{' '}
-              <strong>{migrateSourceNode?.bucket_name}</strong> will be moved seamlessly with zero link loss.
+              Migrate seamlessly between Backblaze B2 and Cloudflare R2. All files & versions from{' '}
+              <strong>{migrateSourceNode?.bucket_name}</strong> will be moved with zero link loss.
             </DialogDescription>
           </DialogHeader>
 
@@ -739,7 +832,7 @@ export default function SettingsPage() {
                       : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
-                  New Backblaze B2 Bucket
+                  New B2 / R2 Bucket
                 </button>
               </div>
             )}
@@ -767,13 +860,40 @@ export default function SettingsPage() {
                 </select>
               </div>
             ) : (
+            <div className="space-y-3">
+              <div className="flex gap-2 p-1 rounded-xl bg-muted border border-border">
+                <button
+                  type="button"
+                  disabled={migratingBucket}
+                  onClick={() => setMigrateProvider('b2')}
+                  className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-colors ${
+                    migrateProvider === 'b2'
+                      ? 'bg-background text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  Backblaze B2
+                </button>
+                <button
+                  type="button"
+                  disabled={migratingBucket}
+                  onClick={() => setMigrateProvider('r2')}
+                  className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-colors ${
+                    migrateProvider === 'r2'
+                      ? 'bg-background text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  Cloudflare R2
+                </button>
+              </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-medium text-muted-foreground mb-1">New Label</label>
                 <Input
                   value={migrateTargetForm.label}
                   onChange={e => setMigrateTargetForm(f => ({ ...f, label: e.target.value }))}
-                  placeholder="New Backblaze B2"
+                  placeholder={migrateProvider === 'r2' ? 'New Cloudflare R2' : 'New Backblaze B2'}
                   disabled={migratingBucket}
                 />
               </div>
@@ -792,7 +912,7 @@ export default function SettingsPage() {
                 <Input
                   value={migrateTargetForm.endpoint}
                   onChange={e => setMigrateTargetForm(f => ({ ...f, endpoint: e.target.value }))}
-                  placeholder="https://s3.us-west-004.backblazeb2.com"
+                  placeholder={migrateProvider === 'r2' ? 'https://<ACCOUNT_ID>.r2.cloudflarestorage.com' : 'https://s3.us-west-004.backblazeb2.com'}
                   disabled={migratingBucket}
                   required
                 />
@@ -802,14 +922,16 @@ export default function SettingsPage() {
                 <Input
                   type="number"
                   min="1"
-                  placeholder="10"
+                  placeholder={migrateProvider === 'r2' ? '9' : '10'}
                   value={migrateTargetForm.max_gb}
                   onChange={e => setMigrateTargetForm(f => ({ ...f, max_gb: e.target.value }))}
                   disabled={migratingBucket}
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-muted-foreground mb-1">New Key ID</label>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">
+                  {migrateProvider === 'r2' ? 'Access Key ID' : 'New Key ID'}
+                </label>
                 <Input
                   value={migrateTargetForm.key_id}
                   onChange={e => setMigrateTargetForm(f => ({ ...f, key_id: e.target.value }))}
@@ -819,7 +941,9 @@ export default function SettingsPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-muted-foreground mb-1">New Application Key</label>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">
+                  {migrateProvider === 'r2' ? 'Secret Access Key' : 'New Application Key'}
+                </label>
                 <Input
                   type="password"
                   value={migrateTargetForm.app_key}
@@ -829,6 +953,7 @@ export default function SettingsPage() {
                   required
                 />
               </div>
+            </div>
             </div>
             )}
 

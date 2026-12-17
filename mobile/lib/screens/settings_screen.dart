@@ -109,48 +109,106 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  Widget _providerToggle(bool isLight, String provider, void Function(String) onSelect, {bool enabled = true}) {
+    Widget chip(String id, String label) {
+      final selected = provider == id;
+      return Expanded(
+        child: GestureDetector(
+          onTap: enabled ? () => onSelect(id) : null,
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            decoration: BoxDecoration(
+              color: selected ? const Color(0xFF6366F1) : Colors.transparent,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              label,
+              style: TextStyle(
+                color: selected ? Colors.white : (isLight ? const Color(0xFF475569) : Colors.grey[400]),
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: isLight ? const Color(0xFFF1F5F9) : const Color(0xFF0F172A),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: isLight ? const Color(0xFFE2E8F0) : const Color(0xFF1E2D4A)),
+      ),
+      child: Row(
+        children: [
+          chip('b2', 'Backblaze B2'),
+          const SizedBox(width: 4),
+          chip('r2', 'Cloudflare R2'),
+        ],
+      ),
+    );
+  }
+
   void _showB2HelpDialog(bool isLight) {
+    String helpProvider = 'b2';
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: isLight ? Colors.white : const Color(0xFF141E36),
-        title: Row(
-          children: [
-            const Icon(Icons.help_outline_rounded, color: Color(0xFF6366F1), size: 20),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'How to Setup Backblaze B2',
-                style: TextStyle(
-                  color: isLight ? const Color(0xFF0F172A) : Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) => AlertDialog(
+          backgroundColor: isLight ? Colors.white : const Color(0xFF141E36),
+          title: Row(
+            children: [
+              const Icon(Icons.help_outline_rounded, color: Color(0xFF6366F1), size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Storage Setup (B2 / R2)',
+                  style: TextStyle(
+                    color: isLight ? const Color(0xFF0F172A) : Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _providerToggle(isLight, helpProvider, (val) => setDlgState(() => helpProvider = val)),
+                if (helpProvider == 'b2') ...[
+                  _b2StepTile(isLight, '1. Create Free B2 Account', 'Go to backblaze.com and sign up for B2 Cloud Storage (10 GB free, no card required).'),
+                  const SizedBox(height: 10),
+                  _b2StepTile(isLight, '2. Create a Private Bucket', 'Open Buckets → Create a Bucket, enter a unique Bucket Name, keep it Private, and copy the S3 Endpoint (e.g. https://s3.us-west-004.backblazeb2.com).'),
+                  const SizedBox(height: 10),
+                  _b2StepTile(isLight, '3. Create Application Key', 'Go to Application Keys → Add a New Application Key. Restrict it to your new bucket with Read & Write access, then copy keyID & applicationKey.'),
+                  const SizedBox(height: 10),
+                  _b2StepTile(isLight, '4. Connect Here', 'Select Backblaze B2, paste Bucket Name, S3 Endpoint, Key ID, and Application Key, then tap Test & Connect.'),
+                ] else ...[
+                  _b2StepTile(isLight, '1. Enable Cloudflare R2', 'Open dash.cloudflare.com → R2 Object Storage (10 GB/month free, 10M free downloads, \$0 egress; card verification required).'),
+                  const SizedBox(height: 10),
+                  _b2StepTile(isLight, '2. Create an R2 Bucket', 'Tap + Create bucket, enter a Bucket Name, and copy the S3 API Endpoint (e.g. https://<ACCOUNT_ID>.r2.cloudflarestorage.com).'),
+                  const SizedBox(height: 10),
+                  _b2StepTile(isLight, '3. Create R2 API Token', 'Go to R2 → Manage R2 API Tokens → Create API Token with Object Read & Write, then copy Access Key ID & Secret Access Key.'),
+                  const SizedBox(height: 10),
+                  _b2StepTile(isLight, '4. Connect or Migrate Here', 'Select Cloudflare R2, paste Bucket Name, S3 Endpoint, Access Key ID, and Secret Access Key (set Max Storage to 9 GB to stay in free tier).'),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Got it'),
             ),
           ],
         ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _b2StepTile(isLight, '1. Create Free B2 Account', 'Go to backblaze.com and sign up for B2 Cloud Storage (10 GB free, no card required).'),
-              const SizedBox(height: 10),
-              _b2StepTile(isLight, '2. Create a Private Bucket', 'Open Buckets → Create a Bucket, enter a unique Bucket Name, keep it Private, and copy the S3 Endpoint (e.g. https://s3.us-west-004.backblazeb2.com).'),
-              const SizedBox(height: 10),
-              _b2StepTile(isLight, '3. Create Application Key', 'Go to Application Keys → Add a New Application Key. Restrict it to your new bucket with Read & Write access, then copy keyID & applicationKey.'),
-              const SizedBox(height: 10),
-              _b2StepTile(isLight, '4. Connect Here', 'Paste Bucket Name, S3 Endpoint, Key ID, and Application Key, then tap Test & Connect.'),
-            ],
-          ),
-        ),
-        actions: [
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Got it'),
-          ),
-        ],
       ),
     );
   }
@@ -183,6 +241,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final appKeyCtrl = TextEditingController();
     final maxGbCtrl = TextEditingController();
     bool migrating = false;
+    String provider = 'b2';
     String statusText = '';
     String? errorMsg;
 
@@ -193,7 +252,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         builder: (ctx, setDlgState) => AlertDialog(
           backgroundColor: isLight ? Colors.white : const Color(0xFF141E36),
           title: Text(
-            'Change & Migrate B2 Bucket',
+            'Change & Migrate Bucket',
             style: TextStyle(color: isLight ? const Color(0xFF0F172A) : Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
           ),
           content: SingleChildScrollView(
@@ -202,10 +261,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Move all files from ${sourceNode['bucket_name']} to a new bucket with zero link loss.',
+                  'Move all files from ${sourceNode['bucket_name']} to Backblaze B2 or Cloudflare R2 with zero link loss.',
                   style: TextStyle(color: isLight ? const Color(0xFF475569) : Colors.grey[400], fontSize: 12),
                 ),
                 const SizedBox(height: 10),
+                _providerToggle(isLight, provider, (val) => setDlgState(() => provider = val), enabled: !migrating),
                 if (errorMsg != null)
                   Container(
                     margin: const EdgeInsets.only(bottom: 10),
@@ -216,17 +276,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     child: Text(errorMsg!, style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
                   ),
-                TextField(controller: labelCtrl, enabled: !migrating, decoration: const InputDecoration(labelText: 'New Label')),
+                TextField(controller: labelCtrl, enabled: !migrating, decoration: InputDecoration(labelText: 'New Label', hintText: provider == 'r2' ? 'My Cloudflare R2' : 'My Backblaze B2')),
                 const SizedBox(height: 8),
                 TextField(controller: bucketCtrl, enabled: !migrating, decoration: const InputDecoration(labelText: 'New Bucket Name')),
                 const SizedBox(height: 8),
-                TextField(controller: endpointCtrl, enabled: !migrating, decoration: const InputDecoration(labelText: 'S3 Endpoint')),
+                TextField(controller: endpointCtrl, enabled: !migrating, decoration: InputDecoration(labelText: 'S3 Endpoint', hintText: provider == 'r2' ? 'https://<ACCOUNT_ID>.r2.cloudflarestorage.com' : 'https://s3.us-west-004.backblazeb2.com')),
                 const SizedBox(height: 8),
-                TextField(controller: keyIdCtrl, enabled: !migrating, decoration: const InputDecoration(labelText: 'New Key ID')),
+                TextField(controller: keyIdCtrl, enabled: !migrating, decoration: InputDecoration(labelText: provider == 'r2' ? 'Access Key ID' : 'New Key ID')),
                 const SizedBox(height: 8),
-                TextField(controller: appKeyCtrl, enabled: !migrating, obscureText: true, decoration: const InputDecoration(labelText: 'New Application Key')),
+                TextField(controller: appKeyCtrl, enabled: !migrating, obscureText: true, decoration: InputDecoration(labelText: provider == 'r2' ? 'Secret Access Key' : 'New Application Key')),
                 const SizedBox(height: 8),
-                TextField(controller: maxGbCtrl, enabled: !migrating, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Max Storage (GB)')),
+                TextField(controller: maxGbCtrl, enabled: !migrating, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Max Storage (GB)', hintText: provider == 'r2' ? '9' : '10')),
                 if (migrating) ...[
                   const SizedBox(height: 12),
                   const LinearProgressIndicator(),
@@ -347,6 +407,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final appKeyCtrl = TextEditingController();
     final maxGbCtrl = TextEditingController();
     bool testing = false;
+    String provider = 'b2';
     String? errorMsg;
 
     await showDialog(
@@ -355,13 +416,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
         builder: (ctx, setDlgState) => AlertDialog(
           backgroundColor: isLight ? Colors.white : const Color(0xFF141E36),
           title: Text(
-            'Connect Backblaze B2',
+            'Connect Storage Bucket',
             style: TextStyle(color: isLight ? const Color(0xFF0F172A) : Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
           ),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                _providerToggle(isLight, provider, (val) => setDlgState(() => provider = val), enabled: !testing),
                 if (errorMsg != null)
                   Container(
                     margin: const EdgeInsets.only(bottom: 10),
@@ -373,17 +435,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     child: Text(errorMsg!, style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
                   ),
-                TextField(controller: labelCtrl, decoration: const InputDecoration(labelText: 'Label')),
+                TextField(controller: labelCtrl, decoration: InputDecoration(labelText: 'Label', hintText: provider == 'r2' ? 'My Cloudflare R2' : 'My Backblaze B2')),
                 const SizedBox(height: 8),
                 TextField(controller: bucketCtrl, decoration: const InputDecoration(labelText: 'Bucket Name')),
                 const SizedBox(height: 8),
-                TextField(controller: endpointCtrl, decoration: const InputDecoration(labelText: 'S3 Endpoint')),
+                TextField(controller: endpointCtrl, decoration: InputDecoration(labelText: 'S3 Endpoint', hintText: provider == 'r2' ? 'https://<ACCOUNT_ID>.r2.cloudflarestorage.com' : 'https://s3.us-west-004.backblazeb2.com')),
                 const SizedBox(height: 8),
-                TextField(controller: keyIdCtrl, decoration: const InputDecoration(labelText: 'Key ID (keyID)')),
+                TextField(controller: keyIdCtrl, decoration: InputDecoration(labelText: provider == 'r2' ? 'Access Key ID' : 'Key ID (keyID)')),
                 const SizedBox(height: 8),
-                TextField(controller: appKeyCtrl, obscureText: true, decoration: const InputDecoration(labelText: 'Application Key')),
+                TextField(controller: appKeyCtrl, obscureText: true, decoration: InputDecoration(labelText: provider == 'r2' ? 'Secret Access Key' : 'Application Key')),
                 const SizedBox(height: 8),
-                TextField(controller: maxGbCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Max Storage (GB)')),
+                TextField(controller: maxGbCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Max Storage (GB)', hintText: provider == 'r2' ? '9' : '10')),
               ],
             ),
           ),
@@ -798,9 +860,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 28),
 
-              // Backblaze B2 Storage Section
+              // Cloud Storage (Backblaze B2 / Cloudflare R2) Section
               Text(
-                'BACKBLAZE B2 CLOUD STORAGE',
+                'CLOUD STORAGE (B2 / R2)',
                 style: TextStyle(
                   color: sectionHeaderColor,
                   fontSize: 11,
@@ -828,12 +890,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'S3 / Backblaze B2 Buckets',
+                                'S3 Storage (Backblaze B2 / Cloudflare R2)',
                                 style: TextStyle(color: isLight ? const Color(0xFF0F172A) : Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                'New uploads automatically go to your connected B2 bucket (10 GB free, 0-egress via Cloudflare).',
+                                'Connect Backblaze B2 (10 GB free, no card) or Cloudflare R2 (10 GB free, unlimited egress) & migrate anytime.',
                                 style: TextStyle(color: subtitleTextColor, fontSize: 12),
                               ),
                             ],
@@ -913,7 +975,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       child: OutlinedButton.icon(
                         onPressed: () => _showAddB2Dialog(isLight),
                         icon: const Icon(Icons.cloud_upload_outlined, size: 16),
-                        label: const Text('Connect Backblaze B2 Bucket'),
+                        label: const Text('Connect Storage Bucket (B2 / R2)'),
                       ),
                     ),
                   ],
