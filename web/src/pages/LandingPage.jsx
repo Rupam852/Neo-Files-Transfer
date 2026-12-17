@@ -8,7 +8,7 @@ import {
   Cloud, Shield, Link2, ArrowRight, AlertTriangle, 
   LogIn, UserCheck, HardDrive, Share2, Layers, CheckCircle2,
   User, Phone, Mail, FileText, Activity, Database, Copy, Plus, Folder,
-  Smartphone, Zap, Lock, Globe, Star, TrendingUp
+  Smartphone, Zap, Lock, Globe, Star, TrendingUp, Menu, X
 } from 'lucide-react'
 
 const COUNTRIES = [
@@ -26,6 +26,7 @@ const COUNTRIES = [
 ]
 
 export default function LandingPage() {
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [formData, setFormData] = useState({ name: '', email: '' })
   const [selectedCountry, setSelectedCountry] = useState(COUNTRIES[0])
   const [customCode, setCustomCode] = useState('')
@@ -249,46 +250,96 @@ export default function LandingPage() {
       </div>
 
       {/* ─── HEADER ──────────────────────────────────────── */}
-      <header className="fixed top-0 left-0 right-0 z-50 border-b border-border bg-background/80 backdrop-blur-xl shadow-sm">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
+      <header className="fixed top-0 left-0 right-0 z-50 border-b border-border/80 bg-background/85 backdrop-blur-xl shadow-sm">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <a href="#" className="flex items-center gap-2.5 group shrink-0">
             <div className="relative">
-              <img src="/favicon.png" alt="Neo Files Logo" className="w-9 h-9 object-contain hover:rotate-12 transition-transform duration-500" />
-              <div className="absolute -inset-1 bg-indigo-500/20 rounded-full blur-md opacity-0 hover:opacity-100 transition-opacity duration-300" />
+              <img src="/favicon.png" alt="Neo Files Logo" className="w-9 h-9 object-contain group-hover:rotate-12 transition-transform duration-500" />
+              <div className="absolute -inset-1 bg-primary/20 rounded-full blur-md opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
             </div>
-            <span className="font-bold text-xl tracking-tight text-white font-['Space_Grotesk']">
-              Neo<span className="text-indigo-400">Files</span>
+            <span className="font-bold text-xl tracking-tight text-foreground font-['Space_Grotesk']">
+              Neo<span className="text-primary">Files</span>
             </span>
-          </div>
+          </a>
 
-          <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-muted-foreground">
-            {['#features', '#how-it-works', '#security'].map((href, i) => {
-              const labels = ['Features', 'How It Works', 'Security']
-              return (
-                <a key={href} href={href} className="hover:text-foreground transition-colors duration-200 relative group">
-                  {labels[i]}
-                  <span className="absolute -bottom-1 left-0 w-0 h-[1.5px] bg-gradient-to-r from-indigo-400 to-purple-400 group-hover:w-full transition-all duration-300 rounded-full" />
-                </a>
-              )
-            })}
-            <Link to="/privacy" className="hover:text-foreground transition-colors duration-200 relative group">
+          {/* Centered Pill Navigation (Desktop / Tablet) */}
+          <nav className="hidden md:flex items-center gap-1 bg-muted/60 border border-border rounded-full p-1 text-xs font-semibold text-muted-foreground">
+            {[
+              { href: '#features', label: 'Features' },
+              { href: '#how-it-works', label: 'How It Works' },
+              { href: '#security', label: 'Security' },
+            ].map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className="px-3.5 py-1.5 rounded-full hover:bg-card hover:text-foreground hover:shadow-sm transition-all duration-200"
+              >
+                {item.label}
+              </a>
+            ))}
+            <Link
+              to="/privacy"
+              className="px-3.5 py-1.5 rounded-full hover:bg-card hover:text-foreground hover:shadow-sm transition-all duration-200"
+            >
               Privacy
-              <span className="absolute -bottom-1 left-0 w-0 h-[1.5px] bg-gradient-to-r from-indigo-400 to-purple-400 group-hover:w-full transition-all duration-300 rounded-full" />
             </Link>
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          {/* Right Actions */}
+          <div className="flex items-center gap-2">
             <ThemeToggle />
             <Link
               to="/login"
-              className="px-4 py-2 bg-secondary/80 hover:bg-secondary text-foreground border border-border rounded-xl text-sm font-semibold transition-all duration-200 flex items-center gap-2"
+              className="hidden sm:inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl text-xs sm:text-sm font-semibold shadow-sm shadow-primary/25 transition-all duration-200"
             >
               <LogIn size={14} />
               Sign In
             </Link>
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(o => !o)}
+              className="md:hidden p-2 rounded-xl bg-muted/70 hover:bg-muted border border-border text-foreground transition-colors"
+              aria-label="Toggle navigation menu"
+            >
+              {mobileNavOpen ? <X size={18} /> : <Menu size={18} />}
+            </button>
           </div>
-
         </div>
+
+        {/* Mobile Dropdown Menu */}
+        {mobileNavOpen && (
+          <div className="md:hidden border-t border-border bg-card/95 backdrop-blur-xl px-4 py-4 space-y-2 shadow-lg animate-fade-in">
+            {[
+              { href: '#features', label: 'Features' },
+              { href: '#how-it-works', label: 'How It Works' },
+              { href: '#security', label: 'Security' },
+            ].map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileNavOpen(false)}
+                className="block px-3.5 py-2.5 rounded-xl text-sm font-medium text-foreground hover:bg-muted transition-colors"
+              >
+                {item.label}
+              </a>
+            ))}
+            <Link
+              to="/privacy"
+              onClick={() => setMobileNavOpen(false)}
+              className="block px-3.5 py-2.5 rounded-xl text-sm font-medium text-foreground hover:bg-muted transition-colors"
+            >
+              Privacy Policy
+            </Link>
+            <Link
+              to="/login"
+              onClick={() => setMobileNavOpen(false)}
+              className="w-full mt-2 inline-flex items-center justify-center gap-2 px-4 py-3 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl text-sm font-semibold shadow-sm"
+            >
+              <LogIn size={15} />
+              Sign Up / Sign In
+            </Link>
+          </div>
+        )}
       </header>
 
       {/* ─── HERO SECTION ────────────────────────────────── */}
