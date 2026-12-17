@@ -102,7 +102,7 @@ export default {
       // 0. Direct lookup by file_id
       if (fileId) {
         const fileByIdRes = await fetch(
-          `${sbUrl}/rest/v1/shared_files?id=eq.${fileId}&select=id,file_name,mime_type,file_size,sharing_status,google_drive_file_id,user_id,is_folder`,
+          `${sbUrl}/rest/v1/shared_files?id=eq.${fileId}&select=id,file_name,mime_type,file_size,sharing_status,google_drive_file_id,storage_provider,storage_node_id,b2_object_key,user_id,is_folder`,
           {
             headers: {
               apikey: sbKey,
@@ -121,7 +121,7 @@ export default {
       // 1. Fetch file record by unique_share_hash
       if (!file && hash) {
         const fileRes = await fetch(
-          `${sbUrl}/rest/v1/shared_files?unique_share_hash=eq.${hash}&select=id,file_name,mime_type,file_size,sharing_status,google_drive_file_id,user_id,is_folder`,
+          `${sbUrl}/rest/v1/shared_files?unique_share_hash=eq.${hash}&select=id,file_name,mime_type,file_size,sharing_status,google_drive_file_id,storage_provider,storage_node_id,b2_object_key,user_id,is_folder`,
           {
             headers: {
               apikey: sbKey,
@@ -162,7 +162,7 @@ export default {
             }
 
             const linkedFileRes = await fetch(
-              `${sbUrl}/rest/v1/shared_files?id=eq.${customLink.file_id}&select=id,file_name,mime_type,file_size,sharing_status,google_drive_file_id,user_id,is_folder`,
+              `${sbUrl}/rest/v1/shared_files?id=eq.${customLink.file_id}&select=id,file_name,mime_type,file_size,sharing_status,google_drive_file_id,storage_provider,storage_node_id,b2_object_key,user_id,is_folder`,
               {
                 headers: {
                   apikey: sbKey,
@@ -201,9 +201,10 @@ export default {
         return Response.redirect(`https://api.neofilestransfer.site/download-file?${url.searchParams.toString()}`, 302)
       }
 
-      // 2. Fetch Owner's Google Tokens
-      const profileRes = await fetch(
-        `${sbUrl}/rest/v1/user_profiles?id=eq.${file.user_id}&select=google_access_token,google_refresh_token`,
+      // Check latest file_versions entry for active storage target
+      let latestVersion = null
+      const verRes = await fetch(
+        `${sbUrl}/rest/v1/file_versions?file_id=eq.${file.id}&select=google_drive_file_id,storage_provider,storage_node_id,b2_object_key&order=version_number.desc&limit=1`,
         {
           headers: {
             apikey: sbKey,
@@ -211,34 +212,74 @@ export default {
           },
         }
       )
-
-      if (!profileRes.ok) {
-        throw new Error("Failed to load user profile credentials")
+      if (verRes.ok) {
+        const verList = await verRes.json()
+        if (verList && verList.length > 0) latestVersion = verList[0]
       }
 
-      const profiles = await profileRes.json()
-      if (!profiles || profiles.length === 0) {
-        throw new Error("File owner credentials not found")
-      }
-
-      let accessToken = profiles[0].google_access_token
-
-      // 3. Fetch media from Google Drive with edge streaming
-      const driveHeaders = {
-        Authorization: `Bearer ${accessToken}`,
-      }
+      const activeProvider = latestVersion?.storage_provider || file.storage_provider || "gdrive"
+      const activeNodeId = latestVersion?.storage_node_id || file.storage_node_id
+      const activeB2Key = latestVersion?.b2_object_key || file.b2_object_key
+      const activeDriveId = latestVersion?.google_drive_file_id || file.google_drive_file_id
 
       const clientRange = request.headers.get("range")
-      if (clientRange) {
-        driveHeaders["Range"] = clientRange
-      }
+      let driveRes
 
-      const driveRes = await fetch(
-        `https://www.googleapis.com/drive/v3/files/${file.google_drive_file_id}?alt=media`,
-        {
-          headers: driveHeaders,
+      if (activeProvider === "b2" && activeNodeId && activeB2Key) {
+        const proxyBase = (env?.PROXY_URL || "https://api.neofilestransfer.site").replace(/\/+$/, "")
+        const signHeaders = {}
+        if (env?.CF_WORKER_INTERNAL_SECRET) {
+          signHeaders["x-worker-secret"] = env.CF_WORKER_INTERNAL_SECRET
         }
-      )
+        const signRes = await fetch(
+          `${proxyBase}/b2/signed-url?node_id=${encodeURIComponent(activeNodeId)}&object_key=${encodeURIComponent(activeB2Key)}`,
+          { headers: signHeaders }
+        )
+        if (!signRes.ok) {
+          return Response.redirect(`${proxyBase}/download-file?${url.searchParams.toString()}`, 302)
+        }
+        const { signed_url } = await signRes.json()
+        const b2Headers = clientRange ? { Range: clientRange } : {}
+        driveRes = await fetch(signed_url, { headers: b2Headers })
+      } else {
+        // 2. Fetch Owner's Google Tokens
+        const profileRes = await fetch(
+          `${sbUrl}/rest/v1/user_profiles?id=eq.${file.user_id}&select=google_access_token,google_refresh_token`,
+          {
+            headers: {
+              apikey: sbKey,
+              Authorization: `Bearer ${sbKey}`,
+            },
+          }
+        )
+
+        if (!profileRes.ok) {
+          throw new Error("Failed to load user profile credentials")
+        }
+
+        const profiles = await profileRes.json()
+        if (!profiles || profiles.length === 0) {
+          throw new Error("File owner credentials not found")
+        }
+
+        let accessToken = profiles[0].google_access_token
+
+        // 3. Fetch media from Google Drive with edge streaming
+        const driveHeaders = {
+          Authorization: `Bearer ${accessToken}`,
+        }
+
+        if (clientRange) {
+          driveHeaders["Range"] = clientRange
+        }
+
+        driveRes = await fetch(
+          `https://www.googleapis.com/drive/v3/files/${activeDriveId}?alt=media`,
+          {
+            headers: driveHeaders,
+          }
+        )
+      }
 
       if (!driveRes.ok && driveRes.status !== 206) {
         // Fallback: Redirect to Render proxy if token expired

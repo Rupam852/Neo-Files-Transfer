@@ -5,6 +5,18 @@ import archiver from 'archiver'
 import { Readable } from 'stream'
 import https from 'https'
 import WebSocket from 'ws'
+import {
+  pickStorageNodeForUpload,
+  getStorageNodeById,
+  testStorageNodeConnection,
+  buildB2ObjectKey,
+  uploadToB2,
+  getB2ObjectStream,
+  getB2SignedDownloadUrl,
+  deleteB2Object,
+  normalizeEndpoint,
+  inferRegion,
+} from './b2.js'
 
 // Ensure WebSocket is polyfilled globally for Node.js < 22 / Supabase Realtime
 if (!globalThis.WebSocket) {
@@ -266,7 +278,7 @@ app.get('/download-file', async (req, res) => {
     if (fileId) {
       const { data: fileById } = await supabaseAdmin
         .from('shared_files')
-        .select('id, file_name, mime_type, sharing_status, current_version_num, google_drive_file_id, is_folder, user_id, file_size')
+        .select('id, file_name, mime_type, sharing_status, current_version_num, google_drive_file_id, storage_provider, storage_node_id, b2_object_key, is_folder, user_id, file_size')
         .eq('id', fileId)
         .maybeSingle()
 
@@ -279,7 +291,7 @@ app.get('/download-file', async (req, res) => {
       // 1. Check standard shared_files (Permanent main link - 100% untouched)
       const { data: standardFile } = await supabaseAdmin
         .from('shared_files')
-        .select('id, file_name, mime_type, sharing_status, current_version_num, google_drive_file_id, is_folder, user_id, file_size')
+        .select('id, file_name, mime_type, sharing_status, current_version_num, google_drive_file_id, storage_provider, storage_node_id, b2_object_key, is_folder, user_id, file_size')
         .eq('unique_share_hash', hash)
         .maybeSingle()
 
@@ -308,7 +320,7 @@ app.get('/download-file', async (req, res) => {
 
           const { data: linkedFile } = await supabaseAdmin
             .from('shared_files')
-            .select('id, file_name, mime_type, sharing_status, current_version_num, google_drive_file_id, is_folder, user_id, file_size')
+            .select('id, file_name, mime_type, sharing_status, current_version_num, google_drive_file_id, storage_provider, storage_node_id, b2_object_key, is_folder, user_id, file_size')
             .eq('id', linkRecord.file_id)
             .maybeSingle()
 
@@ -339,16 +351,86 @@ app.get('/download-file', async (req, res) => {
       return res.status(503).json({ error: 'Downloads are currently disabled by the administrator.' })
     }
 
-    // 4. Resolve correct Google Drive file ID (latest version)
+    // 4. Resolve latest version storage target (B2 or Google Drive)
     const { data: latestVersion } = await supabaseAdmin
       .from('file_versions')
-      .select('google_drive_file_id')
+      .select('google_drive_file_id, storage_provider, storage_node_id, b2_object_key')
       .eq('file_id', file.id)
       .order('version_number', { ascending: false })
       .limit(1)
       .maybeSingle()
 
+    const activeProvider = latestVersion?.storage_provider || file.storage_provider || 'gdrive'
+    const activeNodeId = latestVersion?.storage_node_id || file.storage_node_id
+    const activeB2Key = latestVersion?.b2_object_key || file.b2_object_key
     const driveFileId = latestVersion?.google_drive_file_id || file.google_drive_file_id
+
+    // --- CASE B2: STREAM SINGLE FILE FROM BACKBLAZE B2 (S3) ---
+    if (!file.is_folder && activeProvider === 'b2' && activeNodeId && activeB2Key) {
+      const node = await getStorageNodeById(supabaseAdmin, activeNodeId)
+      if (!node) {
+        return res.status(404).json({ error: 'Storage node for this file was not found.' })
+      }
+
+      const clientRange = req.headers.range || null
+      const b2Res = await getB2ObjectStream(node, activeB2Key, clientRange)
+
+      if (b2Res.ContentRange) {
+        res.status(206)
+        res.setHeader('Content-Range', b2Res.ContentRange)
+      } else {
+        res.status(200)
+      }
+
+      const isInline = isPreview || isStream || req.query.inline === 'true'
+      const contentType = getMimeType(file.file_name, file.mime_type || b2Res.ContentType)
+      res.setHeader('Content-Type', contentType)
+      const dispositionType = isInline ? 'inline' : 'attachment'
+      res.setHeader('Content-Disposition', `${dispositionType}; filename="${encodeURIComponent(file.file_name)}"; filename*=UTF-8''${encodeURIComponent(file.file_name)}`)
+      res.setHeader('Cache-Control', isInline ? 'public, max-age=3600' : 'no-cache, no-store, must-revalidate')
+      res.setHeader('Accept-Ranges', 'bytes')
+
+      if (b2Res.ContentLength != null) {
+        res.setHeader('Content-Length', b2Res.ContentLength)
+      } else if (file.file_size && !b2Res.ContentRange) {
+        res.setHeader('Content-Length', file.file_size)
+      }
+
+      const isStartOfStream = !clientRange || clientRange.startsWith('bytes=0-')
+      if (!skipIncrement && !isPreview && (!b2Res.ContentRange || isStartOfStream)) {
+        (async () => {
+          try {
+            await supabaseAdmin.rpc('increment_download_count', { file_id: file.id })
+            if (customLink) {
+              await supabaseAdmin.rpc('increment_custom_share_download_count', { link_id: customLink.id })
+              if (customLink.is_one_time) {
+                await supabaseAdmin
+                  .from('custom_share_links')
+                  .update({ expires_at: new Date().toISOString(), is_active: false })
+                  .eq('id', customLink.id)
+              }
+            }
+            const { deviceType, browser, os } = parseUserAgent(req.headers['user-agent'] || '')
+            await supabaseAdmin.from('file_download_logs').insert({
+              file_id: file.id,
+              owner_id: file.user_id,
+              custom_link_id: customLink ? customLink.id : null,
+              device_type: deviceType,
+              browser,
+              os,
+            })
+          } catch (err) {
+            if (!err.message?.includes('aborted')) {
+              console.error('Failed to log B2 download analytics:', err)
+            }
+          }
+        })()
+      }
+
+      res.on('close', () => destroyStream(b2Res.Body))
+      b2Res.Body.pipe(res)
+      return
+    }
 
     // 5. Get Owner's Google Tokens
     const { data: ownerProfile, error: ownerError } = await supabaseAdmin
@@ -875,6 +957,74 @@ app.get(['/api/version/:key', '/api/version'], async (req, res) => {
 
 
 
+// Test Backblaze B2 / S3 storage node credentials before saving
+app.post('/storage-nodes/test', express.json(), async (req, res) => {
+  try {
+    const supabaseAdmin = getSupabaseAdmin()
+    await getAuthenticatedUser(req, supabaseAdmin)
+
+    const { endpoint, region, bucket_name, key_id, app_key } = req.body || {}
+    if (!endpoint || !bucket_name || !key_id || !app_key) {
+      return res.status(400).json({ error: 'endpoint, bucket_name, key_id, and app_key are required.' })
+    }
+
+    const normalizedEndpoint = normalizeEndpoint(endpoint)
+    const resolvedRegion = region || inferRegion(normalizedEndpoint)
+
+    await testStorageNodeConnection({
+      endpoint: normalizedEndpoint,
+      region: resolvedRegion,
+      bucket_name: bucket_name.trim(),
+      key_id: key_id.trim(),
+      app_key: app_key.trim(),
+    })
+
+    return res.status(200).json({
+      success: true,
+      endpoint: normalizedEndpoint,
+      region: resolvedRegion,
+      message: 'Connected to Backblaze B2 bucket successfully!',
+    })
+  } catch (error) {
+    console.error('B2 connection test failed:', error)
+    return res.status(400).json({
+      success: false,
+      error: error.message || 'Failed to connect to storage bucket.',
+    })
+  }
+})
+
+// Generate a short-lived signed B2 download URL (used by Cloudflare Worker for 0-egress streaming)
+app.get('/b2/signed-url', async (req, res) => {
+  try {
+    const { node_id, object_key, file_name, mime_type } = req.query
+    const workerSecret = process.env.CF_WORKER_INTERNAL_SECRET
+    if (workerSecret && req.headers['x-worker-secret'] !== workerSecret) {
+      return res.status(401).json({ error: 'Unauthorized worker request' })
+    }
+
+    if (!node_id || !object_key) {
+      return res.status(400).json({ error: 'node_id and object_key are required' })
+    }
+
+    const supabaseAdmin = getSupabaseAdmin()
+    const node = await getStorageNodeById(supabaseAdmin, node_id)
+    if (!node) {
+      return res.status(404).json({ error: 'Storage node not found' })
+    }
+
+    const signedUrl = await getB2SignedDownloadUrl(node, object_key, 300)
+    return res.status(200).json({
+      signed_url: signedUrl,
+      file_name: file_name || 'file',
+      mime_type: mime_type || 'application/octet-stream',
+    })
+  } catch (error) {
+    console.error('B2 signed URL error:', error)
+    return res.status(500).json({ error: error.message || 'Failed to sign B2 URL' })
+  }
+})
+
 // Helper to authenticate user using Supabase JWT token
 async function getAuthenticatedUser(req, supabaseAdmin) {
   const authHeader = req.headers.authorization || req.headers.Authorization
@@ -903,9 +1053,54 @@ app.post('/upload-file', async (req, res) => {
     const fileType = req.headers['x-file-type'] || 'application/octet-stream'
     const fileSize = req.headers['x-file-size']
     const oldFileId = req.headers['x-old-file-id'] // Optional: For version replacements
+    const requestedProvider = (req.headers['x-storage-provider'] || '').toLowerCase()
+    const oldB2NodeId = req.headers['x-old-b2-node-id']
+    const oldB2Key = req.headers['x-old-b2-key']
 
-    if (!fileName || !folderId) {
-      return res.status(400).json({ error: 'Missing x-file-name or x-folder-id headers.' })
+    if (!fileName) {
+      return res.status(400).json({ error: 'Missing x-file-name header.' })
+    }
+
+    // Check if user has an active Backblaze B2 storage node (or platform pool)
+    const b2Node = requestedProvider === 'gdrive'
+      ? null
+      : await pickStorageNodeForUpload(supabaseAdmin, user.id, Number(fileSize) || 0)
+
+    if (b2Node) {
+      const objectKey = buildB2ObjectKey(user.id, fileName, folderId && folderId !== 'b2' ? folderId : null)
+      console.log(`Piping upload stream directly to Backblaze B2 (${b2Node.bucket_name}) for: ${fileName}`)
+
+      await uploadToB2(b2Node, objectKey, req, fileType, fileSize)
+
+      if (fileSize && Number(fileSize) > 0) {
+        await supabaseAdmin.rpc('adjust_storage_node_usage', {
+          p_node_id: b2Node.id,
+          p_delta: Number(fileSize),
+        }).catch(err => console.error('Failed to increment B2 usage:', err))
+      }
+
+      if (oldB2NodeId && oldB2Key) {
+        const oldNode = await getStorageNodeById(supabaseAdmin, oldB2NodeId)
+        if (oldNode) {
+          await deleteB2Object(oldNode, oldB2Key).catch(err =>
+            console.error('Failed to delete old B2 version:', err)
+          )
+        }
+      }
+
+      return res.status(200).json({
+        success: true,
+        storage_provider: 'b2',
+        storage_node_id: b2Node.id,
+        b2_object_key: objectKey,
+        file_id: null,
+        file_name: fileName,
+        mime_type: fileType,
+      })
+    }
+
+    if (!folderId) {
+      return res.status(400).json({ error: 'Missing x-folder-id header for Google Drive upload.' })
     }
 
     // Get Owner's Google Tokens
