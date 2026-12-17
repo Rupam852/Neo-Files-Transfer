@@ -48,12 +48,12 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-lg font-bold text-white font-['Space_Grotesk']">2. Google API Permissions & Limited Use</h2>
+            <h2 className="text-lg font-bold text-white font-['Space_Grotesk']">2. Google Sign-In & Cloud Storage (Backblaze B2)</h2>
             <p>
-              We request access to your Google Drive via the <code className="text-indigo-400 bg-white/5 px-1.5 py-0.5 rounded text-xs">drive.file</code> scope solely to upload files, manage file versions, create destination folders, and facilitate proxy downloads for files created or managed by Neo Files Transfer. We do not inspect, copy, or read your private files outside of what you directly transfer through the application.
+              We use Google Sign-In solely for account authentication (basic profile name and email address). Your files are stored securely in your connected Backblaze B2 S3-compatible bucket and streamed via Cloudflare without Google Drive access.
             </p>
             <p className="text-slate-400 bg-white/5 p-4 rounded-xl border border-white/10 text-xs">
-              <strong>Google API Services User Data Policy:</strong> Neo Files Transfer's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer" className="text-indigo-400 underline">Google API Services User Data Policy</a>, including the Limited Use requirements.
+              <strong>Data Privacy:</strong> Neo Files Transfer only accesses the basic identity information required to authenticate your account and manage your file metadata.
             </p>
           </section>
 

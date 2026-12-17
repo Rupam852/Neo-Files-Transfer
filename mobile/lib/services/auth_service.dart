@@ -495,7 +495,7 @@ class AuthService extends ChangeNotifier with WidgetsBindingObserver {
       final res = await _client.auth.getOAuthSignInUrl(
         provider: OAuthProvider.google,
         redirectTo: 'com.neofiles.neofilestransfer://login-callback/',
-        scopes: 'email profile https://www.googleapis.com/auth/drive.file',
+        scopes: 'email profile',
         queryParams: queryParams,
       );
 

@@ -741,23 +741,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         label: const Text('Connect Backblaze B2 Bucket'),
                       ),
                     ),
-                    if (_b2Nodes.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton.icon(
-                          onPressed: () => _showMigrateToB2Dialog(isLight),
-                          icon: const Icon(Icons.sync_alt_rounded, size: 16),
-                          label: const Text('Migrate Drive Files to B2'),
-                        ),
-                      ),
-                    ],
                   ],
                 ),
               ),
               const SizedBox(height: 28),
 
-              // Drive configuration section
+              // Drive configuration section (disabled after B2 migration)
+              if (false) ...[
               Text(
                 'GOOGLE DRIVE INTEGRATION',
                 style: TextStyle(
@@ -887,6 +877,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
               const SizedBox(height: 28),
+              ],
 
               // App Security / Biometric Lock section
               Text(
@@ -1072,7 +1063,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 28),
 
-              // Token / Connection section
+              // Token / Connection section (disabled after B2 migration)
+              if (false) ...[
               Text(
                 'ACCOUNT & SESSION',
                 style: TextStyle(
@@ -1210,6 +1202,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
               const SizedBox(height: 28),
+              ],
 
               // App Updates section
               Text(

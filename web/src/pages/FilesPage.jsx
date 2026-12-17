@@ -917,39 +917,12 @@ export default function FilesPage({ onViewVersions }) {
     if (!folderName.trim()) return
     setProcessingText('Creating folder...')
     try {
-      if (!profile?.drive_folder_id) {
-        toast.error('Please configure your Google Drive folder in Settings first')
-        return
-      }
-
-      const { data: { session } } = await supabase.auth.getSession()
-      const token = session?.access_token
-
-      const parentDriveFolderId = currentFolder ? currentFolder.google_drive_file_id : profile.drive_folder_id
-
-      const res = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/create-folder`,
-        {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            name: folderName.trim(),
-            parent_drive_folder_id: parentDriveFolderId,
-          }),
-        }
-      )
-
-      const result = await res.json()
-      if (!res.ok) throw new Error(result.error || 'Failed to create folder')
-
       const { error: insertError } = await supabase.from('shared_files').insert({
         user_id: user.id,
-        google_drive_file_id: result.file_id,
+        google_drive_file_id: null,
+        storage_provider: 'b2',
         file_name: folderName.trim(),
-        mime_type: 'application/vnd.google-apps.folder',
+        mime_type: 'application/vnd.neo.folder',
         is_folder: true,
         current_version_num: 1,
         sharing_status: 'private',
@@ -1201,26 +1174,21 @@ export default function FilesPage({ onViewVersions }) {
       try {
         const { data: { session } } = await supabase.auth.getSession()
         const token = session?.access_token
-        const googleToken = localStorage.getItem('google_provider_token') || session?.provider_token || ''
+        const proxyUrl = (import.meta.env.VITE_PROXY_URL || 'https://api.neofilestransfer.site').replace(/\/$/, '')
 
-        const res = await fetch(
-          `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/delete-file`,
-          {
-            method: 'POST',
+        if (deleteConfirm.storage_provider === 'b2' && deleteConfirm.storage_node_id && deleteConfirm.b2_object_key) {
+          await fetch(`${proxyUrl}/b2/object`, {
+            method: 'DELETE',
             headers: {
               'Authorization': `Bearer ${token}`,
               'Content-Type': 'application/json',
             },
             body: JSON.stringify({
-              file_id: deleteConfirm.google_drive_file_id,
-              provider_token: googleToken,
+              node_id: deleteConfirm.storage_node_id,
+              object_key: deleteConfirm.b2_object_key,
+              file_size: deleteConfirm.file_size || 0,
             }),
-          }
-        )
-
-        if (!res.ok) {
-          const result = await res.json().catch(() => ({}))
-          console.warn('Drive delete warning:', result.error)
+          }).catch(err => console.warn('B2 delete warning:', err))
         }
 
         // Delete versions first

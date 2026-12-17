@@ -389,6 +389,7 @@ app.get('/download-file', async (req, res) => {
       res.setHeader('Content-Disposition', `${dispositionType}; filename="${encodeURIComponent(file.file_name)}"; filename*=UTF-8''${encodeURIComponent(file.file_name)}`)
       res.setHeader('Cache-Control', isInline ? 'public, max-age=3600' : 'no-cache, no-store, must-revalidate')
       res.setHeader('Accept-Ranges', 'bytes')
+      res.setHeader('X-Storage-Provider', 'b2')
 
       if (b2Res.ContentLength != null) {
         res.setHeader('Content-Length', b2Res.ContentLength)
@@ -430,6 +431,10 @@ app.get('/download-file', async (req, res) => {
       res.on('close', () => destroyStream(b2Res.Body))
       b2Res.Body.pipe(res)
       return
+    }
+
+    if (!file.is_folder) {
+      return res.status(404).json({ error: 'File is not stored on Backblaze B2.' })
     }
 
     // 5. Get Owner's Google Tokens (optional if folder only contains B2 files)
@@ -820,6 +825,10 @@ app.get('/download/direct/:driveFileId', async (req, res) => {
       .maybeSingle()
 
     const targetDriveFileId = latestVersion?.google_drive_file_id || file.google_drive_file_id
+
+    if (!file.is_folder) {
+      return res.status(404).json({ error: 'File is not stored on Backblaze B2.' })
+    }
 
     // 5. Get Owner's Google Tokens (optional if folder only contains B2 files)
     const { data: ownerProfile } = await supabaseAdmin
@@ -1243,6 +1252,45 @@ app.post('/migrate-to-b2/step', async (req, res) => {
   }
 })
 
+// Delete an object from Backblaze B2 and reclaim storage_nodes.used_bytes
+app.delete('/b2/object', express.json(), async (req, res) => {
+  try {
+    const supabaseAdmin = getSupabaseAdmin()
+    const user = await getAuthenticatedUser(req, supabaseAdmin)
+
+    const { node_id, object_key, file_size } = req.body || {}
+    if (!node_id || !object_key) {
+      return res.status(400).json({ error: 'node_id and object_key are required' })
+    }
+
+    const node = await getStorageNodeById(supabaseAdmin, node_id)
+    if (!node) {
+      return res.status(404).json({ error: 'Storage node not found' })
+    }
+    if (node.owner_user_id && node.owner_user_id !== user.id) {
+      return res.status(403).json({ error: 'Forbidden' })
+    }
+
+    await deleteB2Object(node, object_key)
+
+    if (file_size && Number(file_size) > 0) {
+      try {
+        await supabaseAdmin.rpc('adjust_storage_node_usage', {
+          p_node_id: node.id,
+          p_delta: -Math.abs(Number(file_size)),
+        })
+      } catch (rpcErr) {
+        console.error('Failed to decrement B2 usage:', rpcErr)
+      }
+    }
+
+    return res.status(200).json({ success: true })
+  } catch (error) {
+    console.error('B2 delete object error:', error)
+    return res.status(500).json({ error: error.message || 'Failed to delete B2 object' })
+  }
+})
+
 // Helper to authenticate user using Supabase JWT token
 async function getAuthenticatedUser(req, supabaseAdmin) {
   const authHeader = req.headers.authorization || req.headers.Authorization
@@ -1321,115 +1369,9 @@ app.post('/upload-file', async (req, res) => {
       })
     }
 
-    if (!folderId) {
-      return res.status(400).json({ error: 'Missing x-folder-id header for Google Drive upload.' })
-    }
-
-    // Get Owner's Google Tokens
-    const { data: profile, error: profileError } = await supabaseAdmin
-      .from('user_profiles')
-      .select('google_access_token, google_refresh_token')
-      .eq('id', user.id)
-      .single()
-
-    if (profileError || !profile) {
-      throw new Error('Failed to load user profile Google tokens.')
-    }
-
-    let accessToken = profile.google_access_token
-    const refreshToken = profile.google_refresh_token
-
-    if (!accessToken && refreshToken) {
-      accessToken = await refreshGoogleToken(user.id, refreshToken, supabaseAdmin)
-    } else if (!accessToken) {
-      throw new Error("Owner's Google authentication connection is missing.")
-    }
-
-    // Helper to start the Resumable session on Google Drive
-    const startResumableSession = async (token) => {
-      return await fetch(
-        'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable',
-        {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json; charset=UTF-8',
-            'X-Upload-Content-Type': fileType
-          },
-          body: JSON.stringify({
-            name: fileName,
-            parents: [folderId]
-          })
-        }
-      )
-    }
-
-    let initiateResponse = await startResumableSession(accessToken)
-
-    // Handle token expiration / 401 status
-    if (initiateResponse.status === 401 && refreshToken) {
-      console.log('Google Drive upload initiate returned 401. Refreshing token...')
-      accessToken = await refreshGoogleToken(user.id, refreshToken, supabaseAdmin)
-      initiateResponse = await startResumableSession(accessToken)
-    }
-
-    if (!initiateResponse.ok) {
-      const errText = await initiateResponse.text()
-      throw new Error(`Failed to initiate Google Drive resumable session: ${errText}`)
-    }
-
-    const uploadUrl = initiateResponse.headers.get('Location')
-    if (!uploadUrl) {
-      throw new Error('Google Drive API did not return resumable upload Location header.')
-    }
-
-    // Pipe the incoming request stream directly to the Google Drive PUT session
-    const webStream = Readable.toWeb(req)
-
-    const uploadHeaders = {
-      'Content-Type': fileType
-    }
-    if (fileSize) {
-      uploadHeaders['Content-Length'] = fileSize
-    }
-
-    console.log(`Piping upload stream directly to Google Drive for: ${fileName}`)
-    const driveUploadResponse = await fetch(uploadUrl, {
-      method: 'PUT',
-      headers: uploadHeaders,
-      body: webStream,
-      duplex: 'half' // Required for piping request body stream in Node fetch
+    return res.status(400).json({
+      error: 'No active Backblaze B2 bucket with enough free space found. Please connect a B2 bucket in Settings.',
     })
-
-    if (!driveUploadResponse.ok) {
-      const errText = await driveUploadResponse.text()
-      throw new Error(`Google Drive PUT stream failed: ${errText}`)
-    }
-
-    const driveFile = await driveUploadResponse.json()
-
-    // Delete old file version from Google Drive if specified
-    if (oldFileId) {
-      console.log(`Deleting old file version from Google Drive: ${oldFileId}`)
-      try {
-        await fetch(`https://www.googleapis.com/drive/v3/files/${oldFileId}`, {
-          method: 'DELETE',
-          headers: {
-            'Authorization': `Bearer ${accessToken}`
-          }
-        })
-      } catch (delErr) {
-        console.error(`Failed to delete old file version ${oldFileId}:`, delErr)
-      }
-    }
-
-    return res.status(200).json({
-      success: true,
-      file_id: driveFile.id,
-      file_name: driveFile.name,
-      mime_type: driveFile.mimeType
-    })
-
   } catch (err) {
     console.error('Upload Proxy Error:', err)
     return res.status(400).json({ error: err.message || 'An unexpected upload error occurred.' })

@@ -125,21 +125,10 @@ class FileService extends ChangeNotifier {
     return (response as List).map((json) => SharedFile.fromJson(json)).toList();
   }
 
-  // Create standard DB folder
+  // Create standard DB folder (B2-native, no Google Drive required)
   Future<Map<String, String>> createFolder(String name, String? parentDbFolderId) async {
     final userId = _authService.currentUser?.id;
-    final driveFolderId = _authService.profile?.driveFolderId;
-    if (userId == null || driveFolderId == null) throw Exception('Drive folder or user profile not loaded.');
-
-    String parentDriveFolderId = driveFolderId;
-    if (parentDbFolderId != null) {
-      final parentFolder = await _client
-          .from('shared_files')
-          .select('google_drive_file_id')
-          .eq('id', parentDbFolderId)
-          .single();
-      parentDriveFolderId = parentFolder['google_drive_file_id'] as String;
-    }
+    if (userId == null) throw Exception('User profile not loaded.');
 
     // Resolve duplicate folder name in target folder
     String finalFolderName = name.trim();
@@ -163,13 +152,12 @@ class FileService extends ChangeNotifier {
       finalFolderName = '${name.trim()} ($counter)';
     }
 
-    final driveFileId = await _apiService.createDriveFolder(finalFolderName, parentDriveFolderId);
-
     final insertResponse = await _client.from('shared_files').insert({
       'user_id': userId,
-      'google_drive_file_id': driveFileId,
+      'google_drive_file_id': null,
+      'storage_provider': 'b2',
       'file_name': finalFolderName,
-      'mime_type': 'application/vnd.google-apps.folder',
+      'mime_type': 'application/vnd.neo.folder',
       'is_folder': true,
       'current_version_num': 1,
       'sharing_status': 'private',
@@ -186,7 +174,7 @@ class FileService extends ChangeNotifier {
 
     return {
       'dbId': dbFolderId,
-      'driveId': driveFileId,
+      'driveId': '',
     };
   }
 

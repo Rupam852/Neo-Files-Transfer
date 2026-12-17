@@ -217,73 +217,36 @@ export default {
         if (verList && verList.length > 0) latestVersion = verList[0]
       }
 
-      const activeProvider = latestVersion?.storage_provider || file.storage_provider || "gdrive"
+      const activeProvider = latestVersion?.storage_provider || file.storage_provider || "b2"
       const activeNodeId = latestVersion?.storage_node_id || file.storage_node_id
       const activeB2Key = latestVersion?.b2_object_key || file.b2_object_key
-      const activeDriveId = latestVersion?.google_drive_file_id || file.google_drive_file_id
 
-      const clientRange = request.headers.get("range")
-      let driveRes
-
-      if (activeProvider === "b2" && activeNodeId && activeB2Key) {
-        const proxyBase = (env?.PROXY_URL || "https://api.neofilestransfer.site").replace(/\/+$/, "")
-        const signHeaders = {}
-        if (env?.CF_WORKER_INTERNAL_SECRET) {
-          signHeaders["x-worker-secret"] = env.CF_WORKER_INTERNAL_SECRET
-        }
-        const signRes = await fetch(
-          `${proxyBase}/b2/signed-url?node_id=${encodeURIComponent(activeNodeId)}&object_key=${encodeURIComponent(activeB2Key)}`,
-          { headers: signHeaders }
-        )
-        if (!signRes.ok) {
-          return Response.redirect(`${proxyBase}/download-file?${url.searchParams.toString()}`, 302)
-        }
-        const { signed_url } = await signRes.json()
-        const b2Headers = clientRange ? { Range: clientRange } : {}
-        driveRes = await fetch(signed_url, { headers: b2Headers })
-      } else {
-        // 2. Fetch Owner's Google Tokens
-        const profileRes = await fetch(
-          `${sbUrl}/rest/v1/user_profiles?id=eq.${file.user_id}&select=google_access_token,google_refresh_token`,
-          {
-            headers: {
-              apikey: sbKey,
-              Authorization: `Bearer ${sbKey}`,
-            },
-          }
-        )
-
-        if (!profileRes.ok) {
-          throw new Error("Failed to load user profile credentials")
-        }
-
-        const profiles = await profileRes.json()
-        if (!profiles || profiles.length === 0) {
-          throw new Error("File owner credentials not found")
-        }
-
-        let accessToken = profiles[0].google_access_token
-
-        // 3. Fetch media from Google Drive with edge streaming
-        const driveHeaders = {
-          Authorization: `Bearer ${accessToken}`,
-        }
-
-        if (clientRange) {
-          driveHeaders["Range"] = clientRange
-        }
-
-        driveRes = await fetch(
-          `https://www.googleapis.com/drive/v3/files/${activeDriveId}?alt=media`,
-          {
-            headers: driveHeaders,
-          }
+      if (activeProvider !== "b2" || !activeNodeId || !activeB2Key) {
+        return new Response(
+          JSON.stringify({ error: "File is not stored on Backblaze B2." }),
+          { status: 404, headers: { "Content-Type": "application/json", ...corsHeaders } }
         )
       }
 
+      const clientRange = request.headers.get("range")
+      const proxyBase = (env?.PROXY_URL || "https://api.neofilestransfer.site").replace(/\/+$/, "")
+      const signHeaders = {}
+      if (env?.CF_WORKER_INTERNAL_SECRET) {
+        signHeaders["x-worker-secret"] = env.CF_WORKER_INTERNAL_SECRET
+      }
+      const signRes = await fetch(
+        `${proxyBase}/b2/signed-url?node_id=${encodeURIComponent(activeNodeId)}&object_key=${encodeURIComponent(activeB2Key)}`,
+        { headers: signHeaders }
+      )
+      if (!signRes.ok) {
+        return Response.redirect(`${proxyBase}/download-file?${url.searchParams.toString()}`, 302)
+      }
+      const { signed_url } = await signRes.json()
+      const b2Headers = clientRange ? { Range: clientRange } : {}
+      const driveRes = await fetch(signed_url, { headers: b2Headers })
+
       if (!driveRes.ok && driveRes.status !== 206) {
-        // Fallback: Redirect to Render proxy if token expired
-        return Response.redirect(`https://api.neofilestransfer.site/download-file?${url.searchParams.toString()}`, 302)
+        return Response.redirect(`${proxyBase}/download-file?${url.searchParams.toString()}`, 302)
       }
 
       // 4. Build high-performance streaming response headers
@@ -291,6 +254,7 @@ export default {
       resHeaders.set("Content-Disposition", `${isPreview ? "inline" : "attachment"}; filename="${encodeURIComponent(file.file_name)}"; filename*=UTF-8''${encodeURIComponent(file.file_name)}`)
       resHeaders.set("Content-Type", file.mime_type || driveRes.headers.get("content-type") || "application/octet-stream")
       resHeaders.set("Cache-Control", "no-cache, no-store, must-revalidate")
+      resHeaders.set("X-Storage-Provider", "b2")
 
       for (const [k, v] of Object.entries(corsHeaders)) {
         resHeaders.set(k, v)
