@@ -50,12 +50,32 @@ export default function ShareModal({ file, sharingEnabled, onClose, onFileUpdate
   // Download page branding state (Feature 6)
   const [appName, setAppName] = useState(file?.app_name || '')
   const [releaseNotes, setReleaseNotes] = useState(file?.release_notes || '')
+  const [showReleaseNotesOnPage, setShowReleaseNotesOnPage] = useState(file?.show_release_notes !== false)
   const [savingBranding, setSavingBranding] = useState(false)
 
   useEffect(() => {
     setAppName(file?.app_name || '')
     setReleaseNotes(file?.release_notes || '')
+    setShowReleaseNotesOnPage(file?.show_release_notes !== false)
   }, [file?.id])
+
+  async function handleToggleShowReleaseNotes() {
+    const next = !showReleaseNotesOnPage
+    setShowReleaseNotesOnPage(next)
+    const { error } = await supabase
+      .from('shared_files')
+      .update({ show_release_notes: next })
+      .eq('id', file.id)
+    if (error) {
+      setShowReleaseNotesOnPage(!next)
+      toast.error('Failed to update toggle (run migration 037 if missing)')
+    } else {
+      toast.success(next ? 'Changelog visible on Download Page' : 'Changelog hidden on Download Page')
+      if (onFileUpdated) {
+        onFileUpdated({ ...file, show_release_notes: next })
+      }
+    }
+  }
 
   async function handleSaveBranding() {
     setSavingBranding(true)
@@ -64,15 +84,19 @@ export default function ShareModal({ file, sharingEnabled, onClose, onFileUpdate
       const cleanNotes = releaseNotes.trim().slice(0, 400) || null
       const { error } = await supabase
         .from('shared_files')
-        .update({ app_name: cleanName, release_notes: cleanNotes })
+        .update({
+          app_name: cleanName,
+          release_notes: cleanNotes,
+          show_release_notes: showReleaseNotesOnPage,
+        })
         .eq('id', file.id)
       if (error) throw error
       toast.success('Download page branding saved!')
       if (onFileUpdated) {
-        onFileUpdated({ ...file, app_name: cleanName, release_notes: cleanNotes })
+        onFileUpdated({ ...file, app_name: cleanName, release_notes: cleanNotes, show_release_notes: showReleaseNotesOnPage })
       }
     } catch (err) {
-      toast.error(err.message || 'Failed to save branding (run migration 036 if missing)')
+      toast.error(err.message || 'Failed to save branding (run migration 036/037 if missing)')
     } finally {
       setSavingBranding(false)
     }
@@ -503,9 +527,34 @@ export default function ShareModal({ file, sharingEnabled, onClose, onFileUpdate
 
                   {/* 3. Download Page Branding (App Name & Collapsible Release Notes) */}
                   <div className="p-4 sm:p-5 bg-dark-600/50 border border-dark-400/70 rounded-2xl space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-foreground">Download Page Branding (Optional)</span>
-                      <span className="text-[11px] text-muted-foreground">Shown on public download page</span>
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <span className="text-xs font-bold text-foreground block">Download Page Branding & Changelog</span>
+                        <span className="text-[11px] text-muted-foreground">Show or hide release notes on public link</span>
+                      </div>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={showReleaseNotesOnPage}
+                        onClick={handleToggleShowReleaseNotes}
+                        className="inline-flex items-center gap-2 cursor-pointer select-none flex-shrink-0"
+                        title="Show/Hide Changelog on Download Page"
+                      >
+                        <span className={`text-[11px] font-bold ${showReleaseNotesOnPage ? 'text-primary-400' : 'text-gray-400'}`}>
+                          {showReleaseNotesOnPage ? 'ON' : 'OFF'}
+                        </span>
+                        <span
+                          className={`relative inline-flex h-5 w-10 items-center rounded-full transition-colors duration-200 ${
+                            showReleaseNotesOnPage ? 'bg-primary-500' : 'bg-dark-400'
+                          }`}
+                        >
+                          <span
+                            className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform duration-200 ${
+                              showReleaseNotesOnPage ? 'translate-x-5' : 'translate-x-1'
+                            }`}
+                          />
+                        </span>
+                      </button>
                     </div>
                     <div className="space-y-1">
                       <div className="flex justify-between text-[11px] text-muted-foreground">
