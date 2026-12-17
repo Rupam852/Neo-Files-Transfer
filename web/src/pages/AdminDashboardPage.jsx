@@ -366,9 +366,15 @@ export default function AdminDashboardPage() {
         return
       }
 
-      // 2. Check if already an admin
-      const isAlreadyAdmin = adminsList.some(a => a.email.toLowerCase() === emailToPromote)
-      if (isAlreadyAdmin) {
+      // 2. Check directly in DB if already an admin (avoid stale client state)
+      const { data: existingAdmin, error: existingAdminErr } = await supabase
+        .from('admins')
+        .select('id')
+        .eq('email', emailToPromote)
+        .maybeSingle()
+
+      if (existingAdminErr) throw existingAdminErr
+      if (existingAdmin) {
         toast.error('This user is already an administrator.')
         setAddingAdmin(false)
         return
@@ -394,7 +400,7 @@ export default function AdminDashboardPage() {
 
       toast.success(`${emailToPromote} has been promoted to Admin`)
       setNewAdminEmail('')
-      fetchData()
+      await fetchData(false)
     } catch (err) {
       console.error(err)
       toast.error(`Failed to add admin: ${err.message || JSON.stringify(err)}`)
@@ -424,6 +430,8 @@ export default function AdminDashboardPage() {
 
       if (deleteErr) throw deleteErr
 
+      setAdminsList(prev => prev.filter(a => a.id !== admin.id))
+
       // Log admin activity
       await supabase.from('admin_activity_logs').insert({
         admin_id: profile?.id,
@@ -432,7 +440,7 @@ export default function AdminDashboardPage() {
       })
 
       toast.success(`Removed administrator access for ${admin.email}`)
-      fetchData()
+      await fetchData(false)
     } catch (err) {
       console.error(err)
       toast.error(`Failed to remove admin: ${err.message || JSON.stringify(err)}`)
