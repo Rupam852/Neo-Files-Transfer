@@ -226,7 +226,7 @@ export default function DashboardLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-dark-800 flex">
+    <div className="min-h-screen bg-dark-800 flex overflow-x-hidden">
       {/* Mobile Overlay */}
       {sidebarOpen && (
         <div
@@ -237,7 +237,7 @@ export default function DashboardLayout() {
 
       {/* Sidebar */}
       <aside className={`
-        fixed lg:static inset-y-0 left-0 z-40 w-72 bg-dark-700 border-r border-dark-400 flex-shrink-0
+        fixed lg:static inset-y-0 left-0 z-40 w-64 bg-dark-700 border-r border-dark-400 flex-shrink-0
         transform transition-transform duration-200 ease-in-out
         ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
       `}>
@@ -321,30 +321,30 @@ export default function DashboardLayout() {
             </p>
           </button>
 
-          <div className="flex items-center gap-2.5">
-            <img
-              src={profile?.avatar_url || '/favicon.svg'}
-              alt="Avatar"
-              className="w-8 h-8 rounded-full object-cover ring-2 ring-border flex-shrink-0"
-            />
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-foreground truncate">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2.5">
+              <img
+                src={profile?.avatar_url || '/favicon.svg'}
+                alt="Avatar"
+                className="w-8 h-8 rounded-full object-cover ring-2 ring-border flex-shrink-0"
+              />
+              <p className="text-sm font-medium text-foreground truncate flex-1 min-w-0">
                 {profile?.name || 'User'}
               </p>
-              <p
-                title={profile?.email || ''}
-                className="text-[11px] text-muted-foreground break-all leading-tight mt-0.5"
+              <button
+                onClick={handleSignOut}
+                className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors flex-shrink-0"
+                title="Sign Out"
               >
-                {profile?.email || ''}
-              </p>
+                <LogOut size={16} />
+              </button>
             </div>
-            <button
-              onClick={handleSignOut}
-              className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors flex-shrink-0"
-              title="Sign Out"
+            <p
+              title={profile?.email || ''}
+              className="text-[11px] text-muted-foreground truncate pl-0.5"
             >
-              <LogOut size={16} />
-            </button>
+              {profile?.email || ''}
+            </p>
           </div>
         </div>
       </aside>
