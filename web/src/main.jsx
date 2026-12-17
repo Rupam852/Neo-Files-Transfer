@@ -8,6 +8,15 @@ import { ThemeProvider } from './contexts/ThemeContext'
 import App from './App'
 import './index.css'
 
+// Auto-recover once if a stale cached HTML tries to load a replaced Vite chunk after deploy
+window.addEventListener('vite:preloadError', () => {
+  const key = 'neo_chunk_reload_once'
+  if (!sessionStorage.getItem(key)) {
+    sessionStorage.setItem(key, '1')
+    window.location.reload()
+  }
+})
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
