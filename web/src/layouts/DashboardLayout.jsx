@@ -399,23 +399,8 @@ export default function DashboardLayout() {
             <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded-md bg-card border border-border flex-shrink-0">Ctrl+K</kbd>
           </button>
 
-          {/* Right: Storage Pill + Upload + Utility Cluster + Profile Pill */}
+          {/* Right: Upload + Utility Cluster + Profile Pill */}
           <div className="flex items-center gap-2 sm:gap-2.5">
-            {storageSummary.count > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  navigate('/dashboard/settings?tab=b2')
-                  navigateTab('settings', null, false)
-                }}
-                className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-muted/50 hover:bg-muted border border-border text-[11px] font-medium text-muted-foreground hover:text-foreground transition-colors"
-                title="Manage Cloud Storage"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                <span className="font-semibold text-foreground">{storageSummary.provider}</span>
-                <span>{formatFileSize(storageSummary.used)}</span>
-              </button>
-            )}
 
             <button
               type="button"
