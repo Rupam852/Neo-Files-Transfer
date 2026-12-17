@@ -19,6 +19,37 @@ const corsHeaders = {
 const ENC_PREFIX = "enc:v1:"
 const nodeCache = new Map()
 const NODE_CACHE_TTL_MS = 60_000
+const pausedCache = new Map()
+const PAUSED_CACHE_TTL_MS = 15_000
+
+async function isOwnerPaused(sbUrl, sbKey, userId) {
+  if (!userId) return false
+  const cached = pausedCache.get(userId)
+  if (cached && Date.now() - cached.ts < PAUSED_CACHE_TTL_MS) {
+    return cached.paused
+  }
+  try {
+    const profRes = await fetch(
+      `${sbUrl}/rest/v1/user_profiles?id=eq.${encodeURIComponent(userId)}&select=email&limit=1`,
+      { headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` } }
+    )
+    if (!profRes.ok) return false
+    const profs = await profRes.json()
+    const email = profs?.[0]?.email?.toLowerCase()
+    if (!email) return false
+    const appRes = await fetch(
+      `${sbUrl}/rest/v1/approved_users?email=eq.${encodeURIComponent(email)}&select=is_paused&limit=1`,
+      { headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` } }
+    )
+    if (!appRes.ok) return false
+    const rows = await appRes.json()
+    const paused = Boolean(rows?.[0]?.is_paused)
+    pausedCache.set(userId, { paused, ts: Date.now() })
+    return paused
+  } catch {
+    return false
+  }
+}
 
 const textEncoder = new TextEncoder()
 const textDecoder = new TextDecoder()
@@ -372,17 +403,31 @@ export default {
 
       const b2Headers = clientRange ? { Range: clientRange } : {}
 
-      // Fast path: Sign B2 S3 URL directly at the Cloudflare Edge (0 Render Proxy hops)
+      // Run paused-owner check in parallel with storage node lookup (0ms extra sequential latency)
       let signed_url = null
+      let ownerPaused = false
       if (env?.SUPABASE_SERVICE_ROLE_KEY) {
         try {
-          const node = await getStorageNodeDirect(sbUrl, env.SUPABASE_SERVICE_ROLE_KEY, activeNodeId)
-          if (node) {
+          const [pausedResult, node] = await Promise.all([
+            isOwnerPaused(sbUrl, sbKey, file.user_id),
+            getStorageNodeDirect(sbUrl, env.SUPABASE_SERVICE_ROLE_KEY, activeNodeId),
+          ])
+          ownerPaused = pausedResult
+          if (!ownerPaused && node) {
             signed_url = await signB2GetUrl(node, activeB2Key, env?.B2_ENCRYPTION_KEY, 300)
           }
         } catch (edgeSignErr) {
           console.warn("Edge B2 sign fallback to proxy:", edgeSignErr.message)
         }
+      } else {
+        ownerPaused = await isOwnerPaused(sbUrl, sbKey, file.user_id)
+      }
+
+      if (ownerPaused) {
+        return new Response(
+          JSON.stringify({ error: "This file is unavailable because the owner account is currently paused." }),
+          { status: 403, headers: { "Content-Type": "application/json", ...corsHeaders } }
+        )
       }
 
       // Fallback path: Render Proxy /b2/signed-url (if Worker secrets not yet configured)

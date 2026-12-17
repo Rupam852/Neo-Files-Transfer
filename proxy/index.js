@@ -284,6 +284,25 @@ app.get('/download-file', async (req, res) => {
       return res.status(403).json({ error: 'This file is private and cannot be downloaded.' })
     }
 
+    // 2b. Block share-link downloads if owner account is paused by admin
+    if (file.user_id) {
+      const { data: ownerProf } = await supabaseAdmin
+        .from('user_profiles')
+        .select('email')
+        .eq('id', file.user_id)
+        .maybeSingle()
+      if (ownerProf?.email) {
+        const { data: ownerApproval } = await supabaseAdmin
+          .from('approved_users')
+          .select('is_paused')
+          .eq('email', ownerProf.email.toLowerCase())
+          .maybeSingle()
+        if (ownerApproval?.is_paused) {
+          return res.status(403).json({ error: 'This file is unavailable because the owner account is currently paused.' })
+        }
+      }
+    }
+
     // 3. Check system setting for downloads
     const { data: downloadSetting } = await supabaseAdmin
       .from('system_settings')
