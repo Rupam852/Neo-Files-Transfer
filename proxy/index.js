@@ -1162,10 +1162,14 @@ app.post('/migrate-to-b2/step', async (req, res) => {
 
       const bytesAdded = Number(contentLength) || Number(fileSize) || 0
       if (bytesAdded > 0) {
-        await supabaseAdmin.rpc('adjust_storage_node_usage', {
-          p_node_id: b2Node.id,
-          p_delta: bytesAdded,
-        }).catch(() => {})
+        try {
+          await supabaseAdmin.rpc('adjust_storage_node_usage', {
+            p_node_id: b2Node.id,
+            p_delta: bytesAdded,
+          })
+        } catch (rpcErr) {
+          console.error('Failed to increment B2 usage during migration:', rpcErr)
+        }
       }
       return objectKey
     }
@@ -1287,10 +1291,14 @@ app.post('/upload-file', async (req, res) => {
       await uploadToB2(b2Node, objectKey, req, fileType, fileSize)
 
       if (fileSize && Number(fileSize) > 0) {
-        await supabaseAdmin.rpc('adjust_storage_node_usage', {
-          p_node_id: b2Node.id,
-          p_delta: Number(fileSize),
-        }).catch(err => console.error('Failed to increment B2 usage:', err))
+        try {
+          await supabaseAdmin.rpc('adjust_storage_node_usage', {
+            p_node_id: b2Node.id,
+            p_delta: Number(fileSize),
+          })
+        } catch (err) {
+          console.error('Failed to increment B2 usage:', err)
+        }
       }
 
       if (oldB2NodeId && oldB2Key) {
