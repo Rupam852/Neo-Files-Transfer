@@ -152,7 +152,7 @@ export default function DownloadPage() {
         const [{ data: linkedFile }, isOwnerPaused] = await Promise.all([
           supabase
             .from('shared_files')
-            .select('id, user_id, file_name, mime_type, sharing_status, current_version_num, file_size, is_folder')
+            .select('id, user_id, file_name, mime_type, sharing_status, current_version_num, file_size, is_folder, app_name, release_notes, apk_description')
             .eq('id', customLink.file_id)
             .maybeSingle(),
           checkOwnerPausedPromise,
@@ -185,7 +185,7 @@ export default function DownloadPage() {
       const [fileRes, settingsRes, isOwnerPaused] = await Promise.all([
         supabase
           .from('shared_files')
-          .select('id, user_id, file_name, mime_type, sharing_status, current_version_num, file_size, is_folder')
+          .select('id, user_id, file_name, mime_type, sharing_status, current_version_num, file_size, is_folder, app_name, release_notes, apk_description')
           .eq('unique_share_hash', hash)
           .maybeSingle(),
         supabase
@@ -450,7 +450,7 @@ export default function DownloadPage() {
             </div>
 
             {/* Collapsible Release Notes / Changelog */}
-            {fileInfo?.release_notes && (
+            {(fileInfo?.release_notes || fileInfo?.apk_description) && (
               <div className="bg-muted/40 border border-border rounded-2xl overflow-hidden">
                 <button
                   type="button"
@@ -465,7 +465,7 @@ export default function DownloadPage() {
                 </button>
                 {showReleaseNotes && (
                   <div className="px-4 pb-3.5 pt-1 text-xs text-muted-foreground whitespace-pre-wrap leading-relaxed border-t border-border/60">
-                    {fileInfo.release_notes}
+                    {fileInfo.release_notes || fileInfo.apk_description}
                   </div>
                 )}
               </div>
