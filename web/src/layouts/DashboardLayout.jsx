@@ -226,7 +226,7 @@ export default function DashboardLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-dark-800 flex overflow-x-hidden">
+    <div className="min-h-screen bg-dark-800 flex overflow-x-clip">
       {/* Mobile Overlay */}
       {sidebarOpen && (
         <div
