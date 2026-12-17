@@ -59,7 +59,38 @@ export default function DownloadPage() {
       )
       .subscribe()
 
+    const cfWorkerUrl = (import.meta.env.VITE_CF_WORKER_URL || '').replace(/\/+$/, '')
+    const proxyUrl = (import.meta.env.VITE_PROXY_URL || 'https://api.neofilestransfer.site').replace(/\/+$/, '')
+    const statusCheckUrl = cfWorkerUrl
+      ? `${cfWorkerUrl}?hash=${encodeURIComponent(hash)}&check_status=true`
+      : `${proxyUrl}/download-file?hash=${encodeURIComponent(hash)}&check_status=true`
+
+    const syncPausedState = async () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+      try {
+        const res = await fetch(statusCheckUrl, { cache: 'no-store' })
+        if (!res.ok) return
+        const data = await res.json()
+        if (data?.paused) {
+          setStatus('owner_paused')
+        } else {
+          setStatus(prev => (prev === 'owner_paused' ? 'loading' : prev))
+          setStatus(prev => {
+            if (prev === 'loading') loadMetadata()
+            return prev
+          })
+        }
+      } catch (_) {}
+    }
+
+    const intervalId = setInterval(syncPausedState, 4000)
+    window.addEventListener('focus', syncPausedState)
+    document.addEventListener('visibilitychange', syncPausedState)
+
     return () => {
+      clearInterval(intervalId)
+      window.removeEventListener('focus', syncPausedState)
+      document.removeEventListener('visibilitychange', syncPausedState)
       supabase.removeChannel(channel)
     }
   }, [hash])

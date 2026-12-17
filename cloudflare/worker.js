@@ -19,15 +19,9 @@ const corsHeaders = {
 const ENC_PREFIX = "enc:v1:"
 const nodeCache = new Map()
 const NODE_CACHE_TTL_MS = 60_000
-const pausedCache = new Map()
-const PAUSED_CACHE_TTL_MS = 15_000
 
 async function isOwnerPaused(sbUrl, sbKey, userId) {
   if (!userId) return false
-  const cached = pausedCache.get(userId)
-  if (cached && Date.now() - cached.ts < PAUSED_CACHE_TTL_MS) {
-    return cached.paused
-  }
   try {
     const profRes = await fetch(
       `${sbUrl}/rest/v1/user_profiles?id=eq.${encodeURIComponent(userId)}&select=email&limit=1`,
@@ -43,9 +37,7 @@ async function isOwnerPaused(sbUrl, sbKey, userId) {
     )
     if (!appRes.ok) return false
     const rows = await appRes.json()
-    const paused = Boolean(rows?.[0]?.is_paused)
-    pausedCache.set(userId, { paused, ts: Date.now() })
-    return paused
+    return Boolean(rows?.[0]?.is_paused)
   } catch {
     return false
   }
