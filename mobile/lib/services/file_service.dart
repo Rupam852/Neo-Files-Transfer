@@ -1036,4 +1036,32 @@ class FileService extends ChangeNotifier {
   Future<void> deleteCustomShareLink(String linkId) async {
     await _client.from('custom_share_links').delete().eq('id', linkId);
   }
+
+  // Toggle Star / Pin status
+  Future<void> toggleStar(SharedFile file) async {
+    final next = !file.isStarred;
+    await _client.from('shared_files').update({'is_starred': next}).eq('id', file.id);
+    _files = _files.map((f) => f.id == file.id ? SharedFile.fromJson({...f.toJson(), 'storage_provider': f.storageProvider, 'storage_node_id': f.storageNodeId, 'b2_object_key': f.b2ObjectKey, 'is_starred': next}) : f).toList();
+    notifyListeners();
+  }
+
+  // Set or clear file label/tag
+  Future<void> updateFileTag(SharedFile file, String? tag) async {
+    final nextTag = file.fileTag == tag ? null : tag;
+    await _client.from('shared_files').update({'file_tag': nextTag}).eq('id', file.id);
+    _files = _files.map((f) => f.id == file.id ? SharedFile.fromJson({...f.toJson(), 'storage_provider': f.storageProvider, 'storage_node_id': f.storageNodeId, 'b2_object_key': f.b2ObjectKey, 'file_tag': nextTag}) : f).toList();
+    notifyListeners();
+  }
+
+  // Update Download Page Branding (App Name & Release Notes)
+  Future<void> updateBranding(SharedFile file, {String? appName, String? releaseNotes}) async {
+    final cleanName = appName?.trim().isNotEmpty == true ? appName!.trim().substring(0, appName.trim().length > 50 ? 50 : appName.trim().length) : null;
+    final cleanNotes = releaseNotes?.trim().isNotEmpty == true ? releaseNotes!.trim().substring(0, releaseNotes.trim().length > 400 ? 400 : releaseNotes.trim().length) : null;
+    await _client.from('shared_files').update({
+      'app_name': cleanName,
+      'release_notes': cleanNotes,
+    }).eq('id', file.id);
+    _files = _files.map((f) => f.id == file.id ? SharedFile.fromJson({...f.toJson(), 'storage_provider': f.storageProvider, 'storage_node_id': f.storageNodeId, 'b2_object_key': f.b2ObjectKey, 'app_name': cleanName, 'release_notes': cleanNotes}) : f).toList();
+    notifyListeners();
+  }
 }

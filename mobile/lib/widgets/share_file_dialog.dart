@@ -49,10 +49,17 @@ class _ShareFileDialogState extends State<ShareFileDialog> {
   List<CustomShareLink> _customLinks = [];
   bool _isLoadingCustomLinks = false;
 
+  // Download Page Branding state
+  final TextEditingController _appNameController = TextEditingController();
+  final TextEditingController _releaseNotesController = TextEditingController();
+  bool _isSavingBranding = false;
+
   @override
   void initState() {
     super.initState();
     _currentFile = widget.file;
+    _appNameController.text = _currentFile.appName ?? '';
+    _releaseNotesController.text = _currentFile.releaseNotes ?? '';
     _loadCustomLinks();
   }
 
@@ -61,6 +68,8 @@ class _ShareFileDialogState extends State<ShareFileDialog> {
     _pinController.dispose();
     _labelController.dispose();
     _limitController.dispose();
+    _appNameController.dispose();
+    _releaseNotesController.dispose();
     super.dispose();
   }
 
@@ -764,6 +773,87 @@ class _ShareFileDialogState extends State<ShareFileDialog> {
         ),
         const SizedBox(height: 6),
         _buildLinkBox(directUrl, 'Direct link copied!', isLight),
+        const SizedBox(height: 16),
+
+        // Download Page Branding (Optional)
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: isLight ? const Color(0xFFF8FAFC) : const Color(0xFF1E293B).withOpacity(0.5),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: isLight ? const Color(0xFFE2E8F0) : Colors.white.withOpacity(0.08),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'DOWNLOAD PAGE BRANDING (OPTIONAL)',
+                style: TextStyle(
+                  color: Color(0xFF6366F1),
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.4,
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _appNameController,
+                maxLength: 50,
+                decoration: const InputDecoration(
+                  labelText: 'App / Developer Name',
+                  hintText: 'e.g. NeoStudio • Android Build',
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 6),
+              TextField(
+                controller: _releaseNotesController,
+                maxLength: 400,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                  labelText: 'Release Notes (Collapsible)',
+                  hintText: 'What is new in this release?',
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Align(
+                alignment: Alignment.centerRight,
+                child: ElevatedButton(
+                  onPressed: _isSavingBranding
+                      ? null
+                      : () async {
+                          setState(() => _isSavingBranding = true);
+                          try {
+                            final fileService = Provider.of<FileService>(context, listen: false);
+                            await fileService.updateBranding(
+                              _currentFile,
+                              appName: _appNameController.text,
+                              releaseNotes: _releaseNotesController.text,
+                            );
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Download page branding saved!')),
+                              );
+                            }
+                          } catch (e) {
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('Failed to save branding: $e')),
+                              );
+                            }
+                          } finally {
+                            if (mounted) setState(() => _isSavingBranding = false);
+                          }
+                        },
+                  child: Text(_isSavingBranding ? 'Saving...' : 'Save Branding'),
+                ),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }

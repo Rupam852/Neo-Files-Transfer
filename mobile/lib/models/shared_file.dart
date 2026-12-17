@@ -20,6 +20,10 @@ class SharedFile {
   final String storageProvider;
   final String? storageNodeId;
   final String? b2ObjectKey;
+  final bool isStarred;
+  final String? fileTag;
+  final String? appName;
+  final String? releaseNotes;
 
   SharedFile({
     required this.id,
@@ -43,6 +47,10 @@ class SharedFile {
     this.storageProvider = 'gdrive',
     this.storageNodeId,
     this.b2ObjectKey,
+    this.isStarred = false,
+    this.fileTag,
+    this.appName,
+    this.releaseNotes,
   });
 
   factory SharedFile.fromJson(Map<String, dynamic> json) {
@@ -68,6 +76,10 @@ class SharedFile {
       storageProvider: json['storage_provider'] as String? ?? 'gdrive',
       storageNodeId: json['storage_node_id'] as String?,
       b2ObjectKey: json['b2_object_key'] as String?,
+      isStarred: json['is_starred'] as bool? ?? false,
+      fileTag: json['file_tag'] as String?,
+      appName: json['app_name'] as String?,
+      releaseNotes: json['release_notes'] as String?,
     );
   }
 
@@ -90,6 +102,10 @@ class SharedFile {
       'version_api_key': versionApiKey,
       'apk_description': apkDescription,
       'deleted_at': deletedAt?.toIso8601String(),
+      'is_starred': isStarred,
+      'file_tag': fileTag,
+      'app_name': appName,
+      'release_notes': releaseNotes,
     };
   }
 

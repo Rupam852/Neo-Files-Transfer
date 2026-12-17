@@ -304,6 +304,48 @@ class FileListItem extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
 
+                // Star / Pin Option
+                _buildActionListTile(
+                  ctx,
+                  icon: LucideIcons.star,
+                  title: file.isStarred ? 'Unstar File' : 'Star / Pin File',
+                  subtitle: file.isStarred ? 'Remove from Pinned Files' : 'Pin this item for quick access',
+                  iconColor: Colors.amber,
+                  isLight: isLight,
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    onActionSelected('toggle_star');
+                  },
+                ),
+
+                // Set Label / Tag Option
+                _buildActionListTile(
+                  ctx,
+                  icon: LucideIcons.tag,
+                  title: 'Set Label / Tag',
+                  subtitle: file.fileTag != null ? 'Current tag: ${file.fileTag}' : 'Beta, Release, Backup, Important',
+                  iconColor: const Color(0xFF0EA5E9),
+                  isLight: isLight,
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    onActionSelected('set_tag');
+                  },
+                ),
+
+                // File Info Option
+                _buildActionListTile(
+                  ctx,
+                  icon: LucideIcons.info,
+                  title: 'File Info',
+                  subtitle: 'Size, version, created & modified dates',
+                  iconColor: const Color(0xFF6366F1),
+                  isLight: isLight,
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    onActionSelected('file_info');
+                  },
+                ),
+
                 // Version History List Item
                 _buildActionListTile(
                   ctx,
@@ -510,15 +552,44 @@ class FileListItem extends StatelessWidget {
             size: 22,
           ),
         ),
-        title: Text(
-          file.fileName,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: isLight ? const Color(0xFF0F172A) : Colors.white,
-            fontWeight: FontWeight.w600,
-            fontSize: 14.5,
-          ),
+        title: Row(
+          children: [
+            Expanded(
+              child: Text(
+                file.fileName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: isLight ? const Color(0xFF0F172A) : Colors.white,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14.5,
+                ),
+              ),
+            ),
+            if (file.isStarred) ...[
+              const SizedBox(width: 6),
+              Icon(Icons.star_rounded, size: 16, color: Colors.amber.shade400),
+            ],
+            if (file.fileTag != null && file.fileTag!.isNotEmpty) ...[
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF4F46E5).withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: const Color(0xFF4F46E5).withOpacity(0.25)),
+                ),
+                child: Text(
+                  file.fileTag!,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: isLight ? const Color(0xFF4338CA) : Colors.indigo.shade300,
+                  ),
+                ),
+              ),
+            ],
+          ],
         ),
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 4.0),

@@ -6,6 +6,10 @@ class UserProfile {
   final String? driveFolderId;
   final bool isFolderVerified;
   final String? googleRefreshToken;
+  final bool notifyOnDownload;
+  final String? downloadWebhookUrl;
+  final String? telegramBotToken;
+  final String? telegramChatId;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -17,6 +21,10 @@ class UserProfile {
     this.driveFolderId,
     required this.isFolderVerified,
     this.googleRefreshToken,
+    this.notifyOnDownload = false,
+    this.downloadWebhookUrl,
+    this.telegramBotToken,
+    this.telegramChatId,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -30,6 +38,10 @@ class UserProfile {
       driveFolderId: json['drive_folder_id'] as String?,
       isFolderVerified: json['is_folder_verified'] as bool? ?? false,
       googleRefreshToken: json['google_refresh_token'] as String?,
+      notifyOnDownload: json['notify_on_download'] as bool? ?? false,
+      downloadWebhookUrl: json['download_webhook_url'] as String?,
+      telegramBotToken: json['telegram_bot_token'] as String?,
+      telegramChatId: json['telegram_chat_id'] as String?,
       createdAt: DateTime.parse(json['created_at'] as String),
       updatedAt: DateTime.parse(json['updated_at'] as String),
     );

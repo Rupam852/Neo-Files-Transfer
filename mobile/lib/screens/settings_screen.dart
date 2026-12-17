@@ -24,8 +24,13 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   final _folderIdController = TextEditingController();
+  final _webhookUrlController = TextEditingController();
+  final _telegramTokenController = TextEditingController();
+  final _telegramChatIdController = TextEditingController();
   final _client = Supabase.instance.client;
   bool _isSaving = false;
+  bool _notifyOnDownload = false;
+  bool _savingWebhook = false;
   String? _validationError;
   List<Map<String, dynamic>> _b2Nodes = [];
   bool _loadingB2 = false;
@@ -35,7 +40,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.initState();
     final authService = Provider.of<AuthService>(context, listen: false);
     _folderIdController.text = authService.profile?.driveFolderId ?? '';
+    _notifyOnDownload = authService.profile?.notifyOnDownload ?? false;
+    _webhookUrlController.text = authService.profile?.downloadWebhookUrl ?? '';
+    _telegramTokenController.text = authService.profile?.telegramBotToken ?? '';
+    _telegramChatIdController.text = authService.profile?.telegramChatId ?? '';
     _loadB2Nodes();
+  }
+
+  Future<void> _saveWebhookSettings() async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return;
+    setState(() => _savingWebhook = true);
+    try {
+      await _client.from('user_profiles').update({
+        'notify_on_download': _notifyOnDownload,
+        'download_webhook_url': _webhookUrlController.text.trim().isEmpty ? null : _webhookUrlController.text.trim(),
+        'telegram_bot_token': _telegramTokenController.text.trim().isEmpty ? null : _telegramTokenController.text.trim(),
+        'telegram_chat_id': _telegramChatIdController.text.trim().isEmpty ? null : _telegramChatIdController.text.trim(),
+      }).eq('id', userId);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Download alert settings saved!')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to save alert settings: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _savingWebhook = false);
+    }
   }
 
   Future<void> _loadB2Nodes() async {
@@ -1296,6 +1332,85 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   );
                 },
+              ),
+              const SizedBox(height: 16),
+
+              // Download Alerts (Discord / Telegram)
+              Container(
+                padding: const EdgeInsets.all(18.0),
+                decoration: BoxDecoration(
+                  color: cardBg,
+                  borderRadius: BorderRadius.circular(16.0),
+                  border: Border.all(color: cardBorder),
+                  boxShadow: cardShadow,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Download Alerts (Discord / Telegram)',
+                                style: TextStyle(
+                                  color: titleTextColor,
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Instant webhook alert when someone downloads your file',
+                                style: TextStyle(color: subtitleTextColor, fontSize: 11.5),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Switch(
+                          value: _notifyOnDownload,
+                          onChanged: (v) => setState(() => _notifyOnDownload = v),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _webhookUrlController,
+                      decoration: const InputDecoration(
+                        labelText: 'Discord / Custom Webhook URL',
+                        hintText: 'https://discord.com/api/webhooks/...',
+                        isDense: true,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: _telegramTokenController,
+                      obscureText: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Telegram Bot Token (Optional)',
+                        isDense: true,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: _telegramChatIdController,
+                      decoration: const InputDecoration(
+                        labelText: 'Telegram Chat ID (Optional)',
+                        isDense: true,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: _savingWebhook ? null : _saveWebhookSettings,
+                        child: Text(_savingWebhook ? 'Saving...' : 'Save Alert Settings'),
+                      ),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 28),
 

@@ -52,6 +52,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   final TextEditingController _renameController = TextEditingController();
   final TextEditingController _folderNameController = TextEditingController();
   String _searchQuery = '';
+  String _tagFilter = 'all';
+  bool _isGridView = false;
   int _currentTab = 0;
   bool _isFabVisible = true;
 
@@ -574,11 +576,59 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     if (validFiles.isEmpty) return;
 
-    // Show transfer manager sheet immediately so user sees Preparing UI instantly
-    TransferManagerSheet.show(context);
-
+    final fileService = Provider.of<FileService>(context, listen: false);
     for (final picked in validFiles) {
       final file = File(picked.path!);
+      final existing = fileService.files.where(
+        (ef) => !ef.isFolder && ef.fileName.toLowerCase() == picked.name.toLowerCase(),
+      ).firstOrNull;
+
+      if (existing != null && mounted) {
+        final choice = await showDialog<String>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Duplicate File Detected'),
+            content: Text(
+              '${picked.name} already exists (v${existing.currentVersionNum}). How would you like to proceed?',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, 'skip'),
+                child: const Text('Skip'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, 'copy'),
+                child: const Text('Keep Both'),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.pop(ctx, 'version'),
+                child: Text('New Version (v${existing.currentVersionNum + 1})'),
+              ),
+            ],
+          ),
+        );
+        if (choice == 'skip' || choice == null) continue;
+        if (choice == 'version') {
+          try {
+            await fileService.uploadFileVersion(
+              fileRecord: existing,
+              newFile: file,
+              fileName: picked.name,
+              cancelToken: CancelToken(),
+              onProgress: (_, [__]) {},
+            );
+            if (mounted) {
+              _showSuccessSnackBar('Updated ${existing.fileName} to v${existing.currentVersionNum + 1}');
+              fileService.loadFiles(_currentFolder?.id);
+            }
+          } catch (e) {
+            if (mounted) _showWarningSnackBar('Version upload failed: $e');
+          }
+          continue;
+        }
+      }
+
+      if (mounted) TransferManagerSheet.show(context);
       transferService.startUpload(
         file: file,
         fileName: picked.name,
@@ -1371,10 +1421,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final titleTextColor = isLight ? const Color(0xFF0F172A) : Colors.white;
     final iconColor = isLight ? const Color(0xFF475569) : Colors.white;
 
-    // Apply search filter
+    // Apply search & tag filter, sorting folders and starred files first
     final filteredFiles = fileService.files.where((f) {
-      return f.fileName.toLowerCase().contains(_searchQuery.toLowerCase());
-    }).toList();
+      final matchesSearch = f.fileName.toLowerCase().contains(_searchQuery.toLowerCase());
+      if (!matchesSearch) return false;
+      if (_tagFilter == 'all') return true;
+      if (_tagFilter == 'starred') return f.isStarred;
+      return f.fileTag == _tagFilter;
+    }).toList()
+      ..sort((a, b) {
+        if (a.isFolder && !b.isFolder) return -1;
+        if (!a.isFolder && b.isFolder) return 1;
+        if (a.isStarred && !b.isStarred) return -1;
+        if (!a.isStarred && b.isStarred) return 1;
+        return 0;
+      });
 
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
@@ -1716,50 +1777,109 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ? Column(
                           children: [
                             // Search Bar & Info card
+                            // Search bar + List/Grid toggle
                             Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 12.0),
-                              child: TextFormField(
-                                controller: _searchController,
-                                focusNode: _searchFocusNode,
-                                style: TextStyle(color: titleTextColor, fontSize: 13.5),
-                                textInputAction: TextInputAction.search,
-                                onFieldSubmitted: (_) => _searchFocusNode.unfocus(),
-                                onChanged: (val) => setState(() => _searchQuery = val),
-                                decoration: InputDecoration(
-                                  prefixIcon: Icon(LucideIcons.search, color: isLight ? const Color(0xFF94A3B8) : Colors.white38, size: 16),
-                                  suffixIcon: _searchQuery.isNotEmpty
-                                      ? IconButton(
-                                          icon: Icon(LucideIcons.x, color: isLight ? const Color(0xFF64748B) : Colors.white54, size: 16),
-                                          tooltip: 'Clear search',
-                                          splashRadius: 18,
-                                          onPressed: () {
-                                            setState(() {
-                                              _searchController.clear();
-                                              _searchQuery = '';
-                                            });
-                                            _searchFocusNode.unfocus();
-                                          },
-                                        )
-                                      : null,
-                                  hintText: 'Search files and folders...',
-                                  hintStyle: TextStyle(color: isLight ? const Color(0xFF94A3B8) : Colors.white30, fontSize: 12.5),
-                                  filled: true,
-                                  fillColor: searchBg,
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                    borderSide: BorderSide(color: searchBorder),
+                              padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 10.0),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: TextFormField(
+                                      controller: _searchController,
+                                      focusNode: _searchFocusNode,
+                                      style: TextStyle(color: titleTextColor, fontSize: 13.5),
+                                      textInputAction: TextInputAction.search,
+                                      onFieldSubmitted: (_) => _searchFocusNode.unfocus(),
+                                      onChanged: (val) => setState(() => _searchQuery = val),
+                                      decoration: InputDecoration(
+                                        prefixIcon: Icon(LucideIcons.search, color: isLight ? const Color(0xFF94A3B8) : Colors.white38, size: 16),
+                                        suffixIcon: _searchQuery.isNotEmpty
+                                            ? IconButton(
+                                                icon: Icon(LucideIcons.x, color: isLight ? const Color(0xFF64748B) : Colors.white54, size: 16),
+                                                tooltip: 'Clear search',
+                                                splashRadius: 18,
+                                                onPressed: () {
+                                                  setState(() {
+                                                    _searchController.clear();
+                                                    _searchQuery = '';
+                                                  });
+                                                  _searchFocusNode.unfocus();
+                                                },
+                                              )
+                                            : null,
+                                        hintText: 'Search files and folders...',
+                                        hintStyle: TextStyle(color: isLight ? const Color(0xFF94A3B8) : Colors.white30, fontSize: 12.5),
+                                        filled: true,
+                                        fillColor: searchBg,
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(12),
+                                          borderSide: BorderSide(color: searchBorder),
+                                        ),
+                                        enabledBorder: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(12),
+                                          borderSide: BorderSide(color: searchBorder),
+                                        ),
+                                        focusedBorder: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(12),
+                                          borderSide: const BorderSide(color: Color(0xFF4F46E5)),
+                                        ),
+                                      ),
+                                    ),
                                   ),
-                                  enabledBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                    borderSide: BorderSide(color: searchBorder),
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    decoration: BoxDecoration(
+                                      color: searchBg,
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(color: searchBorder),
+                                    ),
+                                    child: IconButton(
+                                      icon: Icon(
+                                        _isGridView ? LucideIcons.list : LucideIcons.layoutGrid,
+                                        color: titleTextColor,
+                                        size: 18,
+                                      ),
+                                      tooltip: _isGridView ? 'List View' : 'Grid View',
+                                      onPressed: () => setState(() => _isGridView = !_isGridView),
+                                    ),
                                   ),
-                                  focusedBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                    borderSide: const BorderSide(color: Color(0xFF4F46E5)),
-                                  ),
-                                ),
+                                ],
                               ),
                             ),
+
+                            // Filter Chips (All, Starred, Tags)
+                            SizedBox(
+                              height: 36,
+                              child: ListView(
+                                scrollDirection: Axis.horizontal,
+                                padding: const EdgeInsets.symmetric(horizontal: 20.0),
+                                children: [
+                                  for (final item in [
+                                    ('all', 'All'),
+                                    ('starred', '★ Starred'),
+                                    ('Beta', 'Beta'),
+                                    ('Release', 'Release'),
+                                    ('Backup', 'Backup'),
+                                    ('Important', 'Important'),
+                                  ])
+                                    Padding(
+                                      padding: const EdgeInsets.only(right: 8.0),
+                                      child: ChoiceChip(
+                                        label: Text(item.$2, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
+                                        selected: _tagFilter == item.$1,
+                                        onSelected: (_) => setState(() => _tagFilter = item.$1),
+                                        selectedColor: const Color(0xFF4F46E5),
+                                        labelStyle: TextStyle(
+                                          color: _tagFilter == item.$1 ? Colors.white : titleTextColor,
+                                        ),
+                                        backgroundColor: searchBg,
+                                        side: BorderSide(color: _tagFilter == item.$1 ? const Color(0xFF4F46E5) : searchBorder),
+                                        visualDensity: VisualDensity.compact,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 4),
 
                             // Download Progress overlay banner
                             if (_downloadingFileName.isNotEmpty) ...[
@@ -1791,54 +1911,74 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             // Breadcrumb path navigation bar
                             _buildBreadcrumbs(isLight),
 
-                            // Files view list
+                            // Files view list / grid
                             Expanded(
                               child: fileService.isLoading
                                   ? const Center(child: CircularProgressIndicator(color: Color(0xFF4F46E5)))
                                   : filteredFiles.isEmpty
                                       ? _buildEmptyState(isLight)
-                                      : ListView.builder(
-                                          key: PageStorageKey('my_files_list_${_currentFolder?.id ?? "root"}'),
-                                          padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                                          itemCount: filteredFiles.length,
-                                          itemBuilder: (context, index) {
-                                            final file = filteredFiles[index];
-                                            final isSelected = _selectedFileIds.contains(file.id);
-                                            return FileListItem(
-                                              file: file,
-                                              isSelectionMode: _isSelectionMode,
-                                              isSelected: isSelected,
-                                              onLongPress: () {
-                                                if (!_isSelectionMode) {
-                                                  _enterSelectionMode(file);
-                                                } else {
-                                                  _toggleFileSelection(file);
-                                                }
+                                      : _isGridView
+                                          ? GridView.builder(
+                                              key: PageStorageKey('my_files_grid_${_currentFolder?.id ?? "root"}'),
+                                              padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 4.0),
+                                              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                                                crossAxisCount: 2,
+                                                crossAxisSpacing: 12,
+                                                mainAxisSpacing: 12,
+                                                childAspectRatio: 0.92,
+                                              ),
+                                              itemCount: filteredFiles.length,
+                                              itemBuilder: (context, index) {
+                                                final file = filteredFiles[index];
+                                                final isSelected = _selectedFileIds.contains(file.id);
+                                                return _buildGridFileCard(file, isSelected, isLight);
                                               },
-                                              onTap: () {
-                                                if (_isSelectionMode) {
-                                                  _toggleFileSelection(file);
-                                                } else {
-                                                  if (file.isFolder) {
-                                                    _navigateToFolder(file);
-                                                  } else {
-                                                    _handlePreview(file);
-                                                  }
-                                                }
+                                            )
+                                          : ListView.builder(
+                                              key: PageStorageKey('my_files_list_${_currentFolder?.id ?? "root"}'),
+                                              padding: const EdgeInsets.symmetric(horizontal: 20.0),
+                                              itemCount: filteredFiles.length,
+                                              itemBuilder: (context, index) {
+                                                final file = filteredFiles[index];
+                                                final isSelected = _selectedFileIds.contains(file.id);
+                                                return FileListItem(
+                                                  file: file,
+                                                  isSelectionMode: _isSelectionMode,
+                                                  isSelected: isSelected,
+                                                  onLongPress: () {
+                                                    if (!_isSelectionMode) {
+                                                      _enterSelectionMode(file);
+                                                    } else {
+                                                      _toggleFileSelection(file);
+                                                    }
+                                                  },
+                                                  onTap: () {
+                                                    if (_isSelectionMode) {
+                                                      _toggleFileSelection(file);
+                                                    } else {
+                                                      if (file.isFolder) {
+                                                        _navigateToFolder(file);
+                                                      } else {
+                                                        _handlePreview(file);
+                                                      }
+                                                    }
+                                                  },
+                                                  onActionSelected: (action) {
+                                                    if (action == 'preview') _handlePreview(file);
+                                                    if (action == 'share_file') _handleShareFile(file);
+                                                    if (action == 'rename') _handleRename(file);
+                                                    if (action == 'share') _handleToggleSharing(file);
+                                                    if (action == 'download') _handleDownload(file);
+                                                    if (action == 'manage_versions') _handleManageVersions(file);
+                                                    if (action == 'version_api') _handleGetVersionApi(file);
+                                                    if (action == 'toggle_star') _handleToggleStar(file);
+                                                    if (action == 'set_tag') _handleSetTag(file);
+                                                    if (action == 'file_info') _showFileInfoSheet(file);
+                                                    if (action == 'delete') _handleDelete(file);
+                                                  },
+                                                );
                                               },
-                                              onActionSelected: (action) {
-                                                if (action == 'preview') _handlePreview(file);
-                                                if (action == 'share_file') _handleShareFile(file);
-                                                if (action == 'rename') _handleRename(file);
-                                                if (action == 'share') _handleToggleSharing(file);
-                                                if (action == 'download') _handleDownload(file);
-                                                if (action == 'manage_versions') _handleManageVersions(file);
-                                                if (action == 'version_api') _handleGetVersionApi(file);
-                                                if (action == 'delete') _handleDelete(file);
-                                              },
-                                            );
-                                          },
-                                        ),
+                                            ),
                             ),
                           ],
                         )
@@ -2429,6 +2569,284 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         );
       },
+    );
+  }
+
+  Future<void> _handleToggleStar(SharedFile file) async {
+    final fileService = Provider.of<FileService>(context, listen: false);
+    try {
+      await fileService.toggleStar(file);
+      if (mounted) {
+        _showSuccessSnackBar(file.isStarred ? 'Removed from Starred' : 'Pinned to Starred Files');
+      }
+    } catch (e) {
+      if (mounted) _showErrorSnackBar('Failed to update star: $e');
+    }
+  }
+
+  Future<void> _handleSetTag(SharedFile file) async {
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    final fileService = Provider.of<FileService>(context, listen: false);
+    const tags = ['Beta', 'Release', 'Backup', 'Important'];
+    await showModalBottomSheet(
+      context: context,
+      backgroundColor: isLight ? Colors.white : const Color(0xFF0F172A),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(20, 16, 20, MediaQuery.of(ctx).padding.bottom + 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Set Label for ${file.fileName}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.bold,
+                color: isLight ? const Color(0xFF0F172A) : Colors.white,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: tags.map((t) {
+                final active = file.fileTag == t;
+                return ChoiceChip(
+                  label: Text(t),
+                  selected: active,
+                  onSelected: (_) async {
+                    Navigator.pop(ctx);
+                    await fileService.updateFileTag(file, t);
+                    if (mounted) {
+                      _showSuccessSnackBar(active ? 'Label removed' : 'Tagged as $t');
+                    }
+                  },
+                );
+              }).toList(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showFileInfoSheet(SharedFile file) {
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    final titleColor = isLight ? const Color(0xFF0F172A) : Colors.white;
+    final subColor = isLight ? const Color(0xFF64748B) : Colors.grey.shade400;
+    final cardColor = isLight ? const Color(0xFFF8FAFC) : const Color(0xFF1E293B).withOpacity(0.5);
+
+    String fmtSize(int bytes) {
+      if (bytes <= 0) return '0 B';
+      const suffixes = ['B', 'KB', 'MB', 'GB', 'TB'];
+      var i = 0;
+      double d = bytes.toDouble();
+      while (d >= 1024 && i < suffixes.length - 1) {
+        d /= 1024;
+        i++;
+      }
+      return '${d.toStringAsFixed(1)} ${suffixes[i]}';
+    }
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: isLight ? Colors.white : const Color(0xFF0F172A),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) {
+        Widget infoTile(String label, String value) => Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: cardColor,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: isLight ? const Color(0xFFE2E8F0) : Colors.white10),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(label, style: TextStyle(fontSize: 11, color: subColor)),
+                  const SizedBox(height: 3),
+                  Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: titleColor)),
+                ],
+              ),
+            );
+
+        return Padding(
+          padding: EdgeInsets.fromLTRB(20, 16, 20, MediaQuery.of(ctx).padding.bottom + 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(file.fileName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: titleColor)),
+              const SizedBox(height: 14),
+              GridView.count(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisCount: 2,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+                childAspectRatio: 2.3,
+                children: [
+                  infoTile('File Size', file.isFolder ? 'Folder' : fmtSize(file.fileSize)),
+                  infoTile('Current Version', file.isFolder ? '—' : 'v${file.currentVersionNum}'),
+                  infoTile('Created Date', DateFormat('MMM dd, yyyy').format(file.createdAt)),
+                  infoTile('Modified Date', file.modifiedAt != null ? DateFormat('MMM dd, yyyy').format(file.modifiedAt!) : '—'),
+                  infoTile('Status', file.sharingStatus.toUpperCase()),
+                  infoTile('Downloads', '${file.downloadCount}'),
+                  infoTile('Label / Tag', file.fileTag ?? 'None'),
+                  infoTile('Storage', file.storageProvider.toUpperCase()),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildGridFileCard(SharedFile file, bool isSelected, bool isLight) {
+    final titleColor = isLight ? const Color(0xFF0F172A) : Colors.white;
+    final subColor = isLight ? const Color(0xFF64748B) : Colors.grey.shade400;
+
+    String fmtSize(int bytes) {
+      if (bytes <= 0) return '0 B';
+      const suffixes = ['B', 'KB', 'MB', 'GB', 'TB'];
+      var i = 0;
+      double d = bytes.toDouble();
+      while (d >= 1024 && i < suffixes.length - 1) {
+        d /= 1024;
+        i++;
+      }
+      return '${d.toStringAsFixed(1)} ${suffixes[i]}';
+    }
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: () {
+        if (_isSelectionMode) {
+          _toggleFileSelection(file);
+        } else if (file.isFolder) {
+          _navigateToFolder(file);
+        } else {
+          _handlePreview(file);
+        }
+      },
+      onLongPress: () {
+        if (!_isSelectionMode) {
+          _enterSelectionMode(file);
+        } else {
+          _toggleFileSelection(file);
+        }
+      },
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? (isLight ? const Color(0xFFEEF2FF) : const Color(0xFF1E1B4B).withOpacity(0.5))
+              : (isLight ? Colors.white : const Color(0xFF0B1329).withOpacity(0.6)),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isSelected
+                ? const Color(0xFF4F46E5)
+                : (isLight ? const Color(0xFFE2E8F0) : Colors.white.withOpacity(0.08)),
+            width: isSelected ? 1.8 : 1.0,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Icon(
+                  file.isFolder ? LucideIcons.folder : LucideIcons.file,
+                  color: file.isFolder ? Colors.amber.shade400 : const Color(0xFF6366F1),
+                  size: 24,
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (file.isStarred)
+                      Icon(Icons.star_rounded, size: 16, color: Colors.amber.shade400),
+                    const SizedBox(width: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: file.sharingStatus == 'public'
+                            ? const Color(0xFF10B981).withOpacity(0.15)
+                            : const Color(0xFFF59E0B).withOpacity(0.15),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        file.sharingStatus,
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w600,
+                          color: file.sharingStatus == 'public' ? const Color(0xFF10B981) : const Color(0xFFF59E0B),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  file.fileName,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: titleColor),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  file.isFolder ? 'Folder' : '${fmtSize(file.fileSize)} • v${file.currentVersionNum}',
+                  style: TextStyle(fontSize: 11, color: subColor),
+                ),
+              ],
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                InkWell(
+                  onTap: () => _showFileInfoSheet(file),
+                  child: Icon(LucideIcons.info, size: 16, color: subColor),
+                ),
+                InkWell(
+                  onTap: () => _handleToggleStar(file),
+                  child: Icon(
+                    file.isStarred ? Icons.star_rounded : LucideIcons.star,
+                    size: 16,
+                    color: file.isStarred ? Colors.amber.shade400 : subColor,
+                  ),
+                ),
+                InkWell(
+                  onTap: () => _handleShareFile(file),
+                  child: Icon(LucideIcons.share2, size: 16, color: const Color(0xFF6366F1)),
+                ),
+                if (!file.isFolder)
+                  InkWell(
+                    onTap: () => _handleManageVersions(file),
+                    child: Icon(LucideIcons.history, size: 16, color: Colors.indigo.shade300),
+                  ),
+                InkWell(
+                  onTap: () => _handleDelete(file),
+                  child: const Icon(LucideIcons.trash2, size: 16, color: Colors.redAccent),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
