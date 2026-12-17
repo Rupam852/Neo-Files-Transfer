@@ -370,71 +370,41 @@ export default {
       const proxyBase = (env?.PROXY_URL || "https://api.neofilestransfer.site").replace(/\/+$/, "")
 
       const b2Headers = clientRange ? { Range: clientRange } : {}
-      const edgeCache = !customLink?.is_one_time && typeof caches !== "undefined" ? caches.default : null
-      const cacheUrl = `https://download.neofilestransfer.site/__b2_cache/${encodeURIComponent(activeNodeId)}/${encodeURIComponent(activeB2Key)}`
 
-      let driveRes = null
-      let edgeCacheStatus = "BYPASS"
-
-      if (edgeCache) {
-        const cacheLookupReq = new Request(cacheUrl, clientRange ? { headers: { Range: clientRange } } : undefined)
-        const cachedMatch = await edgeCache.match(cacheLookupReq)
-        if (cachedMatch) {
-          driveRes = cachedMatch
-          edgeCacheStatus = "HIT"
+      // Fast path: Sign B2 S3 URL directly at the Cloudflare Edge (0 Render Proxy hops)
+      let signed_url = null
+      if (env?.SUPABASE_SERVICE_ROLE_KEY) {
+        try {
+          const node = await getStorageNodeDirect(sbUrl, env.SUPABASE_SERVICE_ROLE_KEY, activeNodeId)
+          if (node) {
+            signed_url = await signB2GetUrl(node, activeB2Key, env?.B2_ENCRYPTION_KEY, 300)
+          }
+        } catch (edgeSignErr) {
+          console.warn("Edge B2 sign fallback to proxy:", edgeSignErr.message)
         }
       }
 
-      if (!driveRes) {
-        // Fast path: Sign B2 S3 URL directly at the Cloudflare Edge (0 Render Proxy hops)
-        let signed_url = null
-        if (env?.SUPABASE_SERVICE_ROLE_KEY) {
-          try {
-            const node = await getStorageNodeDirect(sbUrl, env.SUPABASE_SERVICE_ROLE_KEY, activeNodeId)
-            if (node) {
-              signed_url = await signB2GetUrl(node, activeB2Key, env?.B2_ENCRYPTION_KEY, 300)
-            }
-          } catch (edgeSignErr) {
-            console.warn("Edge B2 sign fallback to proxy:", edgeSignErr.message)
-          }
+      // Fallback path: Render Proxy /b2/signed-url (if Worker secrets not yet configured)
+      if (!signed_url) {
+        const signHeaders = {}
+        if (env?.CF_WORKER_INTERNAL_SECRET) {
+          signHeaders["x-worker-secret"] = env.CF_WORKER_INTERNAL_SECRET
         }
-
-        // Fallback path: Render Proxy /b2/signed-url (if Worker secrets not yet configured)
-        if (!signed_url) {
-          const signHeaders = {}
-          if (env?.CF_WORKER_INTERNAL_SECRET) {
-            signHeaders["x-worker-secret"] = env.CF_WORKER_INTERNAL_SECRET
-          }
-          const signRes = await fetch(
-            `${proxyBase}/b2/signed-url?node_id=${encodeURIComponent(activeNodeId)}&object_key=${encodeURIComponent(activeB2Key)}`,
-            { headers: signHeaders }
-          )
-          if (!signRes.ok) {
-            return Response.redirect(`${proxyBase}/download-file?${url.searchParams.toString()}`, 302)
-          }
-          const signData = await signRes.json()
-          signed_url = signData.signed_url
-        }
-
-        driveRes = await fetch(signed_url, { headers: b2Headers })
-        edgeCacheStatus = edgeCache ? "MISS" : "BYPASS"
-
-        if (!driveRes.ok && driveRes.status !== 206) {
+        const signRes = await fetch(
+          `${proxyBase}/b2/signed-url?node_id=${encodeURIComponent(activeNodeId)}&object_key=${encodeURIComponent(activeB2Key)}`,
+          { headers: signHeaders }
+        )
+        if (!signRes.ok) {
           return Response.redirect(`${proxyBase}/download-file?${url.searchParams.toString()}`, 302)
         }
+        const signData = await signRes.json()
+        signed_url = signData.signed_url
+      }
 
-        // Store full 200 OK responses (<= 512 MB) in Cloudflare Edge Cache for ultra-fast repeat downloads
-        const contentLen = Number(driveRes.headers.get("content-length") || file.file_size || 0)
-        if (edgeCache && !clientRange && driveRes.status === 200 && contentLen > 0 && contentLen <= 512 * 1024 * 1024 && ctx?.waitUntil) {
-          const cacheHeaders = new Headers(driveRes.headers)
-          cacheHeaders.set("Cache-Control", "public, max-age=86400")
-          cacheHeaders.delete("Set-Cookie")
-          const resForCache = new Response(driveRes.clone().body, {
-            status: 200,
-            headers: cacheHeaders,
-          })
-          ctx.waitUntil(edgeCache.put(cacheUrl, resForCache).catch(() => {}))
-        }
+      const driveRes = await fetch(signed_url, { headers: b2Headers })
+
+      if (!driveRes.ok && driveRes.status !== 206) {
+        return Response.redirect(`${proxyBase}/download-file?${url.searchParams.toString()}`, 302)
       }
 
       // 4. Build high-performance streaming response headers
@@ -443,7 +413,6 @@ export default {
       resHeaders.set("Content-Type", file.mime_type || driveRes.headers.get("content-type") || "application/octet-stream")
       resHeaders.set("Cache-Control", "no-cache, no-store, must-revalidate")
       resHeaders.set("X-Storage-Provider", "b2")
-      resHeaders.set("X-Edge-Cache", edgeCacheStatus)
 
       for (const [k, v] of Object.entries(corsHeaders)) {
         resHeaders.set(k, v)
