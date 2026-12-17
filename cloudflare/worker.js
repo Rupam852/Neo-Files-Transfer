@@ -92,7 +92,7 @@ function inferRegion(endpoint, fallback = "us-west-004") {
 
 async function signB2GetUrl(node, objectKey, encryptionSecret, expiresIn = 300) {
   const endpointUrl = new URL(normalizeEndpoint(node.endpoint))
-  const host = `${node.bucket_name}.${endpointUrl.host}`
+  const host = endpointUrl.host.toLowerCase()
   const region = node.region || inferRegion(node.endpoint)
   const accessKeyId = node.key_id
   const secretAccessKey = await decryptB2AppKey(node.app_key, encryptionSecret)
@@ -101,7 +101,8 @@ async function signB2GetUrl(node, objectKey, encryptionSecret, expiresIn = 300) 
   const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, "")
   const dateStamp = amzDate.slice(0, 8)
   const cleanKey = objectKey.replace(/^\/+/, "")
-  const canonicalUri = "/" + cleanKey.split("/").map(awsUriEncode).join("/")
+  const encodedKey = cleanKey.split("/").map(awsUriEncode).join("/")
+  const canonicalUri = `/${awsUriEncode(node.bucket_name)}/${encodedKey}`
 
   const params = [
     ["X-Amz-Algorithm", "AWS4-HMAC-SHA256"],
