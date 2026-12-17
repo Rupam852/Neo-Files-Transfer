@@ -453,9 +453,17 @@ export default function SettingsPage() {
         <div className="space-y-6">
         <div className="bg-card border border-border rounded-2xl p-5 sm:p-6 max-w-xl space-y-5">
           <div className="flex items-center gap-4 pb-5 border-b border-border">
-            <div className="w-14 h-14 rounded-2xl bg-primary/15 border border-primary/25 text-primary flex items-center justify-center text-xl font-bold flex-shrink-0">
-              {(displayName || profile?.email || 'U').charAt(0).toUpperCase()}
-            </div>
+            {profile?.avatar_url ? (
+              <img
+                src={profile.avatar_url}
+                alt={displayName || 'Profile'}
+                className="w-14 h-14 rounded-2xl object-cover ring-2 ring-primary/25 flex-shrink-0"
+              />
+            ) : (
+              <div className="w-14 h-14 rounded-2xl bg-primary/15 border border-primary/25 text-primary flex items-center justify-center text-xl font-bold flex-shrink-0">
+                {(displayName || profile?.email || 'U').charAt(0).toUpperCase()}
+              </div>
+            )}
             <div className="min-w-0 flex-1">
               <h3 className="font-semibold text-foreground text-base truncate">{displayName || 'NeoFiles User'}</h3>
               <p className="text-xs text-muted-foreground truncate">{profile?.email}</p>
