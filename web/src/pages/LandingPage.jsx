@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../services/supabase'
 import toast from 'react-hot-toast'
 import { generateDirectDownloadUrl } from '../utils/helpers'
+import ThemeToggle from '../components/ThemeToggle'
 import { 
   Cloud, Shield, Link2, ArrowRight, AlertTriangle, 
   LogIn, UserCheck, HardDrive, Share2, Layers, CheckCircle2,
@@ -244,7 +245,7 @@ export default function LandingPage() {
         {/* Grid */}
         <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff02_1px,transparent_1px),linear-gradient(to_bottom,#ffffff02_1px,transparent_1px)] bg-[size:32px_32px]" />
         {/* Radial vignette */}
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,transparent_60%,#030712_100%)]" />
+        <div className="absolute inset-0 dark:bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,transparent_60%,#030712_100%)]" />
       </div>
 
       {/* ─── HEADER ──────────────────────────────────────── */}
@@ -260,26 +261,27 @@ export default function LandingPage() {
             </span>
           </div>
 
-          <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-gray-400">
+          <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-muted-foreground">
             {['#features', '#how-it-works', '#security'].map((href, i) => {
               const labels = ['Features', 'How It Works', 'Security']
               return (
-                <a key={href} href={href} className="hover:text-white transition-colors duration-200 relative group">
+                <a key={href} href={href} className="hover:text-foreground transition-colors duration-200 relative group">
                   {labels[i]}
                   <span className="absolute -bottom-1 left-0 w-0 h-[1.5px] bg-gradient-to-r from-indigo-400 to-purple-400 group-hover:w-full transition-all duration-300 rounded-full" />
                 </a>
               )
             })}
-            <Link to="/privacy" className="hover:text-white transition-colors duration-200 relative group">
+            <Link to="/privacy" className="hover:text-foreground transition-colors duration-200 relative group">
               Privacy
               <span className="absolute -bottom-1 left-0 w-0 h-[1.5px] bg-gradient-to-r from-indigo-400 to-purple-400 group-hover:w-full transition-all duration-300 rounded-full" />
             </Link>
           </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
+            <ThemeToggle />
             <Link
               to="/login"
-              className="px-4 py-2 bg-white/5 hover:bg-white/10 text-white border border-white/10 hover:border-white/20 rounded-xl text-sm font-semibold transition-all duration-200 flex items-center gap-2"
+              className="px-4 py-2 bg-secondary/80 hover:bg-secondary text-foreground border border-border rounded-xl text-sm font-semibold transition-all duration-200 flex items-center gap-2"
             >
               <LogIn size={14} />
               Sign In
