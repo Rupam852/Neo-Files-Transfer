@@ -422,14 +422,6 @@ export default function DashboardLayout() {
               <Menu size={20} />
             </button>
             <div className="flex items-center gap-2 min-w-0">
-              <button
-                type="button"
-                onClick={() => navigateTab('dashboard')}
-                className="hidden sm:inline-flex items-center text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
-              >
-                Console
-              </button>
-              <span className="hidden sm:inline text-muted-foreground/50 text-xs">/</span>
               {(() => {
                 const activeNav = navItems.find(n => n.id === currentTab)
                 const ActiveIcon = activeNav?.icon || Files
