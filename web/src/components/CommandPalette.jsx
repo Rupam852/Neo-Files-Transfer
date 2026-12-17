@@ -137,9 +137,14 @@ export default function CommandPalette({ open, onClose, onNavigate }) {
           )}
 
           <div>
-            <p className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Files {loading ? '(Loading...)' : `(${matchedFiles.length}${allMatchedFiles.length > matchedFiles.length ? ` of ${allMatchedFiles.length}` : ''})`}
-            </p>
+            <div className="px-3 py-1 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <span>
+                File Versions {loading ? '(Loading...)' : `(${matchedFiles.length}${allMatchedFiles.length > matchedFiles.length ? ` of ${allMatchedFiles.length}` : ''})`}
+              </span>
+              <span className="text-[10px] font-medium normal-case tracking-normal text-muted-foreground/80">
+                Click to manage versions
+              </span>
+            </div>
             {matchedFiles.length === 0 && !loading ? (
               <p className="px-3 py-4 text-xs text-muted-foreground text-center">No matching files found</p>
             ) : (
@@ -148,7 +153,7 @@ export default function CommandPalette({ open, onClose, onNavigate }) {
                   <button
                     key={file.id}
                     onClick={() => go(file.is_folder ? 'files' : 'versions', file.is_folder ? null : file.id)}
-                    className="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-sm text-foreground hover:bg-muted transition-colors text-left"
+                    className="group w-full flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-sm text-foreground hover:bg-muted transition-colors text-left"
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
                       {file.is_folder
@@ -162,8 +167,11 @@ export default function CommandPalette({ open, onClose, onNavigate }) {
                         </span>
                       )}
                     </span>
-                    <span className="text-xs text-muted-foreground flex-shrink-0">
-                      {file.is_folder ? 'Folder' : formatFileSize(file.file_size || 0)}
+                    <span className="flex items-center gap-2 text-xs text-muted-foreground flex-shrink-0">
+                      <span className="hidden group-hover:inline text-[11px] text-primary font-medium">
+                        {file.is_folder ? 'Open Folder →' : 'Versions →'}
+                      </span>
+                      <span>{file.is_folder ? 'Folder' : formatFileSize(file.file_size || 0)}</span>
                     </span>
                   </button>
                 ))}
