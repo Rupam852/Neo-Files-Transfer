@@ -89,7 +89,7 @@ export default function SettingsPage() {
     try {
       const { data, error } = await supabase
         .from('storage_nodes')
-        .select('*')
+        .select('id, owner_user_id, label, endpoint, region, bucket_name, max_bytes, used_bytes, is_active, created_at')
         .eq('owner_user_id', profile.id)
         .order('created_at', { ascending: true })
       if (!error) setB2Nodes(data || [])
@@ -140,7 +140,7 @@ export default function SettingsPage() {
         region: testData.region,
         bucket_name: b2Form.bucket_name.trim(),
         key_id: b2Form.key_id.trim(),
-        app_key: b2Form.app_key.trim(),
+        app_key: testData.encrypted_app_key || b2Form.app_key.trim(),
         max_bytes: Math.round(maxGb * 1024 * 1024 * 1024),
       })
       if (insertErr) throw insertErr
@@ -253,7 +253,7 @@ export default function SettingsPage() {
             region: testData.region,
             bucket_name: migrateTargetForm.bucket_name.trim(),
             key_id: migrateTargetForm.key_id.trim(),
-            app_key: migrateTargetForm.app_key.trim(),
+            app_key: testData.encrypted_app_key || migrateTargetForm.app_key.trim(),
             max_bytes: Math.round(maxGb * 1024 * 1024 * 1024),
           })
           .select()

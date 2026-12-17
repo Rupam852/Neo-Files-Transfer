@@ -14,6 +14,7 @@ import {
   getB2ObjectStream,
   getB2SignedDownloadUrl,
   deleteB2Object,
+  encryptAppKey,
   normalizeEndpoint,
   inferRegion,
 } from './b2.js'
@@ -1005,6 +1006,7 @@ app.post('/storage-nodes/test', express.json(), async (req, res) => {
       success: true,
       endpoint: normalizedEndpoint,
       region: resolvedRegion,
+      encrypted_app_key: encryptAppKey(app_key.trim()),
       message: 'Connected to Backblaze B2 bucket successfully!',
     })
   } catch (error) {

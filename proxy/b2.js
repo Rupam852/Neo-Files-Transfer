@@ -1,3 +1,4 @@
+import crypto from 'crypto'
 import {
   S3Client,
   PutObjectCommand,
@@ -7,6 +8,53 @@ import {
   HeadBucketCommand,
 } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
+
+const ENC_PREFIX = 'enc:v1:'
+
+function getAesKey() {
+  const secret = process.env.B2_ENCRYPTION_KEY
+  if (!secret || !secret.trim()) return null
+  return crypto.createHash('sha256').update(secret.trim()).digest()
+}
+
+/**
+ * Encrypt a Backblaze B2 Application Key with AES-256-GCM if B2_ENCRYPTION_KEY is configured.
+ */
+export function encryptAppKey(plainKey) {
+  const raw = (plainKey || '').trim()
+  if (!raw || raw.startsWith(ENC_PREFIX)) return raw
+  const key = getAesKey()
+  if (!key) return raw
+  const iv = crypto.randomBytes(12)
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv)
+  const encrypted = Buffer.concat([cipher.update(raw, 'utf8'), cipher.final()])
+  const tag = cipher.getAuthTag()
+  return `${ENC_PREFIX}${iv.toString('hex')}:${tag.toString('hex')}:${encrypted.toString('hex')}`
+}
+
+/**
+ * Decrypt a stored Application Key if it has the enc:v1: prefix; otherwise return as-is (backward compatible).
+ */
+export function decryptAppKey(storedKey) {
+  if (!storedKey || typeof storedKey !== 'string') return storedKey
+  if (!storedKey.startsWith(ENC_PREFIX)) return storedKey
+  const key = getAesKey()
+  if (!key) {
+    throw new Error('B2_ENCRYPTION_KEY is missing on the proxy server to decrypt stored credentials.')
+  }
+  const parts = storedKey.slice(ENC_PREFIX.length).split(':')
+  if (parts.length !== 3) {
+    throw new Error('Invalid encrypted B2 credential format.')
+  }
+  const [ivHex, tagHex, dataHex] = parts
+  const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(ivHex, 'hex'))
+  decipher.setAuthTag(Buffer.from(tagHex, 'hex'))
+  const decrypted = Buffer.concat([
+    decipher.update(Buffer.from(dataHex, 'hex')),
+    decipher.final(),
+  ])
+  return decrypted.toString('utf8')
+}
 
 /**
  * Normalize an S3/Backblaze B2 endpoint URL so it always starts with https://
@@ -37,7 +85,7 @@ export function createS3ClientForNode(node) {
     region,
     credentials: {
       accessKeyId: node.key_id,
-      secretAccessKey: node.app_key,
+      secretAccessKey: decryptAppKey(node.app_key),
     },
     forcePathStyle: false,
   })

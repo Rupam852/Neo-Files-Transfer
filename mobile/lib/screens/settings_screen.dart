@@ -45,7 +45,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       final data = await _client
           .from('storage_nodes')
-          .select()
+          .select('id, owner_user_id, label, endpoint, region, bucket_name, max_bytes, used_bytes, is_active, created_at')
           .eq('owner_user_id', userId)
           .order('created_at', ascending: true);
       if (mounted) {
@@ -289,7 +289,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               'region': testData['region'],
                               'bucket_name': bucketCtrl.text.trim(),
                               'key_id': keyIdCtrl.text.trim(),
-                              'app_key': appKeyCtrl.text.trim(),
+                              'app_key': testData['encrypted_app_key'] ?? appKeyCtrl.text.trim(),
                               'max_bytes': maxGb * 1024 * 1024 * 1024,
                             })
                             .select()
@@ -434,7 +434,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           'region': data['region'],
                           'bucket_name': bucketCtrl.text.trim(),
                           'key_id': keyIdCtrl.text.trim(),
-                          'app_key': appKeyCtrl.text.trim(),
+                          'app_key': data['encrypted_app_key'] ?? appKeyCtrl.text.trim(),
                           'max_bytes': maxGb * 1024 * 1024 * 1024,
                         });
                         if (ctx.mounted) Navigator.pop(ctx);
