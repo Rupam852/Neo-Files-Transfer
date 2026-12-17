@@ -197,9 +197,10 @@ export default function FilesPage({ onViewVersions }) {
 
       if (isTyping || isAnyModalActive) return
 
-      if (e.key === '/' && !e.ctrlKey && !e.metaKey) {
+      if ((e.key === '/' || e.code === 'Slash') && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault()
         searchInputRef.current?.focus()
+        searchInputRef.current?.scrollIntoView({ block: 'nearest' })
         return
       }
 
@@ -1611,7 +1612,7 @@ export default function FilesPage({ onViewVersions }) {
           <input
             ref={searchInputRef}
             type="text"
-            placeholder="Search files... (/ or Ctrl+K)"
+            placeholder="Search files... (Press /)"
             className="input-field pl-10"
             value={search}
             onChange={e => setSearch(e.target.value)}
