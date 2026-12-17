@@ -812,7 +812,7 @@ class FileService extends ChangeNotifier {
     final userId = _authService.currentUser?.id;
     if (userId == null) return;
 
-    if (!file.isFolder) {
+    if (!file.isFolder && file.storageProvider != 'b2' && file.googleDriveFileId.isNotEmpty) {
       await _apiService.renameDriveFile(file.googleDriveFileId, newName);
     }
 

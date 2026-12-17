@@ -342,21 +342,24 @@ export default function FilesPage({ onViewVersions }) {
       } else {
         const { data: { session } } = await supabase.auth.getSession()
         const token = session?.access_token
-        const googleToken = localStorage.getItem('google_provider_token') || session?.provider_token || ''
+        const proxyUrl = (import.meta.env.VITE_PROXY_URL || 'https://api.neofilestransfer.site').replace(/\/$/, '')
         const itemsToDelete = files.filter(f => selectedIds.has(f.id))
 
         for (const item of itemsToDelete) {
-          try {
-            await fetch(
-              `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/delete-file`,
-              {
-                method: 'POST',
+          if (item.storage_provider === 'b2' && item.storage_node_id && item.b2_object_key) {
+            try {
+              await fetch(`${proxyUrl}/b2/object`, {
+                method: 'DELETE',
                 headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-                body: JSON.stringify({ file_id: item.google_drive_file_id, provider_token: googleToken }),
-              }
-            )
-          } catch (e) {
-            console.warn(`Drive delete error for ${item.file_name}:`, e)
+                body: JSON.stringify({
+                  node_id: item.storage_node_id,
+                  object_key: item.b2_object_key,
+                  file_size: item.file_size || 0,
+                }),
+              })
+            } catch (e) {
+              console.warn(`B2 delete error for ${item.file_name}:`, e)
+            }
           }
           await supabase.from('file_versions').delete().eq('file_id', item.id)
           await supabase.from('custom_share_links').delete().eq('file_id', item.id)
