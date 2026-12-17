@@ -71,8 +71,15 @@ export default function VersionPage({ fileId: propFileId, onBack }) {
     const selectedFile = e.target.files?.[0]
     if (!selectedFile) return
 
-    if (!profile?.drive_folder_id) {
-      toast.error('Please configure Google Drive folder in Settings')
+    const { data: b2Check } = await supabase
+      .from('storage_nodes')
+      .select('id')
+      .eq('owner_user_id', user.id)
+      .eq('is_active', true)
+      .limit(1)
+
+    if (!b2Check || b2Check.length === 0) {
+      toast.error('Please connect your Backblaze B2 bucket in Settings first')
       return
     }
 
@@ -81,206 +88,71 @@ export default function VersionPage({ fileId: propFileId, onBack }) {
     setUploadProgress(0)
     setUploadSpeed('')
     speedTrackerRef.current = { lastTime: performance.now(), lastLoaded: 0 }
-    setProcessingText('Uploading new version...')
+    setProcessingText('Uploading new version to Backblaze B2...')
     try {
       const { data: { session } } = await supabase.auth.getSession()
       const token = session?.access_token
-      const googleToken = localStorage.getItem('google_provider_token') || session?.provider_token || ''
-      const proxyUrl = import.meta.env.VITE_PROXY_URL || 'https://api.neofilestransfer.site'
+      const proxyUrl = (import.meta.env.VITE_PROXY_URL || 'https://api.neofilestransfer.site').replace(/\/$/, '')
 
       const result = await new Promise((resolve, reject) => {
-        if (proxyUrl) {
-          // Direct High-speed Upload to Google Drive using Client-side resumable stream
-          let accessToken = localStorage.getItem('google_provider_token') || ''
-          
-          const refreshGoogleAccessToken = async () => {
-            const cleanProxy = proxyUrl.endsWith('/') ? proxyUrl.slice(0, -1) : proxyUrl
-            const { data: { session: currentSession } } = await supabase.auth.getSession()
-            const freshToken = currentSession?.access_token || token
-            const refreshRes = await fetch(`${cleanProxy}/refresh-token`, {
-              headers: { 'Authorization': `Bearer ${freshToken}` }
-            })
-            if (!refreshRes.ok) {
-              const errData = await refreshRes.json().catch(() => ({}))
-              throw new Error(errData.error || 'Google Drive connection expired. Please reconnect in settings.')
-            }
-            const data = await refreshRes.json()
-            localStorage.setItem('google_provider_token', data.google_access_token)
-            return data.google_access_token
-          }
-
-          // Step 1: Initiate session on Google Drive
-          (async () => {
-            let uploadUrl
-            try {
-              if (!accessToken) {
-                accessToken = await refreshGoogleAccessToken()
-              }
-              
-              const startSession = async (tokenVal) => {
-                return await fetch(
-                  'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable',
-                  {
-                    method: 'POST',
-                    headers: {
-                      'Authorization': `Bearer ${tokenVal}`,
-                      'Content-Type': 'application/json; charset=UTF-8',
-                      'X-Upload-Content-Type': selectedFile.type || 'application/octet-stream'
-                    },
-                    body: JSON.stringify({
-                      name: file.file_name,
-                      parents: [profile.drive_folder_id]
-                    })
-                  }
-                )
-              }
-
-              let initiateResponse = await startSession(accessToken)
-              if (initiateResponse.status === 401) {
-                console.log('Access token expired. Refreshing...')
-                accessToken = await refreshGoogleAccessToken()
-                initiateResponse = await startSession(accessToken)
-              }
-
-              if (!initiateResponse.ok) {
-                const errTxt = await initiateResponse.text()
-                throw new Error(`Google Drive API initiation failed: ${errTxt}`)
-              }
-
-              uploadUrl = initiateResponse.headers.get('Location')
-              if (!uploadUrl) throw new Error('Did not receive location upload header from Google.')
-
-            } catch (initErr) {
-              reject(new Error(`Failed to initiate Google Drive upload: ${initErr.message}`))
-              return
-            }
-
-            // Step 2: Upload raw file stream via XHR to track progress
-            const xhr = new XMLHttpRequest()
-            activeXhrRef.current = xhr
-            xhr.open('PUT', uploadUrl)
-            
-            xhr.upload.addEventListener('progress', (e) => {
-              if (e.lengthComputable) {
-                const pct = Math.round((e.loaded / e.total) * 100)
-                setUploadProgress(pct)
-
-                const now = performance.now()
-                const timeDiff = (now - speedTrackerRef.current.lastTime) / 1000
-                if (timeDiff >= 0.25 || e.loaded === e.total) {
-                  const bytesDiff = Math.max(0, e.loaded - speedTrackerRef.current.lastLoaded)
-                  const bps = timeDiff > 0 ? bytesDiff / timeDiff : 0
-                  setUploadSpeed(formatUploadSpeed(bps))
-                  speedTrackerRef.current = { lastTime: now, lastLoaded: e.loaded }
-                }
-              }
-            })
-
-            xhr.onload = async () => {
-              activeXhrRef.current = null
-              if (xhr.status >= 200 && xhr.status < 300) {
-                try {
-                  const driveData = JSON.parse(xhr.responseText)
-                  
-                  // Delete old file version from Google Drive if specified
-                  if (file.google_drive_file_id) {
-                    console.log(`Deleting old file version from Google Drive: ${file.google_drive_file_id}`)
-                    try {
-                      await fetch(`https://www.googleapis.com/drive/v3/files/${file.google_drive_file_id}`, {
-                        method: 'DELETE',
-                        headers: {
-                          'Authorization': `Bearer ${accessToken}`
-                        }
-                      })
-                    } catch (delErr) {
-                      console.error(`Failed to delete old file version:`, delErr)
-                    }
-                  }
-
-                  resolve({ file_id: driveData.id, mime_type: driveData.mimeType })
-                } catch (parseErr) {
-                  reject(new Error('Failed to parse Google Drive response.'))
-                }
-              } else {
-                reject(new Error(`Google Drive upload failed with status ${xhr.status}`))
-              }
-            }
-
-            xhr.onerror = () => {
-              activeXhrRef.current = null
-              reject(new Error('Upload failed: Connection dropped. If connected to College/Campus Wi-Fi, the firewall may be blocking Google Drive uploads. Try switching to Mobile Data or Hotspot.'))
-            }
-            xhr.onabort = () => {
-              activeXhrRef.current = null
-              reject(new Error('Upload aborted.'))
-            }
-
-            xhr.send(selectedFile)
-          })()
-
-        } else {
-          // Fallback to old Supabase Edge Function path (100MB limit)
-          const xhr = new XMLHttpRequest()
-          activeXhrRef.current = xhr
-          const uploadUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/upload-version`
-
-          xhr.open('POST', uploadUrl)
-          xhr.setRequestHeader('Authorization', `Bearer ${token}`)
-
-          // Track upload progress
-          xhr.upload.addEventListener('progress', (e) => {
-            if (e.lengthComputable) {
-              const pct = Math.round((e.loaded / e.total) * 100)
-              setUploadProgress(pct)
-
-              const now = performance.now()
-              const timeDiff = (now - speedTrackerRef.current.lastTime) / 1000
-              if (timeDiff >= 0.25 || e.loaded === e.total) {
-                const bytesDiff = Math.max(0, e.loaded - speedTrackerRef.current.lastLoaded)
-                const bps = timeDiff > 0 ? bytesDiff / timeDiff : 0
-                setUploadSpeed(formatUploadSpeed(bps))
-                speedTrackerRef.current = { lastTime: now, lastLoaded: e.loaded }
-              }
-            }
-          })
-
-          xhr.onload = () => {
-            activeXhrRef.current = null
-            if (xhr.status >= 200 && xhr.status < 300) {
-              try {
-                resolve(JSON.parse(xhr.responseText))
-              } catch (parseErr) {
-                resolve({ success: true })
-              }
-            } else {
-              try {
-                const errJson = JSON.parse(xhr.responseText)
-                reject(new Error(errJson.error || `Server returned HTTP ${xhr.status}`))
-              } catch (parseErr) {
-                reject(new Error(`Server returned HTTP ${xhr.status}`))
-              }
-            }
-          }
-
-          xhr.onerror = () => {
-            activeXhrRef.current = null
-            reject(new Error('Network error. Connection failed.'))
-          }
-          xhr.onabort = () => {
-            activeXhrRef.current = null
-            reject(new Error('Upload aborted.'))
-          }
-
-          const formData = new FormData()
-          formData.append('file', selectedFile)
-          formData.append('file_name', file.file_name)
-          formData.append('folder_id', profile.drive_folder_id)
-          formData.append('provider_token', googleToken)
-          if (file.google_drive_file_id) {
-            formData.append('old_file_id', file.google_drive_file_id)
-          }
-          xhr.send(formData)
+        const xhr = new XMLHttpRequest()
+        activeXhrRef.current = xhr
+        xhr.open('POST', `${proxyUrl}/upload-file`)
+        xhr.setRequestHeader('Authorization', `Bearer ${token}`)
+        xhr.setRequestHeader('x-file-name', encodeURIComponent(file.file_name))
+        xhr.setRequestHeader('x-file-size', String(selectedFile.size))
+        xhr.setRequestHeader('x-file-type', selectedFile.type || 'application/octet-stream')
+        xhr.setRequestHeader('x-folder-id', file.parent_folder_id || 'b2')
+        xhr.setRequestHeader('x-storage-provider', 'b2')
+        if (file.storage_node_id && file.b2_object_key) {
+          xhr.setRequestHeader('x-old-b2-node-id', file.storage_node_id)
+          xhr.setRequestHeader('x-old-b2-key', file.b2_object_key)
+          if (file.file_size) xhr.setRequestHeader('x-old-file-size', String(file.file_size))
         }
+
+        xhr.upload.addEventListener('progress', (ev) => {
+          if (ev.lengthComputable) {
+            const pct = Math.round((ev.loaded / ev.total) * 100)
+            setUploadProgress(pct)
+            const now = performance.now()
+            const timeDiff = (now - speedTrackerRef.current.lastTime) / 1000
+            if (timeDiff >= 0.25 || ev.loaded === ev.total) {
+              const bytesDiff = Math.max(0, ev.loaded - speedTrackerRef.current.lastLoaded)
+              const bps = timeDiff > 0 ? bytesDiff / timeDiff : 0
+              setUploadSpeed(formatUploadSpeed(bps))
+              speedTrackerRef.current = { lastTime: now, lastLoaded: ev.loaded }
+            }
+          }
+        })
+
+        xhr.onload = () => {
+          activeXhrRef.current = null
+          if (xhr.status >= 200 && xhr.status < 300) {
+            try {
+              resolve(JSON.parse(xhr.responseText))
+            } catch {
+              reject(new Error('Invalid response from upload proxy'))
+            }
+          } else {
+            try {
+              const errJson = JSON.parse(xhr.responseText)
+              reject(new Error(errJson.error || `Version upload failed with status ${xhr.status}`))
+            } catch {
+              reject(new Error(`Version upload failed with status ${xhr.status}`))
+            }
+          }
+        }
+
+        xhr.onerror = () => {
+          activeXhrRef.current = null
+          reject(new Error('Network error. Connection failed.'))
+        }
+        xhr.onabort = () => {
+          activeXhrRef.current = null
+          reject(new Error('Upload aborted.'))
+        }
+
+        xhr.send(selectedFile)
       })
 
       const newVersionNum = (file.current_version_num || 0) + 1
@@ -294,7 +166,10 @@ export default function VersionPage({ fileId: propFileId, onBack }) {
       // Add version record
       await supabase.from('file_versions').insert({
         file_id: fileId,
-        google_drive_file_id: result.file_id,
+        google_drive_file_id: null,
+        storage_provider: result.storage_provider || 'b2',
+        storage_node_id: result.storage_node_id,
+        b2_object_key: result.b2_object_key,
         version_number: newVersionNum,
       })
 
@@ -303,7 +178,10 @@ export default function VersionPage({ fileId: propFileId, onBack }) {
         .from('shared_files')
         .update({ 
           current_version_num: newVersionNum,
-          google_drive_file_id: result.file_id,
+          google_drive_file_id: null,
+          storage_provider: result.storage_provider || 'b2',
+          storage_node_id: result.storage_node_id,
+          b2_object_key: result.b2_object_key,
           file_size: selectedFile.size,
           mime_type: result.mime_type || selectedFile.type,
           modified_at: new Date().toISOString()

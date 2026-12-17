@@ -1511,6 +1511,17 @@ app.post('/upload-file', async (req, res) => {
           await deleteB2Object(oldNode, oldB2Key).catch(err =>
             console.error('Failed to delete old B2 version:', err)
           )
+          const oldFileSize = Number(req.headers['x-old-file-size']) || 0
+          if (oldFileSize > 0) {
+            try {
+              await supabaseAdmin.rpc('adjust_storage_node_usage', {
+                p_node_id: oldNode.id,
+                p_delta: -Math.abs(oldFileSize),
+              })
+            } catch (rpcErr) {
+              console.error('Failed to decrement old B2 version usage:', rpcErr)
+            }
+          }
         }
       }
 

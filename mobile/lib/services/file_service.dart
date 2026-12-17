@@ -637,7 +637,7 @@ class FileService extends ChangeNotifier {
     return List<Map<String, dynamic>>.from(response as List);
   }
 
-  // Upload New Version of Existing File
+  // Upload New Version of Existing File (Backblaze B2)
   Future<void> uploadFileVersion({
     required SharedFile fileRecord,
     required File newFile,
@@ -648,85 +648,51 @@ class FileService extends ChangeNotifier {
     final userId = _authService.currentUser?.id;
     if (userId == null) throw Exception('User not logged in.');
 
-    String? targetDriveFolderId;
-    if (fileRecord.parentFolderId != null) {
-      final parentFolder = await _client
-          .from('shared_files')
-          .select('google_drive_file_id')
-          .eq('id', fileRecord.parentFolderId!)
-          .single();
-      targetDriveFolderId = parentFolder['google_drive_file_id'] as String;
-    } else {
-      targetDriveFolderId = _authService.profile?.driveFolderId;
+    final b2Nodes = await _client
+        .from('storage_nodes')
+        .select('id')
+        .eq('owner_user_id', userId)
+        .eq('is_active', true)
+        .limit(1);
+    if ((b2Nodes as List).isEmpty) {
+      throw Exception('Please connect your Backblaze B2 bucket in Settings first.');
     }
 
-    if (targetDriveFolderId == null || targetDriveFolderId.isEmpty) {
-      throw Exception('Google Drive folder is not configured. Please connect folder in Settings.');
-    }
+    final token = _client.auth.currentSession?.accessToken;
+    if (token == null) throw Exception('Missing auth session for version upload.');
 
-    // Step 1: Request resumable session from Google Drive
-    String googleToken = await _authService.getGoogleAccessToken() ?? '';
-    final dio = Dio();
-
-    Future<Response> startVersionUploadSession(String token) async {
-      return await dio.post(
-        'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable',
-        data: {
-          'name': fileName,
-          'parents': [targetDriveFolderId]
-        },
-        options: Options(
-          headers: {
-            'Authorization': 'Bearer $token',
-            'Content-Type': 'application/json; charset=UTF-8',
-            'X-Upload-Content-Type': 'application/octet-stream',
-          },
-        ),
-      );
-    }
-
-    String uploadUrl = '';
-    try {
-      if (googleToken.isEmpty) {
-        googleToken = await _apiService.refreshGoogleAccessToken();
-      }
-
-      Response startSessionResponse;
-      try {
-        startSessionResponse = await startVersionUploadSession(googleToken);
-      } on DioException catch (e) {
-        if (e.response?.statusCode == 401) {
-          googleToken = await _apiService.refreshGoogleAccessToken();
-          startSessionResponse = await startVersionUploadSession(googleToken);
-        } else {
-          rethrow;
-        }
-      }
-
-      uploadUrl = startSessionResponse.headers.value('Location') ?? '';
-      if (uploadUrl.isEmpty) throw Exception('Google did not return upload URI.');
-    } catch (e) {
-      final errStr = e.toString().toLowerCase();
-      if (errStr.contains('403') || errStr.contains('401') || errStr.contains('permission') || errStr.contains('unauthorized')) {
-        _authService.setGoogleConnectionError(true);
-      }
-      throw Exception('Initiating Google version upload failed: $e');
-    }
-
-    // Step 2: Upload raw file stream via PUT request
     final len = await newFile.length();
+    final dio = Dio();
     int lastSent = 0;
     int lastTime = DateTime.now().millisecondsSinceEpoch;
     String currentSpeed = '';
 
-    final response = await dio.put(
-      uploadUrl,
+    final headers = <String, dynamic>{
+      'Authorization': 'Bearer $token',
+      'Content-Type': 'application/octet-stream',
+      'Content-Length': len.toString(),
+      'x-file-name': Uri.encodeComponent(fileName),
+      'x-file-size': len.toString(),
+      'x-file-type': 'application/octet-stream',
+      'x-folder-id': fileRecord.parentFolderId ?? 'b2',
+      'x-storage-provider': 'b2',
+    };
+    if (fileRecord.storageNodeId != null && fileRecord.b2ObjectKey != null) {
+      headers['x-old-b2-node-id'] = fileRecord.storageNodeId;
+      headers['x-old-b2-key'] = fileRecord.b2ObjectKey;
+      if (fileRecord.fileSize > 0) {
+        headers['x-old-file-size'] = fileRecord.fileSize.toString();
+      }
+    }
+
+    final b2Res = await dio.post(
+      '${AppConfig.proxyUrl}/upload-file',
       data: newFile.openRead(),
       cancelToken: cancelToken,
       options: Options(
-        headers: {
-          'Content-Length': len,
-        },
+        headers: headers,
+        sendTimeout: const Duration(minutes: 60),
+        receiveTimeout: const Duration(minutes: 10),
       ),
       onSendProgress: (sent, total) {
         final now = DateTime.now().millisecondsSinceEpoch;
@@ -734,27 +700,19 @@ class FileService extends ChangeNotifier {
         if (timeDiff >= 0.25 || sent == total) {
           final bytesDiff = sent - lastSent;
           if (timeDiff > 0 && bytesDiff > 0) {
-            final speedBps = bytesDiff / timeDiff;
-            currentSpeed = _formatSpeed(speedBps);
+            currentSpeed = _formatSpeed(bytesDiff / timeDiff);
           }
           lastSent = sent;
           lastTime = now;
         }
-        if (total > 0) {
-          onProgress(sent / total, currentSpeed);
+        if (len > 0) {
+          onProgress(sent / len, currentSpeed);
         }
       },
     );
 
-    if (response.statusCode != 200 && response.statusCode != 201) {
-      throw Exception('Google Drive upload failed with status ${response.statusCode}');
-    }
+    final b2Data = b2Res.data is Map ? b2Res.data as Map<String, dynamic> : <String, dynamic>{};
 
-    dynamic driveData = response.data;
-    if (driveData is String) {
-      driveData = jsonDecode(driveData);
-    }
-    final newDriveId = driveData['id'] as String;
     // Fetch latest version from DB
     final currentFileRes = await _client
         .from('shared_files')
@@ -765,28 +723,25 @@ class FileService extends ChangeNotifier {
     final currentNum = (currentFileRes?['current_version_num'] as int?) ?? fileRecord.currentVersionNum;
     final nextVersionNum = currentNum + 1;
 
-    // Optional: Clean up old drive file if needed
-    if (fileRecord.googleDriveFileId.isNotEmpty) {
-      try {
-        await _apiService.deleteDriveFile(fileRecord.googleDriveFileId);
-      } catch (e) {
-        debugPrint('Old version cleanup notice: $e');
-      }
-    }
-
-    // Step 3: Delete old version records (same as Web) to prevent DB bloating / stale history
+    // Delete old version records to prevent DB bloating / stale history
     await _client.from('file_versions').delete().eq('file_id', fileRecord.id);
 
-    // Insert new single active version
+    // Insert new single active version on B2
     await _client.from('file_versions').insert({
       'file_id': fileRecord.id,
-      'google_drive_file_id': newDriveId,
+      'google_drive_file_id': null,
+      'storage_provider': 'b2',
+      'storage_node_id': b2Data['storage_node_id'],
+      'b2_object_key': b2Data['b2_object_key'],
       'version_number': nextVersionNum,
     });
 
     await _client.from('shared_files').update({
       'current_version_num': nextVersionNum,
-      'google_drive_file_id': newDriveId,
+      'google_drive_file_id': null,
+      'storage_provider': 'b2',
+      'storage_node_id': b2Data['storage_node_id'],
+      'b2_object_key': b2Data['b2_object_key'],
       'file_size': len,
       'modified_at': DateTime.now().toUtc().toIso8601String(),
     }).eq('id', fileRecord.id);
