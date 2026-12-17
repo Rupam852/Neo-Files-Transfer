@@ -1613,7 +1613,7 @@ export default function FilesPage({ onViewVersions }) {
           <input
             ref={searchInputRef}
             type="text"
-            placeholder="Search files... (Press /)"
+            placeholder="Search files..."
             className="input-field pl-10"
             value={search}
             onChange={e => setSearch(e.target.value)}
