@@ -350,28 +350,6 @@ function StatCard({ icon: Icon, label, value, color, loading, onClick, hint }) {
         </p>
         <p className="text-xs text-gray-400 mt-1">{label}</p>
       </div>
-      {/* First-Login Backblaze B2 Setup Popup */}
-      <Dialog open={showB2SetupModal} onOpenChange={(open) => { if (!open) dismissB2Modal() }}>
-        <DialogContent className="max-w-md">
-          <DialogHeader className="items-center text-center space-y-2">
-            <div className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary mx-auto">
-              <HardDrive size={24} />
-            </div>
-            <DialogTitle className="text-center">Connect Backblaze B2 Bucket</DialogTitle>
-            <DialogDescription className="text-center leading-relaxed">
-              Please connect your Backblaze B2 bucket before using Neo Files Transfer features (10 GB free, no card required).
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="flex-row gap-3 sm:justify-stretch pt-2">
-            <Button type="button" variant="secondary" onClick={dismissB2Modal} className="flex-1">
-              Close
-            </Button>
-            <Button type="button" onClick={goToB2Settings} className="flex-1">
-              Go to B2 Settings
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   )
 }
