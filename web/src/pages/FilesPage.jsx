@@ -1473,16 +1473,26 @@ export default function FilesPage({ onViewVersions, initialViewMode = 'files' })
       className="space-y-4 flex flex-col min-h-[calc(100vh-150px)] lg:min-h-[calc(100vh-180px)] relative"
     >
       {isDragging && viewMode === 'files' && (
-        <div className="absolute inset-0 bg-background/80 backdrop-blur-md border-2 border-dashed border-primary/50 rounded-3xl z-50 flex flex-col items-center justify-center pointer-events-none transition-all duration-300">
-          <div className="p-6 bg-primary/10 border border-primary/25 rounded-2xl flex items-center justify-center text-primary mb-4 animate-bounce">
-            <Upload size={48} />
+        <div className="fixed inset-0 z-[70] bg-background/75 backdrop-blur-md flex items-center justify-center p-6 pointer-events-none">
+          <div className="w-full max-w-md rounded-3xl bg-card/95 border-2 border-dashed border-primary/60 shadow-2xl px-8 py-10 flex flex-col items-center text-center">
+            {/* Animated Dropping File Motion Graphic */}
+            <div className="relative w-24 h-24 mb-5 flex items-center justify-center">
+              <span className="absolute inset-0 rounded-full bg-primary/15 animate-ping" />
+              <span className="absolute inset-2 rounded-2xl bg-primary/10 border border-primary/25" />
+              <div className="relative flex flex-col items-center justify-center">
+                <div className="animate-bounce text-primary">
+                  <Upload size={38} strokeWidth={2.2} />
+                </div>
+                <div className="w-10 h-1.5 rounded-full bg-primary/40 mt-1 animate-pulse" />
+              </div>
+            </div>
+            <h3 className="text-2xl font-bold text-foreground font-['Space_Grotesk'] tracking-tight">
+              Drop Here
+            </h3>
+            <p className="text-sm text-muted-foreground mt-1.5">
+              Release to upload files directly to <span className="font-semibold text-foreground">{currentFolder ? currentFolder.file_name : 'Root'}</span>
+            </p>
           </div>
-          <h3 className="text-xl font-bold text-foreground font-['Space_Grotesk'] mb-1">
-            Drag and Drop your Files Here
-          </h3>
-          <p className="text-muted-foreground text-sm">
-            Release to upload them directly to your folder
-          </p>
         </div>
       )}
 
