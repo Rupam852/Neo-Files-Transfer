@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../services/supabase'
-import { Files, Share2, Globe, Download, X, Copy, Check, ExternalLink, HardDrive } from 'lucide-react'
+import { Files, Share2, Globe, Download, FolderOpen, X, Copy, Check, ExternalLink, HardDrive } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'react-hot-toast'
 import {
