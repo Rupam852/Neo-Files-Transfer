@@ -3,6 +3,7 @@ import {
   PutObjectCommand,
   GetObjectCommand,
   DeleteObjectCommand,
+  ListObjectVersionsCommand,
   HeadBucketCommand,
 } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
@@ -161,11 +162,35 @@ export async function getB2SignedDownloadUrl(node, objectKey, expiresInSeconds =
 }
 
 /**
- * Delete an object from Backblaze B2.
+ * Permanently delete an object (and all its versions/delete-markers in B2) so it is completely purged.
  */
 export async function deleteB2Object(node, objectKey) {
   if (!node || !objectKey) return
   const client = createS3ClientForNode(node)
+  try {
+    const listed = await client.send(new ListObjectVersionsCommand({
+      Bucket: node.bucket_name,
+      Prefix: objectKey,
+    }))
+    const targets = [
+      ...(listed.Versions || []),
+      ...(listed.DeleteMarkers || []),
+    ].filter(v => v.Key === objectKey)
+
+    if (targets.length > 0) {
+      for (const v of targets) {
+        await client.send(new DeleteObjectCommand({
+          Bucket: node.bucket_name,
+          Key: objectKey,
+          ...(v.VersionId ? { VersionId: v.VersionId } : {}),
+        }))
+      }
+      return
+    }
+  } catch (listErr) {
+    console.warn('ListObjectVersions fallback to simple DeleteObject:', listErr?.message)
+  }
+
   await client.send(new DeleteObjectCommand({
     Bucket: node.bucket_name,
     Key: objectKey,
