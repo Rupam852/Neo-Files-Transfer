@@ -42,29 +42,28 @@ export default function AuthCallback() {
         .maybeSingle()
 
       if (!approved && !admin) {
-        let errorMessage = 'Access denied. Please submit a registration request first.'
         try {
-          const { data: registration } = await supabase
-            .from('pending_registrations')
-            .select('status')
-            .eq('email', userEmail.toLowerCase())
-            .maybeSingle()
-
-          if (registration) {
-            if (registration.status === 'rejected') {
-              errorMessage = 'Your access request has been rejected by an administrator.'
-            } else {
-              errorMessage = 'Your access request is pending administrator approval.'
-            }
+          const proxyUrl = (import.meta.env.VITE_PROXY_URL || 'https://api.neofilestransfer.site').replace(/\/$/, '')
+          const ensureRes = await fetch(`${proxyUrl}/auth/ensure-user`, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${session.access_token}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              name: session.user.user_metadata?.full_name || session.user.user_metadata?.name || '',
+            }),
+          })
+          if (!ensureRes.ok) {
+            throw new Error('Failed to register account')
           }
         } catch (e) {
-          console.error('Error fetching registration status:', e)
+          console.error('Auto-signup error:', e)
+          await supabase.auth.signOut({ scope: 'local' })
+          toast.error('Sign in failed. Please try again.')
+          navigate('/login', { replace: true, state: { error: 'Sign in failed. Please try again.' } })
+          return
         }
-
-        await supabase.auth.signOut({ scope: 'local' })
-        toast.error(errorMessage)
-        navigate('/login', { replace: true, state: { error: errorMessage } })
-        return
       }
 
       // Create/update user profile

@@ -20,7 +20,7 @@ export default function AdminDashboardPage() {
   const [pendingUsers, setPendingUsers] = useState([])
   const [approvedUsers, setApprovedUsers] = useState([])
   const [adminsList, setAdminsList] = useState([])
-  const [activeTab, setActiveTab] = useState('pending')
+  const [activeTab, setActiveTab] = useState('approved')
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [systemSettings, setSystemSettings] = useState({})
@@ -63,7 +63,7 @@ export default function AdminDashboardPage() {
       if (event.state && event.state.adminTab) {
         setActiveTab(event.state.adminTab)
       } else {
-        setActiveTab('pending')
+        setActiveTab('approved')
       }
     }
 

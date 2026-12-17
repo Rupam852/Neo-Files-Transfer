@@ -1,8 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
+import '../config.dart';
 import '../models/user_profile.dart';
 import 'fcm_service.dart';
 
@@ -417,30 +419,33 @@ class AuthService extends ChangeNotifier with WidgetsBindingObserver {
           debugPrint('Approved users check query error: $e');
         }
 
-        // Only log out if BOTH admin check definitely succeeded and approved check definitely succeeded,
-        // confirming user is neither an admin nor in approved list.
+        // Auto-register any new Google user into approved_users (instant open signup, no SMTP/approval gate)
         if (adminQuerySuccess && approvedQuerySuccess && approvedResponse == null) {
-          // Check if there is a pending/rejected request in pending_registrations
-          Map<String, dynamic>? pendingReg;
           try {
-            pendingReg = await _client
-                .from('pending_registrations')
-                .select('status')
-                .eq('email', authUser.email?.toLowerCase() ?? '')
-                .maybeSingle();
-          } catch (_) {}
-
-          String errMsg;
-          if (pendingReg != null) {
-            final status = pendingReg['status'];
-            if (status == 'rejected') {
-              errMsg = 'Your access request has been rejected by an administrator.';
-            } else {
-              errMsg = 'Your access request is pending administrator approval.';
+            final token = _client.auth.currentSession?.accessToken;
+            if (token != null) {
+              final res = await Dio().post(
+                '${AppConfig.proxyUrl}/auth/ensure-user',
+                data: {
+                  'name': authUser.userMetadata?['full_name'] ?? authUser.userMetadata?['name'] ?? '',
+                },
+                options: Options(headers: {'Authorization': 'Bearer $token'}),
+              );
+              final data = res.data as Map<String, dynamic>?;
+              if (data != null && data['approved'] == true) {
+                approvedResponse = {
+                  'id': 'ensured',
+                  'is_paused': data['is_paused'] == true,
+                };
+              }
             }
-          } else {
-            errMsg = 'Access denied. Please submit a registration request first.';
+          } catch (e) {
+            debugPrint('Auto-signup ensure-user error: $e');
           }
+        }
+
+        if (adminQuerySuccess && approvedQuerySuccess && approvedResponse == null) {
+          const errMsg = 'Unable to complete sign in. Please try again.';
 
           // Sign out locally but preserve error
           _clearRealtimeListeners();

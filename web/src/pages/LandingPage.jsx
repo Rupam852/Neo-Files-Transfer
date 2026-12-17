@@ -388,210 +388,39 @@ export default function LandingPage() {
 
               {/* Card */}
               <div className="relative bg-slate-950/90 backdrop-blur-3xl border border-slate-800/80 shadow-2xl shadow-black/50 p-6 sm:p-8 rounded-2xl space-y-6 z-10 w-full">
-
-                {/* Card Header */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 bg-indigo-500/15 border border-indigo-500/25 rounded-xl flex items-center justify-center">
-                      <UserCheck size={18} className="text-indigo-400" />
-                    </div>
-                    <div>
-                      <h3 className="text-xl font-bold text-white font-['Space_Grotesk']">Get Console Access</h3>
-                      <p className="text-[11px] text-gray-500">Sign up below and admin will approve your account</p>
-                    </div>
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-indigo-500/15 border border-indigo-500/25 rounded-xl flex items-center justify-center">
+                    <UserCheck size={20} className="text-indigo-400" />
                   </div>
-                  {/* Progress steps */}
-                  <div className="flex items-center gap-2 pt-2">
-                    <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold ${step === 'form' ? 'bg-indigo-500/20 border border-indigo-500/30 text-indigo-300' : 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-400'}`}>
-                      {step === 'form' ? '1' : <CheckCircle2 size={10} />} Details
-                    </div>
-                    <div className="flex-1 h-px bg-slate-800" />
-                    <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold ${step === 'otp' ? 'bg-indigo-500/20 border border-indigo-500/30 text-indigo-300' : 'bg-slate-800/80 border border-slate-700/60 text-slate-600'}`}>
-                      2 Verify &amp; Submit
-                    </div>
+                  <div>
+                    <h3 className="text-xl font-bold text-white font-['Space_Grotesk']">Instant Console Access</h3>
+                    <p className="text-xs text-slate-400">Sign up &amp; start in seconds — no admin wait</p>
                   </div>
-
                 </div>
 
-                {/* Alert */}
-                <div className="bg-amber-500/8 border border-amber-500/20 rounded-xl p-3 flex items-start gap-2.5">
-                  <AlertTriangle size={14} className="text-amber-400 mt-0.5 flex-shrink-0" />
-                  <p className="text-[11px] text-amber-300/90 leading-normal">
-                    Note: Please use the same <strong>Google email address</strong> you plan to use for logging in.
-                  </p>
+                <div className="space-y-3 text-xs text-slate-300">
+                  <div className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-900/60 border border-slate-800/70">
+                    <CheckCircle2 size={15} className="text-emerald-400 shrink-0" />
+                    <span>Connect your own <strong>Backblaze B2</strong> or <strong>Cloudflare R2</strong> (10 GB free)</span>
+                  </div>
+                  <div className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-900/60 border border-slate-800/70">
+                    <CheckCircle2 size={15} className="text-emerald-400 shrink-0" />
+                    <span>Ultra-fast zero-egress Cloudflare Edge share links &amp; APK Version API</span>
+                  </div>
+                  <div className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-900/60 border border-slate-800/70">
+                    <CheckCircle2 size={15} className="text-emerald-400 shrink-0" />
+                    <span>Instant Google Sign Up / Sign In — zero SMTP or OTP delays</span>
+                  </div>
                 </div>
 
-                {step === 'form' ? (
-                  <form onSubmit={handleSubmit} className="space-y-4">
-                    {/* Name */}
-                    <div>
-                      <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1.5">Full Name</label>
-                      <div className="relative">
-                        <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
-                          <User size={14} />
-                        </span>
-                        <input
-                          type="text"
-                          className="w-full pl-10 pr-4 py-3 bg-slate-900/60 border border-slate-700/80 hover:border-slate-600 text-white placeholder-slate-600 rounded-xl focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/10 outline-none transition-all duration-300 text-sm font-medium"
-                          placeholder="John Doe"
-                          value={formData.name}
-                          onChange={e => setFormData({ ...formData, name: e.target.value })}
-                          required
-                        />
-                      </div>
-                    </div>
-
-                    {/* Phone */}
-                    <div>
-                      <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1.5">Phone Number</label>
-                      <div className="relative flex bg-slate-900/60 border border-slate-700/80 hover:border-slate-600 rounded-xl focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/10 transition-all duration-300 overflow-hidden">
-                        <div className="flex items-center border-r border-slate-700/80 bg-slate-900/80 px-3 pr-2">
-                          <span className="mr-1 text-sm">{selectedCountry.flag}</span>
-                          <select
-                            value={selectedCountry.code === 'other' ? 'other' : selectedCountry.code}
-                            onChange={handleCountryChange}
-                            className="bg-transparent text-white text-xs font-semibold focus:outline-none cursor-pointer pr-1 py-3"
-                          >
-                            {COUNTRIES.map((c) => (
-                              <option key={c.code} value={c.code} className="bg-slate-900 text-white">
-                                {c.code} ({c.name})
-                              </option>
-                            ))}
-                            <option value="other" className="bg-slate-900 text-white">Other (+)</option>
-                          </select>
-                        </div>
-                        {selectedCountry.code === 'other' && (
-                          <input
-                            type="text"
-                            placeholder="+XX"
-                            value={customCode}
-                            onChange={e => setCustomCode(e.target.value.replace(/[^0-9+]/g, ''))}
-                            className="w-16 px-2 bg-transparent text-white border-r border-slate-700/80 text-xs font-semibold focus:outline-none text-center"
-                            required
-                          />
-                        )}
-                        <input
-                          type="tel"
-                          className="flex-1 w-full min-w-0 bg-transparent px-4 py-3 text-white placeholder-slate-600 outline-none text-sm font-medium"
-                          placeholder={selectedCountry.placeholder}
-                          value={localPhone}
-                          onChange={handlePhoneChange}
-                          required
-                        />
-                      </div>
-                    </div>
-
-                    {/* Email */}
-                    <div>
-                      <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1.5">Email Address</label>
-                      <div className="relative">
-                        <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
-                          <Mail size={14} />
-                        </span>
-                        <input
-                          type="email"
-                          className="w-full pl-10 pr-4 py-3 bg-slate-900/60 border border-slate-700/80 hover:border-slate-600 text-white placeholder-slate-600 rounded-xl focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/10 outline-none transition-all duration-300 text-sm font-medium"
-                          placeholder="your-google-email@gmail.com"
-                          value={formData.email}
-                          onChange={e => setFormData({ ...formData, email: e.target.value })}
-                          required
-                        />
-                      </div>
-                    </div>
-
-                    {/* Submit */}
-                    <button
-                      type="submit"
-                      disabled={submitting}
-                      className="w-full py-3.5 bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-purple-600 text-white rounded-xl text-sm font-bold transition-all duration-300 transform hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed tracking-wide flex items-center justify-center gap-2"
-                    >
-                      {submitting ? (
-                        <>
-                          <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
-                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
-                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/>
-                          </svg>
-                          Sending Verification...
-                        </>
-                      ) : (
-                        <>
-                          Request Console Access
-                          <ArrowRight size={15} />
-                        </>
-                      )}
-                    </button>
-                  </form>
-                ) : (
-                  <form onSubmit={handleVerifyOtp} className="space-y-5">
-                    <div className="bg-indigo-500/8 border border-indigo-500/20 rounded-xl p-3.5 flex items-start gap-2.5">
-                      <Mail size={15} className="text-indigo-400 mt-0.5 flex-shrink-0" />
-                      <div className="text-xs text-indigo-300 leading-normal">
-                        Code sent to <strong>{formData.email}</strong><br />
-                        <span className="text-amber-400 font-semibold">Check spam if not in inbox.</span>
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1.5">6-Digit Verification Code</label>
-                      <input
-                        type="text"
-                        maxLength={6}
-                        className="w-full text-center tracking-[0.5em] font-mono text-2xl py-3.5 bg-slate-900/60 border border-slate-700/80 hover:border-slate-600 text-white rounded-xl focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/10 outline-none transition-all duration-300 font-bold"
-                        placeholder="000000"
-                        value={otp}
-                        onChange={e => setOtp(e.target.value.replace(/\D/g, ''))}
-                        required
-                        disabled={!!blockMessage}
-                      />
-                    </div>
-
-                    {blockMessage && (
-                      <div className="bg-red-500/10 border border-red-500/20 text-red-400 rounded-xl p-3.5 text-xs text-center leading-normal">
-                        {blockMessage}
-                      </div>
-                    )}
-
-                    <div className="space-y-3">
-                       <button
-                        type="submit"
-                        disabled={verifying || !!blockMessage}
-                        className="w-full py-3.5 bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-purple-600 text-white rounded-xl text-sm font-bold transition-all duration-300 transform hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                      >
-                        {verifying ? (
-                          <>
-                            <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
-                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
-                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/>
-                            </svg>
-                            Verifying...
-                          </>
-                        ) : 'Verify Email & Submit'}
-                      </button>
-
-                      <div className="flex justify-between items-center px-1 text-xs">
-                        <button
-                          type="button"
-                          onClick={() => { setStep('form'); setBlockMessage(''); setOtp('') }}
-                          className="text-slate-500 hover:text-white transition-colors"
-                        >
-                          ← Change Details
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleResendOtp}
-                          disabled={resending || cooldownTimer > 0}
-                          className="text-indigo-400 hover:text-indigo-300 transition-colors font-medium disabled:opacity-40"
-                        >
-                          {resending
-                            ? 'Resending...'
-                            : cooldownTimer > 0
-                            ? `Resend Code (${cooldownTimer}s)`
-                            : 'Resend Code'}
-                        </button>
-                      </div>
-                    </div>
-                  </form>
-                )}
+                <Link
+                  to="/login"
+                  className="w-full inline-flex items-center justify-center gap-2.5 py-3.5 px-5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-semibold text-sm shadow-lg shadow-indigo-500/25 transition-all"
+                >
+                  <LogIn size={17} />
+                  Sign Up / Sign In with Google
+                  <ArrowRight size={16} />
+                </Link>
               </div>
             </div>
           </div>

@@ -308,16 +308,40 @@ export function AuthProvider({ children }) {
         console.error('Failed to fetch settings:', e)
       }
 
-      // If the user is not an admin, check if their email is in the approved_users list
+      // If the user is not an admin, ensure they exist in approved_users (open signup) and check pause state
       if (!isUserAdmin) {
-        const { data: approvedData } = await supabase
+        let { data: approvedData } = await supabase
           .from('approved_users')
           .select('id, is_paused')
           .eq('email', authUser.email.toLowerCase())
           .maybeSingle()
 
         if (!approvedData) {
-          // If not approved and not admin, revoke session
+          try {
+            const { data: { session } } = await supabase.auth.getSession()
+            if (session?.access_token) {
+              const proxyUrl = (import.meta.env.VITE_PROXY_URL || 'https://api.neofilestransfer.site').replace(/\/$/, '')
+              const ensureRes = await fetch(`${proxyUrl}/auth/ensure-user`, {
+                method: 'POST',
+                headers: {
+                  'Authorization': `Bearer ${session.access_token}`,
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                  name: authUser.user_metadata?.full_name || authUser.user_metadata?.name || '',
+                }),
+              })
+              if (ensureRes.ok) {
+                const ensured = await ensureRes.json()
+                approvedData = { id: 'ensured', is_paused: Boolean(ensured.is_paused) }
+              }
+            }
+          } catch (e) {
+            console.error('Failed to auto-register user:', e)
+          }
+        }
+
+        if (!approvedData) {
           await supabase.auth.signOut({ scope: 'local' })
           setUser(null)
           setProfile(null)

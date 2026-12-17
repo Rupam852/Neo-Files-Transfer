@@ -167,41 +167,10 @@ class _LoginScreenState extends State<LoginScreen> {
                             )
                           : const Icon(LucideIcons.logIn, size: 18),
                       label: Text(
-                        _isLoggingIn ? 'Connecting...' : 'Sign In with Google',
+                        _isLoggingIn ? 'Connecting...' : 'Sign Up / Sign In with Google',
                         style: const TextStyle(
                           fontSize: 14.5,
                           fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-
-                    // Request Access Button
-                    OutlinedButton(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const RegistrationScreen(),
-                          ),
-                        );
-                      },
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size(double.infinity, 54),
-                        side: BorderSide(
-                          color: Colors.white.withOpacity(0.08),
-                          width: 1.0,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      child: const Text(
-                        'Request Access',
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),

@@ -980,6 +980,79 @@ app.get(['/api/version/:key', '/api/version'], async (req, res) => {
 
 
 
+// Auto-register any authenticated user into approved_users (instant open signup, no SMTP/approval gate)
+app.post('/auth/ensure-user', express.json(), async (req, res) => {
+  try {
+    const supabaseAdmin = getSupabaseAdmin()
+    const user = await getAuthenticatedUser(req, supabaseAdmin)
+    const email = (user.email || '').trim().toLowerCase()
+    if (!email) {
+      return res.status(400).json({ error: 'Authenticated user has no email address.' })
+    }
+
+    const { data: existing } = await supabaseAdmin
+      .from('approved_users')
+      .select('id, is_paused')
+      .eq('email', email)
+      .maybeSingle()
+
+    if (existing) {
+      return res.status(200).json({
+        approved: true,
+        is_paused: Boolean(existing.is_paused),
+        newly_created: false,
+      })
+    }
+
+    const name =
+      (req.body?.name || '').trim() ||
+      user.user_metadata?.full_name ||
+      user.user_metadata?.name ||
+      email.split('@')[0]
+
+    const { data: inserted, error: insertErr } = await supabaseAdmin
+      .from('approved_users')
+      .insert({
+        email,
+        name,
+        is_paused: false,
+        approved_at: new Date().toISOString(),
+        approved_by: 'auto_signup',
+      })
+      .select('id, is_paused')
+      .single()
+
+    if (insertErr) {
+      // Handle race condition if another concurrent request inserted first
+      const { data: retryRow } = await supabaseAdmin
+        .from('approved_users')
+        .select('id, is_paused')
+        .eq('email', email)
+        .maybeSingle()
+      if (retryRow) {
+        return res.status(200).json({
+          approved: true,
+          is_paused: Boolean(retryRow.is_paused),
+          newly_created: false,
+        })
+      }
+      throw insertErr
+    }
+
+    // Clean up any legacy pending_registrations row for this email
+    await supabaseAdmin.from('pending_registrations').delete().eq('email', email)
+
+    return res.status(200).json({
+      approved: true,
+      is_paused: Boolean(inserted?.is_paused),
+      newly_created: true,
+    })
+  } catch (error) {
+    console.error('Auto-register ensure-user error:', error)
+    return res.status(error.statusCode || 500).json({ error: error.message || 'Failed to register user' })
+  }
+})
+
 // Test Backblaze B2 / S3 storage node credentials before saving
 app.post('/storage-nodes/test', express.json(), async (req, res) => {
   try {

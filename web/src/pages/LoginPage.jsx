@@ -161,11 +161,11 @@ export default function LoginPage() {
               <span>Continue with Google</span>
             </button>
 
-            {/* Warning Alert inside form area */}
-            <div className="bg-amber-500/5 border border-amber-500/10 rounded-xl p-3.5 flex items-start gap-3">
-              <AlertTriangle size={16} className="text-amber-400 mt-0.5 flex-shrink-0" />
-              <p className="text-[11px] text-amber-300/80 leading-relaxed">
-                Ensure your current Google account email matches your requested email invitation. Unapproved users will be restricted from accessing storage consoles.
+            {/* Instant Access Note */}
+            <div className="bg-indigo-500/5 border border-indigo-500/15 rounded-xl p-3.5 flex items-start gap-3">
+              <Shield size={16} className="text-indigo-400 mt-0.5 flex-shrink-0" />
+              <p className="text-[11px] text-slate-300/90 leading-relaxed">
+                Instant access: Sign up or sign in directly with your Google account — no approval wait or email verification needed.
               </p>
             </div>
           </div>
