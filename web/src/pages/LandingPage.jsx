@@ -432,7 +432,7 @@ export default function LandingPage() {
 
       {/* ─── HOW IT WORKS SECTION ────────────────────────── */}
       <section id="how-it-works" className="relative z-10 py-24 border-b border-white/[0.04]">
-        <div className="absolute inset-0 bg-gradient-to-b from-black/20 to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-b from-muted/30 to-transparent pointer-events-none" />
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6">
 
           {/* Heading */}
@@ -713,7 +713,7 @@ export default function LandingPage() {
       </section>
 
       {/* ─── FOOTER ──────────────────────────────────────── */}
-      <footer className="relative z-10 border-t border-white/[0.05] py-12 bg-gradient-to-b from-transparent to-black/40">
+      <footer className="relative z-10 border-t border-border py-12 bg-muted/40">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-8 text-center sm:text-left">
             
@@ -729,7 +729,7 @@ export default function LandingPage() {
                   </span>
                 </div>
                 <span className="hidden sm:inline text-slate-700">•</span>
-                <span className="text-xs text-slate-500 font-medium">Built with Supabase &amp; Google Drive</span>
+                <span className="text-xs text-muted-foreground font-medium">Built with Supabase &amp; Cloudflare</span>
               </div>
               
               {/* Tagline & Support Email */}
