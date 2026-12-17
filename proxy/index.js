@@ -432,23 +432,23 @@ app.get('/download-file', async (req, res) => {
       return
     }
 
-    // 5. Get Owner's Google Tokens
-    const { data: ownerProfile, error: ownerError } = await supabaseAdmin
+    // 5. Get Owner's Google Tokens (optional if folder only contains B2 files)
+    const { data: ownerProfile } = await supabaseAdmin
       .from('user_profiles')
       .select('google_access_token, google_refresh_token')
       .eq('id', file.user_id)
-      .single()
+      .maybeSingle()
 
-    if (ownerError || !ownerProfile) {
-      throw new Error('Failed to retrieve file owner credentials.')
-    }
-
-    let accessToken = ownerProfile.google_access_token
-    const refreshToken = ownerProfile.google_refresh_token
+    let accessToken = ownerProfile?.google_access_token || null
+    const refreshToken = ownerProfile?.google_refresh_token || null
 
     if (!accessToken && refreshToken) {
-      accessToken = await refreshGoogleToken(file.user_id, refreshToken, supabaseAdmin)
-    } else if (!accessToken) {
+      try {
+        accessToken = await refreshGoogleToken(file.user_id, refreshToken, supabaseAdmin)
+      } catch (e) {
+        if (!file.is_folder) throw e
+      }
+    } else if (!accessToken && !file.is_folder) {
       throw new Error("Owner's Google authentication connection is missing.")
     }
 
@@ -468,8 +468,9 @@ app.get('/download-file', async (req, res) => {
     if (file.is_folder) {
       const { data: allFiles, error: allFilesError } = await supabaseAdmin
         .from('shared_files')
-        .select('id, file_name, is_folder, google_drive_file_id, mime_type, parent_folder_id')
+        .select('id, file_name, is_folder, google_drive_file_id, storage_provider, storage_node_id, b2_object_key, mime_type, parent_folder_id')
         .eq('user_id', file.user_id)
+        .is('deleted_at', null)
 
       if (allFilesError || !allFiles) {
         throw new Error('Failed to load folder contents metadata.')
@@ -492,6 +493,9 @@ app.get('/download-file', async (req, res) => {
           } else {
             filesToZip.push({
               google_drive_file_id: child.google_drive_file_id,
+              storage_provider: child.storage_provider || 'gdrive',
+              storage_node_id: child.storage_node_id || null,
+              b2_object_key: child.b2_object_key || null,
               relativePath: relativePath,
               is_folder: false,
               file_name: child.file_name
@@ -531,6 +535,15 @@ app.get('/download-file', async (req, res) => {
 
         const task = async () => {
           try {
+            if (item.storage_provider === 'b2' && item.storage_node_id && item.b2_object_key) {
+              const node = await getStorageNodeById(supabaseAdmin, item.storage_node_id)
+              if (!node) throw new Error('Missing B2 storage node for folder item')
+              const b2Res = await getB2ObjectStream(node, item.b2_object_key)
+              return { is_folder: false, stream: b2Res.Body, item }
+            }
+            if (!accessToken) {
+              throw new Error("Owner's Google authentication connection is missing.")
+            }
             let res = await fetchMediaFromDriveNode(item.google_drive_file_id, accessToken)
             if (res.statusCode === 401 && refreshToken) {
               destroyStream(res)
@@ -808,23 +821,23 @@ app.get('/download/direct/:driveFileId', async (req, res) => {
 
     const targetDriveFileId = latestVersion?.google_drive_file_id || file.google_drive_file_id
 
-    // 5. Get Owner's Google Tokens
-    const { data: ownerProfile, error: ownerError } = await supabaseAdmin
+    // 5. Get Owner's Google Tokens (optional if folder only contains B2 files)
+    const { data: ownerProfile } = await supabaseAdmin
       .from('user_profiles')
       .select('google_access_token, google_refresh_token')
       .eq('id', file.user_id)
-      .single()
+      .maybeSingle()
 
-    if (ownerError || !ownerProfile) {
-      throw new Error('Failed to retrieve file owner credentials.')
-    }
-
-    let accessToken = ownerProfile.google_access_token
-    const refreshToken = ownerProfile.google_refresh_token
+    let accessToken = ownerProfile?.google_access_token || null
+    const refreshToken = ownerProfile?.google_refresh_token || null
 
     if (!accessToken && refreshToken) {
-      accessToken = await refreshGoogleToken(file.user_id, refreshToken, supabaseAdmin)
-    } else if (!accessToken) {
+      try {
+        accessToken = await refreshGoogleToken(file.user_id, refreshToken, supabaseAdmin)
+      } catch (e) {
+        if (!file.is_folder) throw e
+      }
+    } else if (!accessToken && !file.is_folder) {
       throw new Error("Owner's Google authentication connection is missing.")
     }
 
@@ -1022,6 +1035,207 @@ app.get('/b2/signed-url', async (req, res) => {
   } catch (error) {
     console.error('B2 signed URL error:', error)
     return res.status(500).json({ error: error.message || 'Failed to sign B2 URL' })
+  }
+})
+
+// Check how many Google Drive files remain to be migrated to Backblaze B2
+app.get('/migrate-to-b2/status', async (req, res) => {
+  try {
+    const supabaseAdmin = getSupabaseAdmin()
+    const user = await getAuthenticatedUser(req, supabaseAdmin)
+
+    const { count: remainingFiles, error: countErr } = await supabaseAdmin
+      .from('shared_files')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+      .eq('is_folder', false)
+      .is('deleted_at', null)
+      .eq('storage_provider', 'gdrive')
+      .not('google_drive_file_id', 'is', null)
+
+    if (countErr) throw countErr
+
+    const { count: totalFiles } = await supabaseAdmin
+      .from('shared_files')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+      .eq('is_folder', false)
+      .is('deleted_at', null)
+
+    const { count: b2Count } = await supabaseAdmin
+      .from('storage_nodes')
+      .select('id', { count: 'exact', head: true })
+      .eq('owner_user_id', user.id)
+      .eq('is_active', true)
+
+    return res.status(200).json({
+      remaining_files: remainingFiles || 0,
+      total_files: totalFiles || 0,
+      has_b2_node: (b2Count || 0) > 0,
+    })
+  } catch (error) {
+    console.error('Migration status error:', error)
+    return res.status(500).json({ error: error.message || 'Failed to check migration status' })
+  }
+})
+
+// Migrate 1 Google Drive file (and all its file_versions) to Backblaze B2 server-to-server
+app.post('/migrate-to-b2/step', async (req, res) => {
+  try {
+    const supabaseAdmin = getSupabaseAdmin()
+    const user = await getAuthenticatedUser(req, supabaseAdmin)
+
+    const { data: targetFile, error: fetchErr } = await supabaseAdmin
+      .from('shared_files')
+      .select('id, file_name, mime_type, file_size, parent_folder_id, google_drive_file_id')
+      .eq('user_id', user.id)
+      .eq('is_folder', false)
+      .is('deleted_at', null)
+      .eq('storage_provider', 'gdrive')
+      .not('google_drive_file_id', 'is', null)
+      .order('created_at', { ascending: true })
+      .limit(1)
+      .maybeSingle()
+
+    if (fetchErr) throw fetchErr
+
+    if (!targetFile) {
+      // Mark any remaining folders as 'b2' once all non-folder files are migrated
+      await supabaseAdmin
+        .from('shared_files')
+        .update({ storage_provider: 'b2' })
+        .eq('user_id', user.id)
+        .eq('is_folder', true)
+        .eq('storage_provider', 'gdrive')
+
+      return res.status(200).json({
+        done: true,
+        remaining_files: 0,
+        message: 'All files have been migrated to Backblaze B2!',
+      })
+    }
+
+    const b2Node = await pickStorageNodeForUpload(supabaseAdmin, user.id, Number(targetFile.file_size) || 0)
+    if (!b2Node) {
+      return res.status(400).json({
+        error: 'No active Backblaze B2 bucket with enough free space found. Please add or expand a bucket in Settings.',
+      })
+    }
+
+    // Load user's Google tokens
+    const { data: profile, error: profErr } = await supabaseAdmin
+      .from('user_profiles')
+      .select('google_access_token, google_refresh_token')
+      .eq('id', user.id)
+      .single()
+
+    if (profErr || !profile) {
+      throw new Error('Failed to load Google Drive credentials for migration.')
+    }
+
+    let accessToken = profile.google_access_token
+    const refreshToken = profile.google_refresh_token
+    if (!accessToken && refreshToken) {
+      accessToken = await refreshGoogleToken(user.id, refreshToken, supabaseAdmin)
+    } else if (!accessToken) {
+      throw new Error('Google Drive connection is missing. Please reconnect Google Drive to migrate remaining files.')
+    }
+
+    const streamDriveFileToB2 = async (driveId, fileName, mimeType, fileSize) => {
+      let driveStream = await fetchMediaFromDriveNode(driveId, accessToken)
+      if (driveStream.statusCode === 401 && refreshToken) {
+        destroyStream(driveStream)
+        accessToken = await refreshGoogleToken(user.id, refreshToken, supabaseAdmin)
+        driveStream = await fetchMediaFromDriveNode(driveId, accessToken)
+      }
+      if (driveStream.statusCode !== 200) {
+        const code = driveStream.statusCode
+        destroyStream(driveStream)
+        throw new Error(`Google Drive returned HTTP ${code} for ${fileName}`)
+      }
+
+      const contentLength = driveStream.headers['content-length'] || fileSize || undefined
+      const contentType = getMimeType(fileName, mimeType || driveStream.headers['content-type'])
+      const objectKey = buildB2ObjectKey(user.id, fileName, targetFile.parent_folder_id || null)
+
+      await uploadToB2(b2Node, objectKey, driveStream, contentType, contentLength)
+
+      const bytesAdded = Number(contentLength) || Number(fileSize) || 0
+      if (bytesAdded > 0) {
+        await supabaseAdmin.rpc('adjust_storage_node_usage', {
+          p_node_id: b2Node.id,
+          p_delta: bytesAdded,
+        }).catch(() => {})
+      }
+      return objectKey
+    }
+
+    // Migrate all gdrive versions of this file (preserving version_number & links)
+    const { data: versions } = await supabaseAdmin
+      .from('file_versions')
+      .select('id, version_number, google_drive_file_id, storage_provider')
+      .eq('file_id', targetFile.id)
+      .order('version_number', { ascending: true })
+
+    let latestObjectKey = null
+    if (versions && versions.length > 0) {
+      for (const ver of versions) {
+        if (ver.storage_provider === 'b2' || !ver.google_drive_file_id) continue
+        const objKey = await streamDriveFileToB2(
+          ver.google_drive_file_id,
+          targetFile.file_name,
+          targetFile.mime_type,
+          targetFile.file_size
+        )
+        latestObjectKey = objKey
+        await supabaseAdmin
+          .from('file_versions')
+          .update({
+            storage_provider: 'b2',
+            storage_node_id: b2Node.id,
+            b2_object_key: objKey,
+          })
+          .eq('id', ver.id)
+      }
+    }
+
+    // Fallback if no version rows existed or none matched
+    if (!latestObjectKey) {
+      latestObjectKey = await streamDriveFileToB2(
+        targetFile.google_drive_file_id,
+        targetFile.file_name,
+        targetFile.mime_type,
+        targetFile.file_size
+      )
+    }
+
+    // Update shared_files pointer (unique_share_hash, version_api_key, custom_share_links remain 100% untouched)
+    await supabaseAdmin
+      .from('shared_files')
+      .update({
+        storage_provider: 'b2',
+        storage_node_id: b2Node.id,
+        b2_object_key: latestObjectKey,
+      })
+      .eq('id', targetFile.id)
+
+    const { count: remainingAfter } = await supabaseAdmin
+      .from('shared_files')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+      .eq('is_folder', false)
+      .is('deleted_at', null)
+      .eq('storage_provider', 'gdrive')
+      .not('google_drive_file_id', 'is', null)
+
+    return res.status(200).json({
+      done: (remainingAfter || 0) === 0,
+      migrated_file: { id: targetFile.id, file_name: targetFile.file_name },
+      remaining_files: remainingAfter || 0,
+    })
+  } catch (error) {
+    console.error('Migration step error:', error)
+    return res.status(500).json({ error: error.message || 'Migration failed' })
   }
 })
 

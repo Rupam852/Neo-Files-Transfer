@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../config.dart';
 import '../models/shared_file.dart';
 import '../models/custom_share_link.dart';
 import 'auth_service.dart';
@@ -213,8 +214,18 @@ class FileService extends ChangeNotifier {
     final userId = _authService.currentUser?.id;
     if (userId == null) throw Exception('User not logged in.');
 
+    final b2Nodes = await _client
+        .from('storage_nodes')
+        .select('id')
+        .eq('owner_user_id', userId)
+        .eq('is_active', true)
+        .limit(1);
+    final bool useB2Storage = (b2Nodes as List).isNotEmpty;
+
     final targetDriveFolderId = parentDriveFolderId ?? _authService.profile?.driveFolderId;
-    if (targetDriveFolderId == null) throw Exception('Drive folder not configured.');
+    if (!useB2Storage && targetDriveFolderId == null) {
+      throw Exception('Please connect Backblaze B2 or Google Drive in Settings first.');
+    }
 
     // Resolve duplicate name in target folder
     String finalFileName = fileName;
@@ -246,9 +257,96 @@ class FileService extends ChangeNotifier {
     }
 
     final len = await file.length();
+    final dio = Dio();
+
+    if (useB2Storage) {
+      final token = _client.auth.currentSession?.accessToken;
+      if (token == null) throw Exception('Missing auth session for Backblaze B2 upload.');
+
+      int lastSent = 0;
+      int lastTime = DateTime.now().millisecondsSinceEpoch;
+      String currentSpeed = '';
+
+      final b2Res = await dio.post(
+        '${AppConfig.proxyUrl}/upload-file',
+        data: file.openRead(),
+        cancelToken: cancelToken,
+        options: Options(
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Content-Type': 'application/octet-stream',
+            'Content-Length': len.toString(),
+            'x-file-name': Uri.encodeComponent(finalFileName),
+            'x-file-size': len.toString(),
+            'x-file-type': 'application/octet-stream',
+            'x-folder-id': parentDbFolderId ?? 'b2',
+            'x-storage-provider': 'b2',
+          },
+          sendTimeout: const Duration(minutes: 60),
+          receiveTimeout: const Duration(minutes: 10),
+        ),
+        onSendProgress: (totalSent, totalLen) {
+          final now = DateTime.now().millisecondsSinceEpoch;
+          final timeDiff = (now - lastTime) / 1000.0;
+          if (timeDiff >= 0.25 || totalSent == len) {
+            final bytesDiff = totalSent - lastSent;
+            if (timeDiff > 0 && bytesDiff > 0) {
+              currentSpeed = _formatSpeed(bytesDiff / timeDiff);
+            }
+            lastSent = totalSent;
+            lastTime = now;
+          }
+          if (len > 0) {
+            onProgress(totalSent / len, currentSpeed);
+          }
+        },
+      );
+
+      final b2Data = b2Res.data is Map ? b2Res.data as Map<String, dynamic> : <String, dynamic>{};
+      final isApk = finalFileName.toLowerCase().endsWith('.apk');
+      final insertPayload = <String, dynamic>{
+        'user_id': userId,
+        'google_drive_file_id': null,
+        'storage_provider': 'b2',
+        'storage_node_id': b2Data['storage_node_id'],
+        'b2_object_key': b2Data['b2_object_key'],
+        'file_name': finalFileName,
+        'file_size': len,
+        'mime_type': b2Data['mime_type'] ?? 'application/octet-stream',
+        'current_version_num': 1,
+        'sharing_status': 'private',
+        'parent_folder_id': parentDbFolderId,
+      };
+      if (isApk) {
+        insertPayload['apk_version'] = 'v1.0.1';
+        insertPayload['version_api_key'] = _generateApiKey();
+      }
+
+      final insertResponse = await _client.from('shared_files').insert(insertPayload).select().single();
+      final newFile = SharedFile.fromJson(insertResponse);
+
+      await _client.from('file_versions').insert({
+        'file_id': newFile.id,
+        'google_drive_file_id': null,
+        'storage_provider': 'b2',
+        'storage_node_id': b2Data['storage_node_id'],
+        'b2_object_key': b2Data['b2_object_key'],
+        'version_number': 1,
+      });
+
+      await _client.from('activity_logs').insert({
+        'user_id': userId,
+        'action': 'upload',
+        'details': 'Uploaded file to Backblaze B2: $finalFileName',
+      });
+
+      _files.insert(0, newFile);
+      notifyListeners();
+      return newFile;
+    }
+
     String uploadUrl = existingUploadUrl ?? '';
     int startByte = 0;
-    final dio = Dio();
 
     // Check if existing session can be resumed via Google Drive 308 status check
     if (uploadUrl.isNotEmpty) {

@@ -17,6 +17,9 @@ class SharedFile {
   final String? versionApiKey;
   final String? apkDescription;
   final DateTime? deletedAt;
+  final String storageProvider;
+  final String? storageNodeId;
+  final String? b2ObjectKey;
 
   SharedFile({
     required this.id,
@@ -37,13 +40,16 @@ class SharedFile {
     this.versionApiKey,
     this.apkDescription,
     this.deletedAt,
+    this.storageProvider = 'gdrive',
+    this.storageNodeId,
+    this.b2ObjectKey,
   });
 
   factory SharedFile.fromJson(Map<String, dynamic> json) {
     return SharedFile(
       id: json['id'] as String,
       userId: json['user_id'] as String,
-      googleDriveFileId: json['google_drive_file_id'] as String,
+      googleDriveFileId: json['google_drive_file_id'] as String? ?? '',
       fileName: json['file_name'] as String,
       fileSize: (json['file_size'] as num?)?.toInt() ?? 0,
       mimeType: json['mime_type'] as String? ?? '',
@@ -59,6 +65,9 @@ class SharedFile {
       versionApiKey: json['version_api_key'] as String?,
       apkDescription: json['apk_description'] as String?,
       deletedAt: json['deleted_at'] != null ? DateTime.parse(json['deleted_at'] as String) : null,
+      storageProvider: json['storage_provider'] as String? ?? 'gdrive',
+      storageNodeId: json['storage_node_id'] as String?,
+      b2ObjectKey: json['b2_object_key'] as String?,
     );
   }
 

@@ -1,7 +1,9 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../config.dart';
 import '../services/auth_service.dart';
 import '../services/api_service.dart';
 import '../services/update_service.dart';
@@ -25,12 +27,276 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _client = Supabase.instance.client;
   bool _isSaving = false;
   String? _validationError;
+  List<Map<String, dynamic>> _b2Nodes = [];
+  bool _loadingB2 = false;
 
   @override
   void initState() {
     super.initState();
     final authService = Provider.of<AuthService>(context, listen: false);
     _folderIdController.text = authService.profile?.driveFolderId ?? '';
+    _loadB2Nodes();
+  }
+
+  Future<void> _loadB2Nodes() async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return;
+    if (mounted) setState(() => _loadingB2 = true);
+    try {
+      final data = await _client
+          .from('storage_nodes')
+          .select()
+          .eq('owner_user_id', userId)
+          .order('created_at', ascending: true);
+      if (mounted) {
+        setState(() {
+          _b2Nodes = List<Map<String, dynamic>>.from(data as List);
+        });
+      }
+    } catch (_) {
+      // Ignore load error if migration not yet applied
+    } finally {
+      if (mounted) setState(() => _loadingB2 = false);
+    }
+  }
+
+  Future<void> _deleteB2Node(String nodeId) async {
+    try {
+      await _client.from('storage_nodes').delete().eq('id', nodeId);
+      if (mounted) {
+        setState(() => _b2Nodes.removeWhere((n) => n['id'] == nodeId));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Backblaze B2 bucket removed.')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to remove bucket: $e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _showMigrateToB2Dialog(bool isLight) async {
+    bool cancelled = false;
+    bool running = true;
+    int migrated = 0;
+    int remaining = 0;
+    String statusText = 'Checking Google Drive files...';
+    String? errorMsg;
+
+    await showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) {
+          Future<void> runMigration() async {
+            try {
+              final token = _client.auth.currentSession?.accessToken;
+              final dio = Dio();
+              final statusRes = await dio.get(
+                '${AppConfig.proxyUrl}/migrate-to-b2/status',
+                options: Options(headers: {'Authorization': 'Bearer $token'}),
+              );
+              remaining = (statusRes.data['remaining_files'] as num?)?.toInt() ?? 0;
+              if (remaining == 0) {
+                setDlgState(() {
+                  running = false;
+                  statusText = 'All files are already on Backblaze B2!';
+                });
+                return;
+              }
+
+              while (!cancelled) {
+                final stepRes = await dio.post(
+                  '${AppConfig.proxyUrl}/migrate-to-b2/step',
+                  options: Options(headers: {'Authorization': 'Bearer $token'}),
+                );
+                final data = stepRes.data as Map<String, dynamic>;
+                final fileObj = data['migrated_file'] as Map<String, dynamic>?;
+                remaining = (data['remaining_files'] as num?)?.toInt() ?? 0;
+                if (fileObj != null) {
+                  migrated += 1;
+                  setDlgState(() {
+                    statusText = 'Migrated: ${fileObj['file_name']} ($remaining left)';
+                  });
+                }
+                if (data['done'] == true) {
+                  setDlgState(() {
+                    running = false;
+                    statusText = 'All $migrated files migrated to Backblaze B2!';
+                  });
+                  await _loadB2Nodes();
+                  break;
+                }
+              }
+            } catch (e) {
+              setDlgState(() {
+                running = false;
+                errorMsg = e.toString().replaceFirst('Exception: ', '');
+              });
+            }
+          }
+
+          if (statusText == 'Checking Google Drive files...' && running) {
+            Future.microtask(runMigration);
+          }
+
+          return AlertDialog(
+            backgroundColor: isLight ? Colors.white : const Color(0xFF141E36),
+            title: Text(
+              'Migrate to Backblaze B2',
+              style: TextStyle(color: isLight ? const Color(0xFF0F172A) : Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (running) const LinearProgressIndicator(),
+                const SizedBox(height: 12),
+                Text(
+                  errorMsg ?? statusText,
+                  style: TextStyle(
+                    color: errorMsg != null ? Colors.redAccent : (isLight ? const Color(0xFF475569) : Colors.grey[300]),
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  cancelled = true;
+                  Navigator.pop(ctx);
+                },
+                child: Text(running ? 'Pause & Close' : 'Done'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _showAddB2Dialog(bool isLight) async {
+    final labelCtrl = TextEditingController(text: 'My Backblaze B2');
+    final endpointCtrl = TextEditingController(text: 'https://s3.us-west-004.backblazeb2.com');
+    final bucketCtrl = TextEditingController();
+    final keyIdCtrl = TextEditingController();
+    final appKeyCtrl = TextEditingController();
+    final maxGbCtrl = TextEditingController(text: '10');
+    bool testing = false;
+    String? errorMsg;
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) => AlertDialog(
+          backgroundColor: isLight ? Colors.white : const Color(0xFF141E36),
+          title: Text(
+            'Connect Backblaze B2',
+            style: TextStyle(color: isLight ? const Color(0xFF0F172A) : Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (errorMsg != null)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.red.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: Colors.red.withOpacity(0.3)),
+                    ),
+                    child: Text(errorMsg!, style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
+                  ),
+                TextField(controller: labelCtrl, decoration: const InputDecoration(labelText: 'Label')),
+                const SizedBox(height: 8),
+                TextField(controller: bucketCtrl, decoration: const InputDecoration(labelText: 'Bucket Name')),
+                const SizedBox(height: 8),
+                TextField(controller: endpointCtrl, decoration: const InputDecoration(labelText: 'S3 Endpoint')),
+                const SizedBox(height: 8),
+                TextField(controller: keyIdCtrl, decoration: const InputDecoration(labelText: 'Key ID (keyID)')),
+                const SizedBox(height: 8),
+                TextField(controller: appKeyCtrl, obscureText: true, decoration: const InputDecoration(labelText: 'Application Key')),
+                const SizedBox(height: 8),
+                TextField(controller: maxGbCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Max Storage (GB)')),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: testing ? null : () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: testing
+                  ? null
+                  : () async {
+                      if (bucketCtrl.text.trim().isEmpty ||
+                          endpointCtrl.text.trim().isEmpty ||
+                          keyIdCtrl.text.trim().isEmpty ||
+                          appKeyCtrl.text.trim().isEmpty) {
+                        setDlgState(() => errorMsg = 'Please fill in all fields.');
+                        return;
+                      }
+                      setDlgState(() {
+                        testing = true;
+                        errorMsg = null;
+                      });
+                      try {
+                        final token = _client.auth.currentSession?.accessToken;
+                        final userId = _client.auth.currentUser?.id;
+                        final res = await Dio().post(
+                          '${AppConfig.proxyUrl}/storage-nodes/test',
+                          data: {
+                            'endpoint': endpointCtrl.text.trim(),
+                            'bucket_name': bucketCtrl.text.trim(),
+                            'key_id': keyIdCtrl.text.trim(),
+                            'app_key': appKeyCtrl.text.trim(),
+                          },
+                          options: Options(headers: {'Authorization': 'Bearer $token'}),
+                        );
+                        final data = res.data as Map<String, dynamic>;
+                        if (data['success'] != true) {
+                          throw Exception(data['error'] ?? 'Connection test failed');
+                        }
+                        final maxGb = int.tryParse(maxGbCtrl.text.trim()) ?? 10;
+                        await _client.from('storage_nodes').insert({
+                          'owner_user_id': userId,
+                          'is_platform_pool': false,
+                          'provider': 'b2',
+                          'label': labelCtrl.text.trim().isEmpty ? 'Backblaze B2' : labelCtrl.text.trim(),
+                          'endpoint': data['endpoint'],
+                          'region': data['region'],
+                          'bucket_name': bucketCtrl.text.trim(),
+                          'key_id': keyIdCtrl.text.trim(),
+                          'app_key': appKeyCtrl.text.trim(),
+                          'max_bytes': maxGb * 1024 * 1024 * 1024,
+                        });
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        await _loadB2Nodes();
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Backblaze B2 bucket connected!')),
+                          );
+                        }
+                      } catch (e) {
+                        setDlgState(() {
+                          testing = false;
+                          errorMsg = e.toString().replaceFirst('Exception: ', '');
+                        });
+                      }
+                    },
+              child: Text(testing ? 'Testing...' : 'Test & Connect'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -369,6 +635,125 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   );
                 },
+              ),
+              const SizedBox(height: 28),
+
+              // Backblaze B2 Storage Section
+              Text(
+                'BACKBLAZE B2 CLOUD STORAGE',
+                style: TextStyle(
+                  color: sectionHeaderColor,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1.0,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(18.0),
+                decoration: BoxDecoration(
+                  color: cardBg,
+                  borderRadius: BorderRadius.circular(16.0),
+                  border: Border.all(color: cardBorder),
+                  boxShadow: cardShadow,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'S3 / Backblaze B2 Buckets',
+                                style: TextStyle(color: isLight ? const Color(0xFF0F172A) : Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'New uploads automatically go to your connected B2 bucket (10 GB free, 0-egress via Cloudflare).',
+                                style: TextStyle(color: subtitleTextColor, fontSize: 12),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => _showAddB2Dialog(isLight),
+                          icon: const Icon(Icons.add_circle_outline_rounded, color: Color(0xFF6366F1)),
+                          tooltip: 'Add B2 Bucket',
+                        ),
+                      ],
+                    ),
+                    if (_loadingB2)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 12),
+                        child: LinearProgressIndicator(),
+                      )
+                    else if (_b2Nodes.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      ..._b2Nodes.map((node) {
+                        final used = (node['used_bytes'] as num?)?.toDouble() ?? 0;
+                        final max = (node['max_bytes'] as num?)?.toDouble() ?? 1;
+                        final pct = (used / max).clamp(0.0, 1.0);
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: isLight ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: cardBorder),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      '${node['label']} (${node['bucket_name']})',
+                                      style: TextStyle(color: isLight ? const Color(0xFF0F172A) : Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  IconButton(
+                                    icon: const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
+                                    onPressed: () => _deleteB2Node(node['id'] as String),
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              LinearProgressIndicator(value: pct, minHeight: 5, borderRadius: BorderRadius.circular(4)),
+                            ],
+                          ),
+                        );
+                      }),
+                    ],
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () => _showAddB2Dialog(isLight),
+                        icon: const Icon(Icons.cloud_upload_outlined, size: 16),
+                        label: const Text('Connect Backblaze B2 Bucket'),
+                      ),
+                    ),
+                    if (_b2Nodes.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: () => _showMigrateToB2Dialog(isLight),
+                          icon: const Icon(Icons.sync_alt_rounded, size: 16),
+                          label: const Text('Migrate Drive Files to B2'),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
               const SizedBox(height: 28),
 

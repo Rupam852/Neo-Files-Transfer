@@ -110,7 +110,7 @@ export default function FilesPage({ onViewVersions }) {
           return parsed[parsed.length - 1]
         }
       }
-    } catch (e) {}
+    } catch (e) { }
     return null
   })
 
@@ -121,7 +121,7 @@ export default function FilesPage({ onViewVersions }) {
         const parsed = JSON.parse(savedPath)
         if (Array.isArray(parsed)) return parsed
       }
-    } catch (e) {}
+    } catch (e) { }
     return []
   })
 
@@ -169,7 +169,7 @@ export default function FilesPage({ onViewVersions }) {
     try {
       localStorage.setItem('activeFolderId', folder.id)
       localStorage.setItem('activeFolderPath', JSON.stringify(newPath))
-    } catch (e) {}
+    } catch (e) { }
   }
 
   function handleNavigateRoot() {
@@ -179,7 +179,7 @@ export default function FilesPage({ onViewVersions }) {
     try {
       localStorage.removeItem('activeFolderId')
       localStorage.removeItem('activeFolderPath')
-    } catch (e) {}
+    } catch (e) { }
   }
 
   function handleNavigateBreadcrumb(folder, index) {
@@ -190,7 +190,7 @@ export default function FilesPage({ onViewVersions }) {
     try {
       localStorage.setItem('activeFolderId', folder.id)
       localStorage.setItem('activeFolderPath', JSON.stringify(newPath))
-    } catch (e) {}
+    } catch (e) { }
   }
 
   async function loadAllFolders() {
@@ -446,7 +446,7 @@ export default function FilesPage({ onViewVersions }) {
           try {
             localStorage.removeItem('activeFolderId')
             localStorage.removeItem('activeFolderPath')
-          } catch (e) {}
+          } catch (e) { }
           return
         }
       }
@@ -485,6 +485,14 @@ export default function FilesPage({ onViewVersions }) {
     const token = session?.access_token
     const googleToken = localStorage.getItem('google_provider_token') || session?.provider_token || ''
 
+    const { data: userB2Nodes } = await supabase
+      .from('storage_nodes')
+      .select('id')
+      .eq('owner_user_id', user.id)
+      .eq('is_active', true)
+      .limit(1)
+    const useB2Storage = Boolean(userB2Nodes && userB2Nodes.length > 0)
+
     for (let i = 0; i < batch.length; i++) {
       if (isCancelledRef.current) break
       const item = batch[i]
@@ -501,12 +509,70 @@ export default function FilesPage({ onViewVersions }) {
       try {
         const uniqueName = getUniqueFileName(file.name, files)
         const proxyUrl = import.meta.env.VITE_PROXY_URL || 'https://api.neofilestransfer.site'
+        const cleanProxy = proxyUrl.endsWith('/') ? proxyUrl.slice(0, -1) : proxyUrl
         let result
 
-        if (proxyUrl) {
+        if (useB2Storage) {
+          // Direct Stream Upload to Backblaze B2 via Proxy
+          result = await new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest()
+            activeXhrRef.current = xhr
+            xhr.open('POST', `${cleanProxy}/upload-file`)
+            xhr.setRequestHeader('Authorization', `Bearer ${token}`)
+            xhr.setRequestHeader('x-file-name', encodeURIComponent(uniqueName))
+            xhr.setRequestHeader('x-file-size', String(file.size))
+            xhr.setRequestHeader('x-file-type', file.type || 'application/octet-stream')
+            xhr.setRequestHeader('x-folder-id', dbParentId || 'b2')
+            xhr.setRequestHeader('x-storage-provider', 'b2')
+
+            xhr.upload.addEventListener('progress', (e) => {
+              if (e.lengthComputable) {
+                const pct = Math.round((e.loaded / e.total) * 100)
+                setUploadProgress(pct)
+                const now = performance.now()
+                const timeDiff = (now - speedTrackerRef.current.lastTime) / 1000
+                if (timeDiff >= 0.25 || e.loaded === e.total) {
+                  const bytesDiff = Math.max(0, e.loaded - speedTrackerRef.current.lastLoaded)
+                  const bps = timeDiff > 0 ? bytesDiff / timeDiff : 0
+                  setUploadSpeed(formatUploadSpeed(bps))
+                  speedTrackerRef.current = { lastTime: now, lastLoaded: e.loaded }
+                }
+              }
+            })
+
+            xhr.onload = () => {
+              activeXhrRef.current = null
+              if (xhr.status >= 200 && xhr.status < 300) {
+                try {
+                  resolve(JSON.parse(xhr.responseText))
+                } catch {
+                  reject(new Error('Invalid response from Backblaze B2 upload proxy'))
+                }
+              } else {
+                try {
+                  const errJson = JSON.parse(xhr.responseText)
+                  reject(new Error(errJson.error || `B2 upload failed with status ${xhr.status}`))
+                } catch {
+                  reject(new Error(`B2 upload failed with status ${xhr.status}`))
+                }
+              }
+            }
+
+            xhr.onerror = () => {
+              activeXhrRef.current = null
+              reject(new Error('B2 upload failed: Network connection dropped.'))
+            }
+            xhr.onabort = () => {
+              activeXhrRef.current = null
+              reject(new Error('Upload aborted.'))
+            }
+
+            xhr.send(file)
+          })
+        } else if (proxyUrl) {
           // Direct High-speed Upload to Google Drive using Client-side resumable stream
           let accessToken = localStorage.getItem('google_provider_token') || ''
-          
+
           const refreshGoogleAccessToken = async () => {
             const cleanProxy = proxyUrl.endsWith('/') ? proxyUrl.slice(0, -1) : proxyUrl
             const { data: { session: currentSession } } = await supabase.auth.getSession()
@@ -529,7 +595,7 @@ export default function FilesPage({ onViewVersions }) {
             if (!accessToken) {
               accessToken = await refreshGoogleAccessToken()
             }
-            
+
             const startSession = async (tokenVal) => {
               return await fetch(
                 'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable',
@@ -572,7 +638,7 @@ export default function FilesPage({ onViewVersions }) {
             const xhr = new XMLHttpRequest()
             activeXhrRef.current = xhr
             xhr.open('PUT', uploadUrl)
-            
+
             xhr.upload.addEventListener('progress', (e) => {
               if (e.lengthComputable) {
                 const pct = Math.round((e.loaded / e.total) * 100)
@@ -678,9 +744,13 @@ export default function FilesPage({ onViewVersions }) {
         }
 
         const isApk = file.name.toLowerCase().endsWith('.apk') || file.type === 'application/vnd.android.package-archive'
+        const storageProvider = result.storage_provider || 'gdrive'
         const insertPayload = {
           user_id: user.id,
-          google_drive_file_id: result.file_id,
+          google_drive_file_id: result.file_id || null,
+          storage_provider: storageProvider,
+          storage_node_id: result.storage_node_id || null,
+          b2_object_key: result.b2_object_key || null,
           file_name: uniqueName,
           file_size: file.size,
           mime_type: file.type,
@@ -694,20 +764,21 @@ export default function FilesPage({ onViewVersions }) {
           insertPayload.version_api_key = `apk_${crypto.randomUUID().replace(/-/g, '').substring(0, 16)}`
         }
 
-        const { error: insertError } = await supabase.from('shared_files').insert(insertPayload)
+        const { data: newFile, error: insertError } = await supabase
+          .from('shared_files')
+          .insert(insertPayload)
+          .select('id')
+          .single()
 
         if (insertError) throw insertError
-
-        const { data: newFile } = await supabase
-          .from('shared_files')
-          .select('id')
-          .eq('google_drive_file_id', result.file_id)
-          .single()
 
         if (newFile) {
           await supabase.from('file_versions').insert({
             file_id: newFile.id,
-            google_drive_file_id: result.file_id,
+            google_drive_file_id: result.file_id || null,
+            storage_provider: storageProvider,
+            storage_node_id: result.storage_node_id || null,
+            b2_object_key: result.b2_object_key || null,
             version_number: 1,
           })
         }
@@ -739,8 +810,16 @@ export default function FilesPage({ onViewVersions }) {
 
   async function processFiles(filesSelected) {
     if (!profile?.drive_folder_id) {
-      toast.error('Please configure your Google Drive folder in Settings first')
-      return
+      const { data: b2Check } = await supabase
+        .from('storage_nodes')
+        .select('id')
+        .eq('owner_user_id', user.id)
+        .eq('is_active', true)
+        .limit(1)
+      if (!b2Check || b2Check.length === 0) {
+        toast.error('Please connect Backblaze B2 or Google Drive in Settings first')
+        return
+      }
     }
 
     const validFiles = filesSelected.filter(file => {
@@ -1249,11 +1328,10 @@ export default function FilesPage({ onViewVersions }) {
                 setFolderPath([])
                 setSelectedIds(new Set())
               }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
-                viewMode === 'files'
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${viewMode === 'files'
                   ? 'bg-primary-500 text-white shadow-md shadow-primary-500/20'
                   : 'text-gray-400 hover:text-gray-200'
-              }`}
+                }`}
             >
               <Folder size={14} /> My Files
             </button>
@@ -1264,11 +1342,10 @@ export default function FilesPage({ onViewVersions }) {
                 setFolderPath([])
                 setSelectedIds(new Set())
               }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
-                viewMode === 'trash'
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${viewMode === 'trash'
                   ? 'bg-red-500 text-white shadow-md shadow-red-500/20'
                   : 'text-gray-400 hover:text-gray-200'
-              }`}
+                }`}
             >
               <Trash size={14} /> Recycle Bin
             </button>
@@ -1530,9 +1607,8 @@ export default function FilesPage({ onViewVersions }) {
                         }}
                       >
                         <div className="flex items-center gap-3">
-                          <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-all ${
-                            isSelected ? 'bg-primary-500/20' : 'bg-dark-500 group-hover:bg-primary-500/15'
-                          }`}>
+                          <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-all ${isSelected ? 'bg-primary-500/20' : 'bg-dark-500 group-hover:bg-primary-500/15'
+                            }`}>
                             <Icon size={16} className={`transition-colors ${isSelected ? 'text-primary-400' : 'text-gray-400 group-hover:text-primary-400'}`} />
                           </div>
                           <div className="min-w-0 flex-1">
@@ -1554,8 +1630,8 @@ export default function FilesPage({ onViewVersions }) {
                       <td className="px-4 py-3">
                         {viewMode === 'files' ? (
                           <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${file.sharing_status === 'public'
-                              ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                              : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                            : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
                             }`}>
                             <span className={`w-1.5 h-1.5 rounded-full ${file.sharing_status === 'public' ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
                               }`} />
@@ -1600,11 +1676,10 @@ export default function FilesPage({ onViewVersions }) {
                             <div
                               ref={menuRef}
                               onClick={(e) => e.stopPropagation()}
-                              className={`absolute w-52 bg-dark-600 rounded-lg shadow-2xl border border-dark-400 py-1 z-50 ${
-                                menuPosition.openUp
-                                    ? 'right-0 bottom-full mb-1 sm:right-full sm:bottom-0 sm:mr-2 sm:mb-0 origin-bottom-right'
-                                    : 'right-0 top-full mt-1 sm:right-full sm:top-0 sm:mr-2 sm:mt-0 origin-top-right'
-                              }`}
+                              className={`absolute w-52 bg-dark-600 rounded-lg shadow-2xl border border-dark-400 py-1 z-50 ${menuPosition.openUp
+                                  ? 'right-0 bottom-full mb-1 sm:right-full sm:bottom-0 sm:mr-2 sm:mb-0 origin-bottom-right'
+                                  : 'right-0 top-full mt-1 sm:right-full sm:top-0 sm:mr-2 sm:mt-0 origin-top-right'
+                                }`}
                             >
                               {viewMode === 'files' ? (
                                 <>
@@ -1819,8 +1894,8 @@ export default function FilesPage({ onViewVersions }) {
               onClick={() => handleBulkMove(null)}
               disabled={currentFolder === null}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-left transition-all ${currentFolder === null
-                  ? 'opacity-40 cursor-not-allowed bg-dark-500'
-                  : 'hover:bg-dark-500 text-gray-200'
+                ? 'opacity-40 cursor-not-allowed bg-dark-500'
+                : 'hover:bg-dark-500 text-gray-200'
                 }`}
             >
               <Folder size={16} className="text-yellow-400 flex-shrink-0" />
@@ -1836,8 +1911,8 @@ export default function FilesPage({ onViewVersions }) {
                   onClick={() => handleBulkMove(folder.id)}
                   disabled={currentFolder?.id === folder.id}
                   className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-left transition-all ${currentFolder?.id === folder.id
-                      ? 'opacity-40 cursor-not-allowed bg-dark-500'
-                      : 'hover:bg-dark-500 text-gray-200'
+                    ? 'opacity-40 cursor-not-allowed bg-dark-500'
+                    : 'hover:bg-dark-500 text-gray-200'
                     }`}
                 >
                   <Folder size={16} className="text-yellow-400 flex-shrink-0" />

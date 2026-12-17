@@ -1,13 +1,16 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../services/supabase'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { 
   User, FolderInput, Shield, LogOut, Check, AlertTriangle, 
-  Sparkles, RefreshCw, CheckCircle2
+  Sparkles, RefreshCw, CheckCircle2, HardDrive, Plus, Trash2, Eye, EyeOff
 } from 'lucide-react'
-import { formatErrorMessage } from '../utils/helpers'
+import { formatErrorMessage, formatFileSize } from '../utils/helpers'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Badge } from '@/components/ui/badge'
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock'
 import LogoutConfirmModal from '../components/LogoutConfirmModal'
 
@@ -25,8 +28,27 @@ export default function SettingsPage() {
   const [validationError, setValidationError] = useState(null)
   const [existingFilesCount, setExistingFilesCount] = useState(0)
 
+  // Backblaze B2 Storage Nodes state
+  const [b2Nodes, setB2Nodes] = useState([])
+  const [loadingB2, setLoadingB2] = useState(false)
+  const [testingB2, setTestingB2] = useState(false)
+  const [showAppKey, setShowAppKey] = useState(false)
+  const [gdriveRemaining, setGdriveRemaining] = useState(0)
+  const [migrating, setMigrating] = useState(false)
+  const [migrationProgress, setMigrationProgress] = useState({ migrated: 0, total: 0, fileName: '' })
+  const stopMigrationRef = useRef(false)
+  const [b2Form, setB2Form] = useState({
+    label: 'My Backblaze B2',
+    endpoint: 'https://s3.us-west-004.backblazeb2.com',
+    bucket_name: '',
+    key_id: '',
+    app_key: '',
+    max_gb: '10',
+  })
+
   const tabs = [
     { id: 'profile', label: 'Profile', icon: User },
+    { id: 'b2', label: 'Backblaze B2', icon: HardDrive },
     { id: 'drive', label: 'Google Drive', icon: FolderInput },
     { id: 'security', label: 'Security', icon: Shield },
   ]
@@ -34,8 +56,171 @@ export default function SettingsPage() {
   useEffect(() => {
     if (profile?.id) {
       checkExistingFilesCount()
+      loadB2Nodes()
+      loadMigrationStatus()
     }
   }, [profile?.id])
+
+  async function loadMigrationStatus() {
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      const token = session?.access_token
+      if (!token) return
+      const proxyUrl = (import.meta.env.VITE_PROXY_URL || 'https://api.neofilestransfer.site').replace(/\/$/, '')
+      const res = await fetch(`${proxyUrl}/migrate-to-b2/status`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      if (res.ok) {
+        const data = await res.json()
+        setGdriveRemaining(data.remaining_files || 0)
+      }
+    } catch (e) {
+      console.warn('Could not load migration status:', e)
+    }
+  }
+
+  async function handleStartMigration() {
+    if (b2Nodes.length === 0) {
+      toast.error('Please connect a Backblaze B2 bucket first.')
+      return
+    }
+    stopMigrationRef.current = false
+    setMigrating(true)
+    const initialTotal = gdriveRemaining || 1
+    let migratedCount = 0
+    setMigrationProgress({ migrated: 0, total: initialTotal, fileName: 'Starting...' })
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      const token = session?.access_token
+      const proxyUrl = (import.meta.env.VITE_PROXY_URL || 'https://api.neofilestransfer.site').replace(/\/$/, '')
+
+      while (!stopMigrationRef.current) {
+        const res = await fetch(`${proxyUrl}/migrate-to-b2/step`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        const data = await res.json()
+        if (!res.ok) {
+          throw new Error(data.error || 'Migration step failed')
+        }
+        if (data.migrated_file) {
+          migratedCount += 1
+          setMigrationProgress({
+            migrated: migratedCount,
+            total: Math.max(initialTotal, migratedCount + (data.remaining_files || 0)),
+            fileName: data.migrated_file.file_name,
+          })
+        }
+        setGdriveRemaining(data.remaining_files || 0)
+        if (data.done) {
+          toast.success('All Google Drive files migrated to Backblaze B2!')
+          break
+        }
+      }
+      if (stopMigrationRef.current) {
+        toast('Migration paused. You can resume anytime.')
+      }
+      await loadB2Nodes()
+    } catch (err) {
+      toast.error(formatErrorMessage(err))
+    } finally {
+      setMigrating(false)
+    }
+  }
+
+  async function loadB2Nodes() {
+    setLoadingB2(true)
+    try {
+      const { data, error } = await supabase
+        .from('storage_nodes')
+        .select('*')
+        .eq('owner_user_id', profile.id)
+        .order('created_at', { ascending: true })
+      if (!error) setB2Nodes(data || [])
+    } catch (e) {
+      console.warn('Could not load B2 nodes:', e)
+    } finally {
+      setLoadingB2(false)
+    }
+  }
+
+  async function handleAddB2Node(e) {
+    e.preventDefault()
+    if (!b2Form.endpoint || !b2Form.bucket_name || !b2Form.key_id || !b2Form.app_key) {
+      toast.error('Please fill in all Backblaze B2 fields.')
+      return
+    }
+    setTestingB2(true)
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      const token = session?.access_token
+      const proxyUrl = (import.meta.env.VITE_PROXY_URL || 'https://api.neofilestransfer.site').replace(/\/$/, '')
+
+      const testRes = await fetch(`${proxyUrl}/storage-nodes/test`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          endpoint: b2Form.endpoint.trim(),
+          bucket_name: b2Form.bucket_name.trim(),
+          key_id: b2Form.key_id.trim(),
+          app_key: b2Form.app_key.trim(),
+        }),
+      })
+      const testData = await testRes.json()
+      if (!testRes.ok || !testData.success) {
+        throw new Error(testData.error || 'B2 connection test failed')
+      }
+
+      const maxGb = Math.max(1, Number(b2Form.max_gb) || 10)
+      const { error: insertErr } = await supabase.from('storage_nodes').insert({
+        owner_user_id: profile.id,
+        is_platform_pool: false,
+        provider: 'b2',
+        label: b2Form.label.trim() || 'Backblaze B2',
+        endpoint: testData.endpoint,
+        region: testData.region,
+        bucket_name: b2Form.bucket_name.trim(),
+        key_id: b2Form.key_id.trim(),
+        app_key: b2Form.app_key.trim(),
+        max_bytes: Math.round(maxGb * 1024 * 1024 * 1024),
+      })
+      if (insertErr) throw insertErr
+
+      toast.success('Backblaze B2 bucket connected & verified!')
+      setB2Form({
+        label: 'My Backblaze B2',
+        endpoint: testData.endpoint,
+        bucket_name: '',
+        key_id: '',
+        app_key: '',
+        max_gb: '10',
+      })
+      await loadB2Nodes()
+    } catch (err) {
+      toast.error(formatErrorMessage(err))
+    } finally {
+      setTestingB2(false)
+    }
+  }
+
+  async function handleDeleteB2Node(nodeId) {
+    try {
+      const { error } = await supabase
+        .from('storage_nodes')
+        .delete()
+        .eq('id', nodeId)
+        .eq('owner_user_id', profile.id)
+      if (error) throw error
+      toast.success('Storage bucket removed')
+      setB2Nodes(prev => prev.filter(n => n.id !== nodeId))
+    } catch (err) {
+      toast.error(formatErrorMessage(err))
+    }
+  }
 
   async function checkExistingFilesCount() {
     try {
@@ -205,6 +390,210 @@ export default function SettingsPage() {
           >
             {saving ? 'Saving...' : 'Save Changes'}
           </button>
+        </div>
+      )}
+
+      {/* Backblaze B2 Storage Tab */}
+      {activeTab === 'b2' && (
+        <div className="space-y-6 max-w-2xl">
+          <div className="card space-y-5">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h3 className="font-semibold text-foreground text-lg">Backblaze B2 Cloud Storage</h3>
+                <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                  Connect your own Backblaze B2 S3-compatible bucket (10 GB free, no card required). New uploads will stream directly to B2 with 0-egress Cloudflare delivery.
+                </p>
+              </div>
+              {b2Nodes.length > 0 && (
+                <Badge variant="success" className="shrink-0">
+                  <Check size={12} className="mr-1" /> {b2Nodes.length} Connected
+                </Badge>
+              )}
+            </div>
+
+            {/* Connected Buckets List */}
+            {loadingB2 ? (
+              <p className="text-xs text-muted-foreground">Loading connected buckets...</p>
+            ) : b2Nodes.length > 0 && (
+              <div className="space-y-3">
+                {b2Nodes.map(node => {
+                  const pct = Math.min(100, Math.round(((Number(node.used_bytes) || 0) / (Number(node.max_bytes) || 1)) * 100))
+                  return (
+                    <div key={node.id} className="p-4 rounded-xl border border-border bg-muted/40 space-y-2.5">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="font-semibold text-sm text-foreground truncate">{node.label}</span>
+                            <Badge variant="outline" className="text-[10px]">{node.bucket_name}</Badge>
+                          </div>
+                          <p className="text-[11px] text-muted-foreground truncate mt-0.5">{node.endpoint}</p>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleDeleteB2Node(node.id)}
+                          className="text-destructive hover:text-destructive shrink-0"
+                          title="Remove bucket"
+                        >
+                          <Trash2 size={15} />
+                        </Button>
+                      </div>
+                      <div className="space-y-1">
+                        <div className="flex justify-between text-[11px] text-muted-foreground">
+                          <span>Used: {formatFileSize(Number(node.used_bytes) || 0)}</span>
+                          <span>Capacity: {formatFileSize(Number(node.max_bytes) || 0)} ({pct}%)</span>
+                        </div>
+                        <div className="h-1.5 w-full rounded-full bg-secondary overflow-hidden">
+                          <div className="h-full bg-primary transition-all" style={{ width: `${pct}%` }} />
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+
+            {/* Add New B2 Bucket Form */}
+            <form onSubmit={handleAddB2Node} className="space-y-4 pt-2 border-t border-border">
+              <h4 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                <Plus size={15} className="text-primary" /> Add Backblaze B2 Bucket
+              </h4>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">Label</label>
+                  <Input
+                    value={b2Form.label}
+                    onChange={e => setB2Form(f => ({ ...f, label: e.target.value }))}
+                    placeholder="My Backblaze B2"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">Bucket Name</label>
+                  <Input
+                    value={b2Form.bucket_name}
+                    onChange={e => setB2Form(f => ({ ...f, bucket_name: e.target.value }))}
+                    placeholder="neo-files-bucket"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">S3 Endpoint</label>
+                  <Input
+                    value={b2Form.endpoint}
+                    onChange={e => setB2Form(f => ({ ...f, endpoint: e.target.value }))}
+                    placeholder="https://s3.us-west-004.backblazeb2.com"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">Max Storage (GB)</label>
+                  <Input
+                    type="number"
+                    min="1"
+                    value={b2Form.max_gb}
+                    onChange={e => setB2Form(f => ({ ...f, max_gb: e.target.value }))}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">Key ID (keyID)</label>
+                  <Input
+                    value={b2Form.key_id}
+                    onChange={e => setB2Form(f => ({ ...f, key_id: e.target.value }))}
+                    placeholder="004xxxxxxxxxxxxxx"
+                    className="font-mono text-xs"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">Application Key</label>
+                  <div className="relative">
+                    <Input
+                      type={showAppKey ? 'text' : 'password'}
+                      value={b2Form.app_key}
+                      onChange={e => setB2Form(f => ({ ...f, app_key: e.target.value }))}
+                      placeholder="K004xxxxxxxxxxxxxx"
+                      className="font-mono text-xs pr-9"
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowAppKey(!showAppKey)}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    >
+                      {showAppKey ? <EyeOff size={14} /> : <Eye size={14} />}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <Button type="submit" disabled={testingB2} className="w-full sm:w-auto">
+                {testingB2 ? (
+                  <><RefreshCw size={14} className="animate-spin" /> Testing & Connecting...</>
+                ) : (
+                  <><CheckCircle2 size={14} /> Test & Connect Bucket</>
+                )}
+              </Button>
+            </form>
+          </div>
+
+          {/* 1-Click Migrate from Google Drive to B2 Card */}
+          <div className="card space-y-4">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h3 className="font-semibold text-foreground text-base">Migrate Google Drive Files to B2</h3>
+                <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                  Move all your existing Google Drive files, folders, and versions directly to Backblaze B2 server-to-server. All share links, custom links, and Version API keys stay 100% identical.
+                </p>
+              </div>
+              <Badge variant={gdriveRemaining === 0 ? 'success' : 'secondary'} className="shrink-0">
+                {gdriveRemaining === 0 ? 'All Migrated' : `${gdriveRemaining} Pending`}
+              </Badge>
+            </div>
+
+            {migrating && (
+              <div className="p-4 rounded-xl border border-border bg-muted/40 space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-foreground truncate">
+                    Migrating: {migrationProgress.fileName}
+                  </span>
+                  <span className="text-muted-foreground shrink-0 ml-2">
+                    {migrationProgress.migrated} / {migrationProgress.total}
+                  </span>
+                </div>
+                <div className="h-2 w-full rounded-full bg-secondary overflow-hidden">
+                  <div
+                    className="h-full bg-primary transition-all duration-300"
+                    style={{
+                      width: `${Math.min(100, Math.round((migrationProgress.migrated / Math.max(1, migrationProgress.total)) * 100))}%`,
+                    }}
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-wrap gap-3">
+              {!migrating ? (
+                <Button
+                  type="button"
+                  onClick={handleStartMigration}
+                  disabled={b2Nodes.length === 0 || gdriveRemaining === 0}
+                >
+                  <RefreshCw size={14} />
+                  {gdriveRemaining === 0 ? 'Nothing Left to Migrate' : `Migrate ${gdriveRemaining} Files to B2`}
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="destructive"
+                  onClick={() => { stopMigrationRef.current = true }}
+                >
+                  Pause Migration
+                </Button>
+              )}
+            </div>
+          </div>
         </div>
       )}
 
