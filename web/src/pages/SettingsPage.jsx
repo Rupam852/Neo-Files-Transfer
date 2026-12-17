@@ -40,6 +40,8 @@ export default function SettingsPage() {
   const [showB2Help, setShowB2Help] = useState(false)
   const [showAddB2Form, setShowAddB2Form] = useState(false)
   const [migrateSourceNode, setMigrateSourceNode] = useState(null)
+  const [migrateMode, setMigrateMode] = useState('new')
+  const [migrateExistingTargetId, setMigrateExistingTargetId] = useState('')
   const [migratingBucket, setMigratingBucket] = useState(false)
   const [bucketMigrateText, setBucketMigrateText] = useState('')
   const [migrateTargetForm, setMigrateTargetForm] = useState({
@@ -172,55 +174,71 @@ export default function SettingsPage() {
   async function handleChangeAndMigrateBucket(e) {
     e.preventDefault()
     if (!migrateSourceNode) return
-    if (!migrateTargetForm.endpoint || !migrateTargetForm.bucket_name || !migrateTargetForm.key_id || !migrateTargetForm.app_key) {
+
+    const otherNodes = b2Nodes.filter(n => n.id !== migrateSourceNode.id)
+    const useExisting = migrateMode === 'existing' && otherNodes.length > 0
+
+    if (useExisting) {
+      if (!migrateExistingTargetId) {
+        toast.error('Please select a target bucket.')
+        return
+      }
+    } else if (!migrateTargetForm.endpoint || !migrateTargetForm.bucket_name || !migrateTargetForm.key_id || !migrateTargetForm.app_key) {
       toast.error('Please fill in all new Backblaze B2 credentials.')
       return
     }
 
     setMigratingBucket(true)
-    setBucketMigrateText('Testing new Backblaze B2 credentials...')
+    setBucketMigrateText(useExisting ? 'Starting migration to selected bucket...' : 'Testing new Backblaze B2 credentials...')
     try {
       const { data: { session } } = await supabase.auth.getSession()
       const token = session?.access_token
       const proxyUrl = (import.meta.env.VITE_PROXY_URL || 'https://api.neofilestransfer.site').replace(/\/$/, '')
 
-      // 1. Test new B2 credentials
-      const testRes = await fetch(`${proxyUrl}/storage-nodes/test`, {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          endpoint: migrateTargetForm.endpoint.trim(),
-          bucket_name: migrateTargetForm.bucket_name.trim(),
-          key_id: migrateTargetForm.key_id.trim(),
-          app_key: migrateTargetForm.app_key.trim(),
-        }),
-      })
-      const testData = await testRes.json()
-      if (!testRes.ok || !testData.success) {
-        throw new Error(testData.error || 'New B2 bucket connection test failed')
+      let targetNode = null
+      if (useExisting) {
+        targetNode = otherNodes.find(n => n.id === migrateExistingTargetId)
+        if (!targetNode) throw new Error('Selected target bucket not found.')
+      } else {
+        // 1. Test new B2 credentials
+        const testRes = await fetch(`${proxyUrl}/storage-nodes/test`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            endpoint: migrateTargetForm.endpoint.trim(),
+            bucket_name: migrateTargetForm.bucket_name.trim(),
+            key_id: migrateTargetForm.key_id.trim(),
+            app_key: migrateTargetForm.app_key.trim(),
+          }),
+        })
+        const testData = await testRes.json()
+        if (!testRes.ok || !testData.success) {
+          throw new Error(testData.error || 'New B2 bucket connection test failed')
+        }
+
+        // 2. Save new target B2 bucket
+        const maxGb = Math.max(1, Number(migrateTargetForm.max_gb) || 10)
+        const { data: newNode, error: insertErr } = await supabase
+          .from('storage_nodes')
+          .insert({
+            owner_user_id: profile.id,
+            is_platform_pool: false,
+            provider: 'b2',
+            label: migrateTargetForm.label.trim() || 'Backblaze B2',
+            endpoint: testData.endpoint,
+            region: testData.region,
+            bucket_name: migrateTargetForm.bucket_name.trim(),
+            key_id: migrateTargetForm.key_id.trim(),
+            app_key: migrateTargetForm.app_key.trim(),
+            max_bytes: Math.round(maxGb * 1024 * 1024 * 1024),
+          })
+          .select()
+          .single()
+        if (insertErr) throw insertErr
+        targetNode = newNode
       }
 
-      // 2. Save new target B2 bucket
-      const maxGb = Math.max(1, Number(migrateTargetForm.max_gb) || 10)
-      const { data: newNode, error: insertErr } = await supabase
-        .from('storage_nodes')
-        .insert({
-          owner_user_id: profile.id,
-          is_platform_pool: false,
-          provider: 'b2',
-          label: migrateTargetForm.label.trim() || 'Backblaze B2',
-          endpoint: testData.endpoint,
-          region: testData.region,
-          bucket_name: migrateTargetForm.bucket_name.trim(),
-          key_id: migrateTargetForm.key_id.trim(),
-          app_key: migrateTargetForm.app_key.trim(),
-          max_bytes: Math.round(maxGb * 1024 * 1024 * 1024),
-        })
-        .select()
-        .single()
-      if (insertErr) throw insertErr
-
-      // 3. Migrate all files & versions from old bucket to new bucket
+      // 3. Migrate all files & versions from old bucket to target bucket
       let migratedCount = 0
       while (true) {
         const stepRes = await fetch(`${proxyUrl}/b2/migrate-bucket/step`, {
@@ -228,7 +246,7 @@ export default function SettingsPage() {
           headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({
             source_node_id: migrateSourceNode.id,
-            target_node_id: newNode.id,
+            target_node_id: targetNode.id,
           }),
         })
         const stepData = await stepRes.json()
@@ -249,8 +267,10 @@ export default function SettingsPage() {
         .eq('id', migrateSourceNode.id)
         .eq('owner_user_id', profile.id)
 
-      toast.success(`All ${migratedCount} files migrated to ${newNode.bucket_name} with zero link loss!`)
+      toast.success(`All ${migratedCount} files migrated to ${targetNode.bucket_name} with zero link loss!`)
       setMigrateSourceNode(null)
+      setMigrateMode('new')
+      setMigrateExistingTargetId('')
       setMigrateTargetForm({
         label: '',
         endpoint: '',
@@ -414,7 +434,17 @@ export default function SettingsPage() {
                             type="button"
                             variant="outline"
                             size="sm"
-                            onClick={() => setMigrateSourceNode(node)}
+                            onClick={() => {
+                              const others = b2Nodes.filter(n => n.id !== node.id)
+                              setMigrateSourceNode(node)
+                              if (others.length > 0) {
+                                setMigrateMode('existing')
+                                setMigrateExistingTargetId(others[0].id)
+                              } else {
+                                setMigrateMode('new')
+                                setMigrateExistingTargetId('')
+                              }
+                            }}
                             className="h-8 text-xs"
                             title="Change bucket & migrate all files safely"
                           >
@@ -661,6 +691,58 @@ export default function SettingsPage() {
           </DialogHeader>
 
           <form onSubmit={handleChangeAndMigrateBucket} className="space-y-4">
+            {b2Nodes.filter(n => n.id !== migrateSourceNode?.id).length > 0 && (
+              <div className="flex gap-2 p-1 rounded-xl bg-muted border border-border">
+                <button
+                  type="button"
+                  disabled={migratingBucket}
+                  onClick={() => setMigrateMode('existing')}
+                  className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-colors ${
+                    migrateMode === 'existing'
+                      ? 'bg-background text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  Existing Connected Bucket
+                </button>
+                <button
+                  type="button"
+                  disabled={migratingBucket}
+                  onClick={() => setMigrateMode('new')}
+                  className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-colors ${
+                    migrateMode === 'new'
+                      ? 'bg-background text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  New Backblaze B2 Bucket
+                </button>
+              </div>
+            )}
+
+            {migrateMode === 'existing' && b2Nodes.filter(n => n.id !== migrateSourceNode?.id).length > 0 ? (
+              <div>
+                <label className="block text-xs font-medium text-muted-foreground mb-1.5">Select Target Bucket</label>
+                <select
+                  value={migrateExistingTargetId}
+                  onChange={e => setMigrateExistingTargetId(e.target.value)}
+                  disabled={migratingBucket}
+                  className="flex h-10 w-full rounded-lg border border-input bg-card px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  required
+                >
+                  {b2Nodes
+                    .filter(n => n.id !== migrateSourceNode?.id)
+                    .map(n => {
+                      const freeBytes = Math.max(0, (Number(n.max_bytes) || 0) - (Number(n.used_bytes) || 0))
+                      return (
+                        <option key={n.id} value={n.id}>
+                          {n.label} ({n.bucket_name}) — {formatFileSize(freeBytes)} free
+                        </option>
+                      )
+                    })}
+                </select>
+              </div>
+            ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-medium text-muted-foreground mb-1">New Label</label>
@@ -724,6 +806,7 @@ export default function SettingsPage() {
                 />
               </div>
             </div>
+            )}
 
             {migratingBucket && (
               <div className="p-3 rounded-lg border border-border bg-muted/50 text-xs text-foreground flex items-center gap-2">
