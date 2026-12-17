@@ -58,7 +58,7 @@ export default function SettingsPage() {
     setSavingWebhook(true)
     try {
       const { error } = await supabase
-        .from('profiles')
+        .from('user_profiles')
         .update({
           notify_on_download: notifyOnDownload,
           download_webhook_url: webhookUrl.trim() || null,

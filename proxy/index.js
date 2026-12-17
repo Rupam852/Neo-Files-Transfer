@@ -203,7 +203,7 @@ async function sendDownloadWebhookNotification(file, meta = {}) {
   try {
     if (!file?.user_id) return
     const { data: owner } = await supabaseAdmin
-      .from('profiles')
+      .from('user_profiles')
       .select('notify_on_download, download_webhook_url, telegram_bot_token, telegram_chat_id')
       .eq('id', file.user_id)
       .maybeSingle()
