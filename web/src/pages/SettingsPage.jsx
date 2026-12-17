@@ -153,11 +153,24 @@ export default function SettingsPage() {
   }
 
   async function handleDeleteB2Node(node) {
+    if (b2Nodes.length <= 1) {
+      toast.error('Minimum 1 connected bucket is required. Use "Change & Migrate" to switch buckets.')
+      return
+    }
     if ((Number(node.used_bytes) || 0) > 0) {
       toast.error('This bucket contains files. Use "Change & Migrate" to move files safely first.')
       return
     }
     try {
+      const { count: fileCount } = await supabase
+        .from('shared_files')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', profile.id)
+        .eq('storage_node_id', node.id)
+      if ((fileCount || 0) > 0) {
+        toast.error('This bucket still has files linked to it. Use "Change & Migrate" first.')
+        return
+      }
       const { error } = await supabase
         .from('storage_nodes')
         .delete()
@@ -450,7 +463,7 @@ export default function SettingsPage() {
                           >
                             <ArrowRightLeft size={13} /> Change & Migrate
                           </Button>
-                          {(Number(node.used_bytes) || 0) === 0 && (
+                          {b2Nodes.length > 1 && (Number(node.used_bytes) || 0) === 0 && (
                             <Button
                               type="button"
                               variant="ghost"

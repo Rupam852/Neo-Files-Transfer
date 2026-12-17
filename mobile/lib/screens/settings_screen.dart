@@ -60,13 +60,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  Future<void> _deleteB2Node(String nodeId) async {
+  Future<void> _deleteB2Node(Map<String, dynamic> node) async {
+    if (_b2Nodes.length <= 1) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Minimum 1 connected bucket is required. Use Change & Migrate to switch.')),
+        );
+      }
+      return;
+    }
+    final used = (node['used_bytes'] as num?)?.toInt() ?? 0;
+    if (used > 0) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Bucket is not empty. Use Change & Migrate first.')),
+        );
+      }
+      return;
+    }
     try {
+      final nodeId = node['id'] as String;
+      final existing = await _client
+          .from('shared_files')
+          .select('id')
+          .eq('storage_node_id', nodeId)
+          .limit(1);
+      if ((existing as List).isNotEmpty) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('This bucket still has files linked to it.')),
+          );
+        }
+        return;
+      }
       await _client.from('storage_nodes').delete().eq('id', nodeId);
       if (mounted) {
         setState(() => _b2Nodes.removeWhere((n) => n['id'] == nodeId));
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Backblaze B2 bucket removed.')),
+          const SnackBar(content: Text('Empty Backblaze B2 bucket removed.')),
         );
       }
     } catch (e) {
@@ -858,11 +889,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     padding: EdgeInsets.zero,
                                     constraints: const BoxConstraints(),
                                   ),
-                                  if (used == 0) ...[
+                                  if (_b2Nodes.length > 1 && used == 0) ...[
                                     const SizedBox(width: 8),
                                     IconButton(
                                       icon: const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
-                                      onPressed: () => _deleteB2Node(node['id'] as String),
+                                      onPressed: () => _deleteB2Node(node),
                                       padding: EdgeInsets.zero,
                                       constraints: const BoxConstraints(),
                                     ),
