@@ -5,12 +5,20 @@ import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { 
   User, Shield, LogOut, Check,
-  RefreshCw, CheckCircle2, HardDrive, Plus, Trash2, Eye, EyeOff
+  RefreshCw, CheckCircle2, HardDrive, Plus, Trash2, Eye, EyeOff, ArrowRightLeft, HelpCircle
 } from 'lucide-react'
 import { formatErrorMessage, formatFileSize } from '../utils/helpers'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog'
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock'
 import LogoutConfirmModal from '../components/LogoutConfirmModal'
 
@@ -29,6 +37,18 @@ export default function SettingsPage() {
   const [loadingB2, setLoadingB2] = useState(false)
   const [testingB2, setTestingB2] = useState(false)
   const [showAppKey, setShowAppKey] = useState(false)
+  const [showB2Help, setShowB2Help] = useState(false)
+  const [migrateSourceNode, setMigrateSourceNode] = useState(null)
+  const [migratingBucket, setMigratingBucket] = useState(false)
+  const [bucketMigrateText, setBucketMigrateText] = useState('')
+  const [migrateTargetForm, setMigrateTargetForm] = useState({
+    label: 'New Backblaze B2',
+    endpoint: 'https://s3.us-west-004.backblazeb2.com',
+    bucket_name: '',
+    key_id: '',
+    app_key: '',
+    max_gb: '10',
+  })
   const [b2Form, setB2Form] = useState({
     label: 'My Backblaze B2',
     endpoint: 'https://s3.us-west-004.backblazeb2.com',
@@ -128,18 +148,121 @@ export default function SettingsPage() {
     }
   }
 
-  async function handleDeleteB2Node(nodeId) {
+  async function handleDeleteB2Node(node) {
+    if ((Number(node.used_bytes) || 0) > 0) {
+      toast.error('This bucket contains files. Use "Change & Migrate" to move files safely first.')
+      return
+    }
     try {
       const { error } = await supabase
         .from('storage_nodes')
         .delete()
-        .eq('id', nodeId)
+        .eq('id', node.id)
         .eq('owner_user_id', profile.id)
       if (error) throw error
-      toast.success('Storage bucket removed')
-      setB2Nodes(prev => prev.filter(n => n.id !== nodeId))
+      toast.success('Empty storage bucket removed')
+      setB2Nodes(prev => prev.filter(n => n.id !== node.id))
     } catch (err) {
       toast.error(formatErrorMessage(err))
+    }
+  }
+
+  async function handleChangeAndMigrateBucket(e) {
+    e.preventDefault()
+    if (!migrateSourceNode) return
+    if (!migrateTargetForm.endpoint || !migrateTargetForm.bucket_name || !migrateTargetForm.key_id || !migrateTargetForm.app_key) {
+      toast.error('Please fill in all new Backblaze B2 credentials.')
+      return
+    }
+
+    setMigratingBucket(true)
+    setBucketMigrateText('Testing new Backblaze B2 credentials...')
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      const token = session?.access_token
+      const proxyUrl = (import.meta.env.VITE_PROXY_URL || 'https://api.neofilestransfer.site').replace(/\/$/, '')
+
+      // 1. Test new B2 credentials
+      const testRes = await fetch(`${proxyUrl}/storage-nodes/test`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          endpoint: migrateTargetForm.endpoint.trim(),
+          bucket_name: migrateTargetForm.bucket_name.trim(),
+          key_id: migrateTargetForm.key_id.trim(),
+          app_key: migrateTargetForm.app_key.trim(),
+        }),
+      })
+      const testData = await testRes.json()
+      if (!testRes.ok || !testData.success) {
+        throw new Error(testData.error || 'New B2 bucket connection test failed')
+      }
+
+      // 2. Save new target B2 bucket
+      const maxGb = Math.max(1, Number(migrateTargetForm.max_gb) || 10)
+      const { data: newNode, error: insertErr } = await supabase
+        .from('storage_nodes')
+        .insert({
+          owner_user_id: profile.id,
+          is_platform_pool: false,
+          provider: 'b2',
+          label: migrateTargetForm.label.trim() || 'Backblaze B2',
+          endpoint: testData.endpoint,
+          region: testData.region,
+          bucket_name: migrateTargetForm.bucket_name.trim(),
+          key_id: migrateTargetForm.key_id.trim(),
+          app_key: migrateTargetForm.app_key.trim(),
+          max_bytes: Math.round(maxGb * 1024 * 1024 * 1024),
+        })
+        .select()
+        .single()
+      if (insertErr) throw insertErr
+
+      // 3. Migrate all files & versions from old bucket to new bucket
+      let migratedCount = 0
+      while (true) {
+        const stepRes = await fetch(`${proxyUrl}/b2/migrate-bucket/step`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            source_node_id: migrateSourceNode.id,
+            target_node_id: newNode.id,
+          }),
+        })
+        const stepData = await stepRes.json()
+        if (!stepRes.ok) {
+          throw new Error(stepData.error || 'Bucket migration step failed')
+        }
+        if (stepData.migrated_file) {
+          migratedCount += 1
+          setBucketMigrateText(`Migrated ${migratedCount}: ${stepData.migrated_file.file_name} (${stepData.remaining_files} left)`)
+        }
+        if (stepData.done) break
+      }
+
+      // 4. Remove now-empty old bucket record
+      await supabase
+        .from('storage_nodes')
+        .delete()
+        .eq('id', migrateSourceNode.id)
+        .eq('owner_user_id', profile.id)
+
+      toast.success(`All ${migratedCount} files migrated to ${newNode.bucket_name} with zero link loss!`)
+      setMigrateSourceNode(null)
+      setMigrateTargetForm({
+        label: 'New Backblaze B2',
+        endpoint: testData.endpoint,
+        bucket_name: '',
+        key_id: '',
+        app_key: '',
+        max_gb: '10',
+      })
+      await loadB2Nodes()
+    } catch (err) {
+      toast.error(formatErrorMessage(err))
+    } finally {
+      setMigratingBucket(false)
+      setBucketMigrateText('')
     }
   }
 
@@ -242,7 +365,20 @@ export default function SettingsPage() {
           <div className="card space-y-5">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h3 className="font-semibold text-foreground text-lg">Backblaze B2 Cloud Storage</h3>
+                <div className="flex items-center gap-2">
+                  <h3 className="font-semibold text-foreground text-lg">Backblaze B2 Cloud Storage</h3>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setShowB2Help(true)}
+                    className="h-7 w-7 rounded-full text-muted-foreground hover:text-primary"
+                    title="How to setup Backblaze B2"
+                    aria-label="Backblaze B2 setup guide"
+                  >
+                    <HelpCircle size={16} />
+                  </Button>
+                </div>
                 <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
                   Connect your own Backblaze B2 S3-compatible bucket (10 GB free, no card required). New uploads will stream directly to B2 with 0-egress Cloudflare delivery.
                 </p>
@@ -271,16 +407,30 @@ export default function SettingsPage() {
                           </div>
                           <p className="text-[11px] text-muted-foreground truncate mt-0.5">{node.endpoint}</p>
                         </div>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleDeleteB2Node(node.id)}
-                          className="text-destructive hover:text-destructive shrink-0"
-                          title="Remove bucket"
-                        >
-                          <Trash2 size={15} />
-                        </Button>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setMigrateSourceNode(node)}
+                            className="h-8 text-xs"
+                            title="Change bucket & migrate all files safely"
+                          >
+                            <ArrowRightLeft size={13} /> Change & Migrate
+                          </Button>
+                          {(Number(node.used_bytes) || 0) === 0 && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleDeleteB2Node(node)}
+                              className="text-destructive hover:text-destructive shrink-0 h-8 w-8"
+                              title="Remove empty bucket"
+                            >
+                              <Trash2 size={15} />
+                            </Button>
+                          )}
+                        </div>
                       </div>
                       <div className="space-y-1">
                         <div className="flex justify-between text-[11px] text-muted-foreground">
@@ -413,6 +563,159 @@ export default function SettingsPage() {
           </button>
         </div>
       )}
+
+      {/* Backblaze B2 Setup Guide Dialog */}
+      <Dialog open={showB2Help} onOpenChange={setShowB2Help}>
+        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <HelpCircle size={18} className="text-primary" /> How to Setup Backblaze B2 (Free 10 GB)
+            </DialogTitle>
+            <DialogDescription>
+              Follow these 4 simple steps to get your Bucket Name, S3 Endpoint, Key ID, and Application Key.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3 text-xs leading-relaxed">
+            <div className="p-3.5 rounded-xl border border-border bg-muted/40 space-y-1">
+              <p className="font-semibold text-foreground">1. Create a Free Backblaze B2 Account</p>
+              <p className="text-muted-foreground">
+                Go to <strong>backblaze.com</strong> and sign up for <strong>B2 Cloud Storage</strong> (10 GB free, no credit card required).
+              </p>
+            </div>
+
+            <div className="p-3.5 rounded-xl border border-border bg-muted/40 space-y-1">
+              <p className="font-semibold text-foreground">2. Create a Private Bucket</p>
+              <p className="text-muted-foreground">
+                Open <strong>Buckets → Create a Bucket</strong>, enter a unique <strong>Bucket Name</strong>, and keep <strong>Files in Bucket are: Private</strong>.
+              </p>
+              <p className="text-muted-foreground">
+                Copy the <strong>Endpoint</strong> shown on your bucket card (example: <code className="text-primary">https://s3.us-west-004.backblazeb2.com</code>).
+              </p>
+            </div>
+
+            <div className="p-3.5 rounded-xl border border-border bg-muted/40 space-y-1">
+              <p className="font-semibold text-foreground">3. Create an Application Key</p>
+              <p className="text-muted-foreground">
+                Go to <strong>Application Keys → Add a New Application Key</strong>. Select your new bucket under <strong>Allow access to Bucket(s)</strong> and set Type of Access to <strong>Read and Write</strong>.
+              </p>
+              <p className="text-muted-foreground">
+                Copy both <strong>keyID</strong> and <strong>applicationKey</strong> immediately (the secret key is shown only once).
+              </p>
+            </div>
+
+            <div className="p-3.5 rounded-xl border border-border bg-muted/40 space-y-1">
+              <p className="font-semibold text-foreground">4. Connect in Neo Files Transfer</p>
+              <p className="text-muted-foreground">
+                Paste your <strong>Bucket Name</strong>, <strong>S3 Endpoint</strong>, <strong>Key ID</strong>, and <strong>Application Key</strong> in the form and click <strong>Test & Connect Bucket</strong>.
+              </p>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button type="button" onClick={() => setShowB2Help(false)}>
+              Got it
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Change & Migrate Backblaze B2 Bucket Dialog */}
+      <Dialog open={Boolean(migrateSourceNode)} onOpenChange={(open) => { if (!open && !migratingBucket) setMigrateSourceNode(null) }}>
+        <DialogContent className="max-w-lg" showCloseButton={!migratingBucket}>
+          <DialogHeader>
+            <DialogTitle>Change & Migrate Backblaze B2 Bucket</DialogTitle>
+            <DialogDescription>
+              Enter your new Backblaze B2 credentials. All files & versions from{' '}
+              <strong>{migrateSourceNode?.bucket_name}</strong> will be moved seamlessly with zero link loss.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleChangeAndMigrateBucket} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">New Label</label>
+                <Input
+                  value={migrateTargetForm.label}
+                  onChange={e => setMigrateTargetForm(f => ({ ...f, label: e.target.value }))}
+                  disabled={migratingBucket}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">New Bucket Name</label>
+                <Input
+                  value={migrateTargetForm.bucket_name}
+                  onChange={e => setMigrateTargetForm(f => ({ ...f, bucket_name: e.target.value }))}
+                  placeholder="new-bucket-name"
+                  disabled={migratingBucket}
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">S3 Endpoint</label>
+                <Input
+                  value={migrateTargetForm.endpoint}
+                  onChange={e => setMigrateTargetForm(f => ({ ...f, endpoint: e.target.value }))}
+                  disabled={migratingBucket}
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">Max Storage (GB)</label>
+                <Input
+                  type="number"
+                  min="1"
+                  value={migrateTargetForm.max_gb}
+                  onChange={e => setMigrateTargetForm(f => ({ ...f, max_gb: e.target.value }))}
+                  disabled={migratingBucket}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">New Key ID</label>
+                <Input
+                  value={migrateTargetForm.key_id}
+                  onChange={e => setMigrateTargetForm(f => ({ ...f, key_id: e.target.value }))}
+                  className="font-mono text-xs"
+                  disabled={migratingBucket}
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">New Application Key</label>
+                <Input
+                  type="password"
+                  value={migrateTargetForm.app_key}
+                  onChange={e => setMigrateTargetForm(f => ({ ...f, app_key: e.target.value }))}
+                  className="font-mono text-xs"
+                  disabled={migratingBucket}
+                  required
+                />
+              </div>
+            </div>
+
+            {migratingBucket && (
+              <div className="p-3 rounded-lg border border-border bg-muted/50 text-xs text-foreground flex items-center gap-2">
+                <RefreshCw size={14} className="animate-spin text-primary shrink-0" />
+                <span className="truncate">{bucketMigrateText || 'Migrating files...'}</span>
+              </div>
+            )}
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setMigrateSourceNode(null)}
+                disabled={migratingBucket}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={migratingBucket}>
+                {migratingBucket ? 'Migrating...' : 'Verify & Migrate All Files'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* Sign Out Confirmation Modal */}
       <LogoutConfirmModal

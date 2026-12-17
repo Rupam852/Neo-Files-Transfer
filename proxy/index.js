@@ -1291,6 +1291,162 @@ app.delete('/b2/object', express.json(), async (req, res) => {
   }
 })
 
+// Lossless B2-to-B2 bucket migration: moves 1 file (and all its versions) per step
+app.post('/b2/migrate-bucket/step', express.json(), async (req, res) => {
+  try {
+    const supabaseAdmin = getSupabaseAdmin()
+    const user = await getAuthenticatedUser(req, supabaseAdmin)
+
+    const { source_node_id, target_node_id } = req.body || {}
+    if (!source_node_id || !target_node_id) {
+      return res.status(400).json({ error: 'source_node_id and target_node_id are required.' })
+    }
+    if (source_node_id === target_node_id) {
+      return res.status(400).json({ error: 'Source and target buckets must be different.' })
+    }
+
+    const sourceNode = await getStorageNodeById(supabaseAdmin, source_node_id)
+    const targetNode = await getStorageNodeById(supabaseAdmin, target_node_id)
+
+    if (!sourceNode || !targetNode) {
+      return res.status(404).json({ error: 'Source or target storage bucket not found.' })
+    }
+    if (sourceNode.owner_user_id !== user.id || targetNode.owner_user_id !== user.id) {
+      return res.status(403).json({ error: 'Forbidden: you do not own both buckets.' })
+    }
+
+    const { data: targetFile, error: fetchErr } = await supabaseAdmin
+      .from('shared_files')
+      .select('id, file_name, mime_type, file_size, parent_folder_id, b2_object_key')
+      .eq('user_id', user.id)
+      .eq('is_folder', false)
+      .eq('storage_node_id', source_node_id)
+      .not('b2_object_key', 'is', null)
+      .order('created_at', { ascending: true })
+      .limit(1)
+      .maybeSingle()
+
+    if (fetchErr) throw fetchErr
+
+    if (!targetFile) {
+      // Also check any orphaned file_versions on source_node_id
+      const { data: orphanVer } = await supabaseAdmin
+        .from('file_versions')
+        .select('id, file_id, b2_object_key')
+        .eq('storage_node_id', source_node_id)
+        .not('b2_object_key', 'is', null)
+        .limit(1)
+        .maybeSingle()
+
+      if (!orphanVer) {
+        return res.status(200).json({
+          done: true,
+          remaining_files: 0,
+          message: 'All files have been migrated to the new Backblaze B2 bucket!',
+        })
+      }
+    }
+
+    const neededBytes = Number(targetFile?.file_size) || 0
+    if ((Number(targetNode.used_bytes) + neededBytes) > Number(targetNode.max_bytes)) {
+      return res.status(400).json({
+        error: `Target bucket "${targetNode.label}" does not have enough free space for "${targetFile.file_name}".`,
+      })
+    }
+
+    const copyObjectBetweenBuckets = async (oldKey, fileName, mimeType, fallbackSize) => {
+      const b2Res = await getB2ObjectStream(sourceNode, oldKey)
+      const contentLength = b2Res.ContentLength ?? fallbackSize ?? undefined
+      const contentType = getMimeType(fileName, mimeType || b2Res.ContentType)
+      const newKey = buildB2ObjectKey(user.id, fileName, targetFile.parent_folder_id || null)
+
+      await uploadToB2(targetNode, newKey, b2Res.Body, contentType, contentLength)
+
+      const bytesMoved = Number(contentLength) || Number(fallbackSize) || 0
+      if (bytesMoved > 0) {
+        try {
+          await supabaseAdmin.rpc('adjust_storage_node_usage', { p_node_id: targetNode.id, p_delta: bytesMoved })
+          await supabaseAdmin.rpc('adjust_storage_node_usage', { p_node_id: sourceNode.id, p_delta: -bytesMoved })
+        } catch (rpcErr) {
+          console.error('Failed to adjust B2 usage during bucket migration:', rpcErr)
+        }
+      }
+      return { newKey, oldKey }
+    }
+
+    const keysToDeleteFromSource = []
+    let latestNewKey = null
+
+    const { data: versions } = await supabaseAdmin
+      .from('file_versions')
+      .select('id, storage_node_id, b2_object_key')
+      .eq('file_id', targetFile.id)
+      .order('version_number', { ascending: true })
+
+    if (versions && versions.length > 0) {
+      for (const ver of versions) {
+        if (ver.storage_node_id !== source_node_id || !ver.b2_object_key) continue
+        const { newKey, oldKey } = await copyObjectBetweenBuckets(
+          ver.b2_object_key,
+          targetFile.file_name,
+          targetFile.mime_type,
+          targetFile.file_size
+        )
+        latestNewKey = newKey
+        await supabaseAdmin
+          .from('file_versions')
+          .update({ storage_node_id: targetNode.id, b2_object_key: newKey })
+          .eq('id', ver.id)
+        keysToDeleteFromSource.push(oldKey)
+      }
+    }
+
+    if (!latestNewKey && targetFile.b2_object_key) {
+      const { newKey, oldKey } = await copyObjectBetweenBuckets(
+        targetFile.b2_object_key,
+        targetFile.file_name,
+        targetFile.mime_type,
+        targetFile.file_size
+      )
+      latestNewKey = newKey
+      keysToDeleteFromSource.push(oldKey)
+    }
+
+    // Update shared_files pointer (links, versions, and API keys remain 100% untouched)
+    await supabaseAdmin
+      .from('shared_files')
+      .update({
+        storage_node_id: targetNode.id,
+        b2_object_key: latestNewKey,
+      })
+      .eq('id', targetFile.id)
+
+    // Delete old objects from source bucket only after DB pointer is safely updated
+    for (const oldKey of keysToDeleteFromSource) {
+      await deleteB2Object(sourceNode, oldKey).catch((delErr) =>
+        console.warn('Could not delete old B2 object after migration:', delErr)
+      )
+    }
+
+    const { count: remainingAfter } = await supabaseAdmin
+      .from('shared_files')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+      .eq('is_folder', false)
+      .eq('storage_node_id', source_node_id)
+      .not('b2_object_key', 'is', null)
+
+    return res.status(200).json({
+      done: (remainingAfter || 0) === 0,
+      migrated_file: { id: targetFile.id, file_name: targetFile.file_name },
+      remaining_files: remainingAfter || 0,
+    })
+  } catch (error) {
+    console.error('B2-to-B2 migration step error:', error)
+    return res.status(500).json({ error: error.message || 'Bucket migration failed' })
+  }
+})
+
 // Helper to authenticate user using Supabase JWT token
 async function getAuthenticatedUser(req, supabaseAdmin) {
   const authHeader = req.headers.authorization || req.headers.Authorization

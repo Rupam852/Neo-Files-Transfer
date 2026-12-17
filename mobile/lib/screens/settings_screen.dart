@@ -78,103 +78,232 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  Future<void> _showMigrateToB2Dialog(bool isLight) async {
-    bool cancelled = false;
-    bool running = true;
-    int migrated = 0;
-    int remaining = 0;
-    String statusText = 'Checking Google Drive files...';
+  void _showB2HelpDialog(bool isLight) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: isLight ? Colors.white : const Color(0xFF141E36),
+        title: Row(
+          children: [
+            const Icon(Icons.help_outline_rounded, color: Color(0xFF6366F1), size: 20),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'How to Setup Backblaze B2',
+                style: TextStyle(
+                  color: isLight ? const Color(0xFF0F172A) : Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _b2StepTile(isLight, '1. Create Free B2 Account', 'Go to backblaze.com and sign up for B2 Cloud Storage (10 GB free, no card required).'),
+              const SizedBox(height: 10),
+              _b2StepTile(isLight, '2. Create a Private Bucket', 'Open Buckets → Create a Bucket, enter a unique Bucket Name, keep it Private, and copy the S3 Endpoint (e.g. https://s3.us-west-004.backblazeb2.com).'),
+              const SizedBox(height: 10),
+              _b2StepTile(isLight, '3. Create Application Key', 'Go to Application Keys → Add a New Application Key. Restrict it to your new bucket with Read & Write access, then copy keyID & applicationKey.'),
+              const SizedBox(height: 10),
+              _b2StepTile(isLight, '4. Connect Here', 'Paste Bucket Name, S3 Endpoint, Key ID, and Application Key, then tap Test & Connect.'),
+            ],
+          ),
+        ),
+        actions: [
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Got it'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _b2StepTile(bool isLight, String title, String body) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: isLight ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: isLight ? const Color(0xFFE2E8F0) : const Color(0xFF1E2D4A)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: TextStyle(color: isLight ? const Color(0xFF0F172A) : Colors.white, fontSize: 12.5, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 4),
+          Text(body, style: TextStyle(color: isLight ? const Color(0xFF475569) : Colors.grey[400], fontSize: 11.5, height: 1.4)),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showChangeAndMigrateB2Dialog(bool isLight, Map<String, dynamic> sourceNode) async {
+    final labelCtrl = TextEditingController(text: 'New Backblaze B2');
+    final endpointCtrl = TextEditingController(text: 'https://s3.us-west-004.backblazeb2.com');
+    final bucketCtrl = TextEditingController();
+    final keyIdCtrl = TextEditingController();
+    final appKeyCtrl = TextEditingController();
+    final maxGbCtrl = TextEditingController(text: '10');
+    bool migrating = false;
+    String statusText = '';
     String? errorMsg;
 
     await showDialog(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDlgState) {
-          Future<void> runMigration() async {
-            try {
-              final token = _client.auth.currentSession?.accessToken;
-              final dio = Dio();
-              final statusRes = await dio.get(
-                '${AppConfig.proxyUrl}/migrate-to-b2/status',
-                options: Options(headers: {'Authorization': 'Bearer $token'}),
-              );
-              remaining = (statusRes.data['remaining_files'] as num?)?.toInt() ?? 0;
-              if (remaining == 0) {
-                setDlgState(() {
-                  running = false;
-                  statusText = 'All files are already on Backblaze B2!';
-                });
-                return;
-              }
-
-              while (!cancelled) {
-                final stepRes = await dio.post(
-                  '${AppConfig.proxyUrl}/migrate-to-b2/step',
-                  options: Options(headers: {'Authorization': 'Bearer $token'}),
-                );
-                final data = stepRes.data as Map<String, dynamic>;
-                final fileObj = data['migrated_file'] as Map<String, dynamic>?;
-                remaining = (data['remaining_files'] as num?)?.toInt() ?? 0;
-                if (fileObj != null) {
-                  migrated += 1;
-                  setDlgState(() {
-                    statusText = 'Migrated: ${fileObj['file_name']} ($remaining left)';
-                  });
-                }
-                if (data['done'] == true) {
-                  setDlgState(() {
-                    running = false;
-                    statusText = 'All $migrated files migrated to Backblaze B2!';
-                  });
-                  await _loadB2Nodes();
-                  break;
-                }
-              }
-            } catch (e) {
-              setDlgState(() {
-                running = false;
-                errorMsg = e.toString().replaceFirst('Exception: ', '');
-              });
-            }
-          }
-
-          if (statusText == 'Checking Google Drive files...' && running) {
-            Future.microtask(runMigration);
-          }
-
-          return AlertDialog(
-            backgroundColor: isLight ? Colors.white : const Color(0xFF141E36),
-            title: Text(
-              'Migrate to Backblaze B2',
-              style: TextStyle(color: isLight ? const Color(0xFF0F172A) : Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
-            ),
-            content: Column(
+        builder: (ctx, setDlgState) => AlertDialog(
+          backgroundColor: isLight ? Colors.white : const Color(0xFF141E36),
+          title: Text(
+            'Change & Migrate B2 Bucket',
+            style: TextStyle(color: isLight ? const Color(0xFF0F172A) : Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (running) const LinearProgressIndicator(),
-                const SizedBox(height: 12),
                 Text(
-                  errorMsg ?? statusText,
-                  style: TextStyle(
-                    color: errorMsg != null ? Colors.redAccent : (isLight ? const Color(0xFF475569) : Colors.grey[300]),
-                    fontSize: 13,
-                  ),
+                  'Move all files from ${sourceNode['bucket_name']} to a new bucket with zero link loss.',
+                  style: TextStyle(color: isLight ? const Color(0xFF475569) : Colors.grey[400], fontSize: 12),
                 ),
+                const SizedBox(height: 10),
+                if (errorMsg != null)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.red.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(errorMsg!, style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
+                  ),
+                TextField(controller: labelCtrl, enabled: !migrating, decoration: const InputDecoration(labelText: 'New Label')),
+                const SizedBox(height: 8),
+                TextField(controller: bucketCtrl, enabled: !migrating, decoration: const InputDecoration(labelText: 'New Bucket Name')),
+                const SizedBox(height: 8),
+                TextField(controller: endpointCtrl, enabled: !migrating, decoration: const InputDecoration(labelText: 'S3 Endpoint')),
+                const SizedBox(height: 8),
+                TextField(controller: keyIdCtrl, enabled: !migrating, decoration: const InputDecoration(labelText: 'New Key ID')),
+                const SizedBox(height: 8),
+                TextField(controller: appKeyCtrl, enabled: !migrating, obscureText: true, decoration: const InputDecoration(labelText: 'New Application Key')),
+                const SizedBox(height: 8),
+                TextField(controller: maxGbCtrl, enabled: !migrating, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Max Storage (GB)')),
+                if (migrating) ...[
+                  const SizedBox(height: 12),
+                  const LinearProgressIndicator(),
+                  const SizedBox(height: 6),
+                  Text(statusText, style: TextStyle(color: isLight ? const Color(0xFF0F172A) : Colors.white70, fontSize: 12)),
+                ],
               ],
             ),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  cancelled = true;
-                  Navigator.pop(ctx);
-                },
-                child: Text(running ? 'Pause & Close' : 'Done'),
-              ),
-            ],
-          );
-        },
+          ),
+          actions: [
+            TextButton(
+              onPressed: migrating ? null : () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: migrating
+                  ? null
+                  : () async {
+                      if (bucketCtrl.text.trim().isEmpty ||
+                          endpointCtrl.text.trim().isEmpty ||
+                          keyIdCtrl.text.trim().isEmpty ||
+                          appKeyCtrl.text.trim().isEmpty) {
+                        setDlgState(() => errorMsg = 'Please fill in all fields.');
+                        return;
+                      }
+                      setDlgState(() {
+                        migrating = true;
+                        errorMsg = null;
+                        statusText = 'Testing new Backblaze B2 credentials...';
+                      });
+                      try {
+                        final token = _client.auth.currentSession?.accessToken;
+                        final userId = _client.auth.currentUser?.id;
+                        final dio = Dio();
+
+                        final testRes = await dio.post(
+                          '${AppConfig.proxyUrl}/storage-nodes/test',
+                          data: {
+                            'endpoint': endpointCtrl.text.trim(),
+                            'bucket_name': bucketCtrl.text.trim(),
+                            'key_id': keyIdCtrl.text.trim(),
+                            'app_key': appKeyCtrl.text.trim(),
+                          },
+                          options: Options(headers: {'Authorization': 'Bearer $token'}),
+                        );
+                        final testData = testRes.data as Map<String, dynamic>;
+                        if (testData['success'] != true) {
+                          throw Exception(testData['error'] ?? 'Connection test failed');
+                        }
+
+                        final maxGb = int.tryParse(maxGbCtrl.text.trim()) ?? 10;
+                        final newNode = await _client
+                            .from('storage_nodes')
+                            .insert({
+                              'owner_user_id': userId,
+                              'is_platform_pool': false,
+                              'provider': 'b2',
+                              'label': labelCtrl.text.trim().isEmpty ? 'Backblaze B2' : labelCtrl.text.trim(),
+                              'endpoint': testData['endpoint'],
+                              'region': testData['region'],
+                              'bucket_name': bucketCtrl.text.trim(),
+                              'key_id': keyIdCtrl.text.trim(),
+                              'app_key': appKeyCtrl.text.trim(),
+                              'max_bytes': maxGb * 1024 * 1024 * 1024,
+                            })
+                            .select()
+                            .single();
+
+                        int migrated = 0;
+                        while (true) {
+                          final stepRes = await dio.post(
+                            '${AppConfig.proxyUrl}/b2/migrate-bucket/step',
+                            data: {
+                              'source_node_id': sourceNode['id'],
+                              'target_node_id': newNode['id'],
+                            },
+                            options: Options(headers: {'Authorization': 'Bearer $token'}),
+                          );
+                          final stepData = stepRes.data as Map<String, dynamic>;
+                          final f = stepData['migrated_file'] as Map<String, dynamic>?;
+                          if (f != null) {
+                            migrated += 1;
+                            setDlgState(() {
+                              statusText = 'Migrated $migrated: ${f['file_name']} (${stepData['remaining_files']} left)';
+                            });
+                          }
+                          if (stepData['done'] == true) break;
+                        }
+
+                        await _client.from('storage_nodes').delete().eq('id', sourceNode['id']);
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        await _loadB2Nodes();
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('All $migrated files migrated to ${bucketCtrl.text.trim()}!')),
+                          );
+                        }
+                      } catch (e) {
+                        setDlgState(() {
+                          migrating = false;
+                          errorMsg = e.toString().replaceFirst('Exception: ', '');
+                        });
+                      }
+                    },
+              child: Text(migrating ? 'Migrating...' : 'Verify & Migrate'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -680,6 +809,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                         ),
                         IconButton(
+                          onPressed: () => _showB2HelpDialog(isLight),
+                          icon: const Icon(Icons.help_outline_rounded, color: Color(0xFF94A3B8), size: 20),
+                          tooltip: 'How to setup Backblaze B2',
+                        ),
+                        IconButton(
                           onPressed: () => _showAddB2Dialog(isLight),
                           icon: const Icon(Icons.add_circle_outline_rounded, color: Color(0xFF6366F1)),
                           tooltip: 'Add B2 Bucket',
@@ -718,11 +852,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     ),
                                   ),
                                   IconButton(
-                                    icon: const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
-                                    onPressed: () => _deleteB2Node(node['id'] as String),
+                                    icon: const Icon(Icons.swap_horiz_rounded, size: 19, color: Color(0xFF6366F1)),
+                                    onPressed: () => _showChangeAndMigrateB2Dialog(isLight, node),
+                                    tooltip: 'Change & Migrate Bucket',
                                     padding: EdgeInsets.zero,
                                     constraints: const BoxConstraints(),
                                   ),
+                                  if (used == 0) ...[
+                                    const SizedBox(width: 8),
+                                    IconButton(
+                                      icon: const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
+                                      onPressed: () => _deleteB2Node(node['id'] as String),
+                                      padding: EdgeInsets.zero,
+                                      constraints: const BoxConstraints(),
+                                    ),
+                                  ],
                                 ],
                               ),
                               const SizedBox(height: 6),
