@@ -955,8 +955,14 @@ export default function FilesPage({ onViewVersions }) {
     const filesUploaded = Array.from(e.target.files)
     if (filesUploaded.length === 0) return
 
-    if (!profile?.drive_folder_id) {
-      toast.error('Please configure your Google Drive folder in Settings first')
+    const { data: b2Check } = await supabase
+      .from('storage_nodes')
+      .select('id')
+      .eq('owner_user_id', user.id)
+      .eq('is_active', true)
+      .limit(1)
+    if (!b2Check || b2Check.length === 0) {
+      toast.error('Please connect your Backblaze B2 bucket in Settings first')
       return
     }
 
@@ -985,9 +991,6 @@ export default function FilesPage({ onViewVersions }) {
         return depthA - depthB
       })
 
-      const { data: { session } } = await supabase.auth.getSession()
-      const token = session?.access_token
-
       const pathLookup = {}
 
       for (const path of sortedPaths) {
@@ -996,7 +999,6 @@ export default function FilesPage({ onViewVersions }) {
         const fName = parts[parts.length - 1]
 
         let parentDbId = currentFolder ? currentFolder.id : null
-        let parentDriveId = currentFolder ? currentFolder.google_drive_file_id : profile.drive_folder_id
 
         if (parts.length > 1) {
           parts.pop()
@@ -1004,37 +1006,19 @@ export default function FilesPage({ onViewVersions }) {
           const parentInfo = pathLookup[parentPath]
           if (parentInfo) {
             parentDbId = parentInfo.dbId
-            parentDriveId = parentInfo.driveId
           }
         }
 
         setProcessingText(`Creating folder: ${path}...`)
 
-        const res = await fetch(
-          `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/create-folder`,
-          {
-            method: 'POST',
-            headers: {
-              'Authorization': `Bearer ${token}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              name: fName,
-              parent_drive_folder_id: parentDriveId,
-            }),
-          }
-        )
-
-        const result = await res.json()
-        if (!res.ok) throw new Error(result.error || `Failed to create folder ${fName}`)
-
         const { data: dbRow, error: insertError } = await supabase
           .from('shared_files')
           .insert({
             user_id: user.id,
-            google_drive_file_id: result.file_id,
+            google_drive_file_id: null,
+            storage_provider: 'b2',
             file_name: fName,
-            mime_type: 'application/vnd.google-apps.folder',
+            mime_type: 'application/vnd.neo.folder',
             is_folder: true,
             current_version_num: 1,
             sharing_status: 'private',
@@ -1045,7 +1029,7 @@ export default function FilesPage({ onViewVersions }) {
 
         if (insertError) throw insertError
 
-        pathLookup[path] = { dbId: dbRow.id, driveId: result.file_id }
+        pathLookup[path] = { dbId: dbRow.id, driveId: null }
       }
 
       if (isCancelledRef.current) {
@@ -1061,7 +1045,7 @@ export default function FilesPage({ onViewVersions }) {
         return {
           fileObj: file,
           dbParentId: folderInfo?.dbId || null,
-          driveParentId: folderInfo?.driveId || profile.drive_folder_id
+          driveParentId: null
         }
       })
 
@@ -1098,38 +1082,16 @@ export default function FilesPage({ onViewVersions }) {
     if (!newName.trim()) return
     setProcessingText('Renaming file...')
     try {
-      const { data: { session } } = await supabase.auth.getSession()
-      const token = session?.access_token
-      const googleToken = localStorage.getItem('google_provider_token') || session?.provider_token || ''
+      const ext = renameModal.file_name.includes('.') ? renameModal.file_name.split('.').pop() : ''
+      const fullName = renameModal.is_folder || !ext || newName.includes('.')
+        ? newName.trim()
+        : `${newName.trim()}.${ext}`
 
-      const res = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/rename-file`,
-        {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            file_id: renameModal.google_drive_file_id,
-            new_name: newName,
-            provider_token: googleToken,
-          }),
-        }
-      )
-
-      if (!res.ok) {
-        const result = await res.json().catch(() => ({}))
-        throw new Error(result.error || 'Failed to rename file in Google Drive')
-      }
-
-      const ext = renameModal.file_name.split('.').pop()
-      const fullName = newName.includes('.') ? newName : `${newName}.${ext}`
-
-      await supabase
+      const { error: updateError } = await supabase
         .from('shared_files')
-        .update({ file_name: fullName })
+        .update({ file_name: fullName, modified_at: new Date().toISOString() })
         .eq('id', renameModal.id)
+      if (updateError) throw updateError
 
       await supabase.from('activity_logs').insert({
         user_id: user.id,
