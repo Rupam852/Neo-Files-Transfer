@@ -226,7 +226,7 @@ export default function DashboardLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-dark-800 flex overflow-x-clip">
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-dark-800 flex overflow-x-clip">
       {/* Mobile Overlay */}
       {sidebarOpen && (
         <div
@@ -350,7 +350,7 @@ export default function DashboardLayout() {
       </aside>
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 lg:h-screen lg:overflow-y-auto">
         {/* Sticky Glass Top Header */}
         <header className="sticky top-0 z-30 h-16 bg-card/85 backdrop-blur-xl border-b border-border flex items-center justify-between gap-3 px-4 lg:px-6">
           {/* Left: Mobile Menu + Page Breadcrumb */}
