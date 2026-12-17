@@ -1,1 +1,2 @@
-/* /index.html 200
+# Cloudflare Pages automatically serves /index.html for SPA routes when no 404.html exists.
+# Keeping "/* /index.html 200" here causes /assets/*.js and /assets/*.css to return text/html during deploy propagation.

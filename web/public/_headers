@@ -3,6 +3,6 @@
 /*
   Cache-Control: public, max-age=0, must-revalidate
 
-# 2. Hashed static assets are cached for ultra-fast CDN delivery
+# 2. Hashed static assets
 /assets/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=86400, must-revalidate
