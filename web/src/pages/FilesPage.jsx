@@ -2000,13 +2000,25 @@ export default function FilesPage({ onViewVersions }) {
                               <Share2 size={15} />
                             </button>
                             {!file.is_folder && (
-                              <button
-                                onClick={() => setAnalyticsModalFile(file)}
-                                className="p-1.5 rounded-lg text-emerald-500 hover:bg-emerald-500/10 transition-colors"
-                                title="Analytics"
-                              >
-                                <BarChart2 size={15} />
-                              </button>
+                              <>
+                                <button
+                                  onClick={() => setAnalyticsModalFile(file)}
+                                  className="p-1.5 rounded-lg text-emerald-500 hover:bg-emerald-500/10 transition-colors"
+                                  title="Analytics"
+                                >
+                                  <BarChart2 size={15} />
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    if (onViewVersions) onViewVersions(file.id)
+                                    else navigate(`/dashboard/files/${file.id}/versions`)
+                                  }}
+                                  className="p-1.5 rounded-lg text-indigo-400 hover:bg-indigo-500/10 transition-colors"
+                                  title="Manage Versions"
+                                >
+                                  <History size={15} />
+                                </button>
+                              </>
                             )}
                             <button
                               onClick={() => {
