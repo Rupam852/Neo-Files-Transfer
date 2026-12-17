@@ -8,8 +8,9 @@ import {
   LogOut, Users, UserCheck, Clock, ShieldCheck,
   Settings, Activity, Pause, Play, Bell, Send,
   Radio, Smartphone, AlertTriangle, Sparkles,
+  Link2, Download, ExternalLink, ShieldOff,
 } from 'lucide-react'
-import { formatDate } from '../utils/helpers'
+import { formatDate, formatFileSize, generateShareUrl } from '../utils/helpers'
 import ThemeToggle from '../components/ThemeToggle'
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock'
 import LogoutConfirmModal from '../components/LogoutConfirmModal'
@@ -27,6 +28,12 @@ export default function AdminDashboardPage() {
   const [newAdminEmail, setNewAdminEmail] = useState('')
   const [addingAdmin, setAddingAdmin] = useState(false)
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false)
+  const [userFilter, setUserFilter] = useState('all')
+  const [storageNodes, setStorageNodes] = useState([])
+  const [userEmailToId, setUserEmailToId] = useState(new Map())
+  const [publicLinks, setPublicLinks] = useState([])
+  const [blockedExtInput, setBlockedExtInput] = useState('exe, bat, cmd, sh, ps1, msi, vbs, scr, pif, com')
+  const [savingBlockedExt, setSavingBlockedExt] = useState(false)
 
   // Broadcast & Push Notification State
   const [broadcastTitle, setBroadcastTitle] = useState('')
@@ -166,6 +173,33 @@ export default function AdminDashboardPage() {
       const settings = {}
       settingsRes.data?.forEach(s => { settings[s.key] = s.value })
       setSystemSettings(settings)
+      if (Array.isArray(settings.blocked_extensions)) {
+        setBlockedExtInput(settings.blocked_extensions.join(', '))
+      }
+
+      // Fetch global overview (storage nodes, user IDs, public share links) via proxy
+      try {
+        const { data: { session } } = await supabase.auth.getSession()
+        const token = session?.access_token
+        if (token) {
+          const proxyUrl = (import.meta.env.VITE_PROXY_URL || 'https://api.neofilestransfer.site').replace(/\/$/, '')
+          const ovRes = await fetch(`${proxyUrl}/admin/overview`, {
+            headers: { 'Authorization': `Bearer ${token}` },
+          })
+          if (ovRes.ok) {
+            const ov = await ovRes.json()
+            setStorageNodes(ov.storage_nodes || [])
+            const emailMap = new Map()
+            ;(ov.profiles || []).forEach(p => {
+              if (p.email) emailMap.set(p.email.toLowerCase(), p.id)
+            })
+            setUserEmailToId(emailMap)
+            setPublicLinks(ov.public_links || [])
+          }
+        }
+      } catch (ovErr) {
+        console.warn('Admin overview fetch warning:', ovErr)
+      }
     } catch (err) {
       console.error(err)
     } finally {
@@ -553,6 +587,90 @@ export default function AdminDashboardPage() {
     navigate('/', { replace: true })
   }
 
+  const getUserBucketInfo = (email) => {
+    const uid = userEmailToId.get((email || '').toLowerCase())
+    if (!uid) return { hasBucket: false, label: 'No Bucket' }
+    const userNodes = storageNodes.filter(n => n.owner_user_id === uid)
+    if (userNodes.length === 0) return { hasBucket: false, label: 'No Bucket' }
+    const hasR2 = userNodes.some(n => /\.r2\.cloudflarestorage\.com/i.test(n.endpoint || ''))
+    const hasB2 = userNodes.some(n => !/\.r2\.cloudflarestorage\.com/i.test(n.endpoint || ''))
+    if (hasR2 && hasB2) return { hasBucket: true, label: 'B2 + R2' }
+    return { hasBucket: true, label: hasR2 ? 'R2' : 'B2' }
+  }
+
+  const userIdToEmail = new Map()
+  userEmailToId.forEach((uid, em) => userIdToEmail.set(uid, em))
+
+  async function handleDisableShareLink(link) {
+    if (!confirm(`Disable public share link for "${link.file_name}"?`)) return
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      const token = session?.access_token
+      const proxyUrl = (import.meta.env.VITE_PROXY_URL || 'https://api.neofilestransfer.site').replace(/\/$/, '')
+      const res = await fetch(`${proxyUrl}/admin/files/disable-share`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ file_id: link.id, file_name: link.file_name }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || 'Failed to disable share link')
+      setPublicLinks(prev => prev.filter(l => l.id !== link.id))
+      toast.success(`Share link disabled for ${link.file_name}`)
+    } catch (err) {
+      toast.error(err.message || 'Failed to disable share link')
+    }
+  }
+
+  async function handleSaveBlockedExtensions(e) {
+    e.preventDefault()
+    setSavingBlockedExt(true)
+    try {
+      const list = blockedExtInput
+        .split(/[,\s]+/)
+        .map(s => s.replace(/^\./, '').trim().toLowerCase())
+        .filter(Boolean)
+      const uniqueList = Array.from(new Set(list))
+      const { error } = await supabase
+        .from('system_settings')
+        .upsert({ key: 'blocked_extensions', value: uniqueList }, { onConflict: 'key' })
+      if (error) throw error
+      setSystemSettings(prev => ({ ...prev, blocked_extensions: uniqueList }))
+      setBlockedExtInput(uniqueList.join(', '))
+      toast.success(`Saved ${uniqueList.length} blocked extensions`)
+    } catch (err) {
+      toast.error(err.message || 'Failed to save blocked extensions')
+    } finally {
+      setSavingBlockedExt(false)
+    }
+  }
+
+  function exportUsersCsv() {
+    const rows = [['Email', 'Status', 'Storage', 'Joined At']]
+    filteredApproved.forEach(u => {
+      const b = getUserBucketInfo(u.email)
+      rows.push([
+        u.email || '',
+        u.is_paused ? 'Paused' : 'Active',
+        b.label,
+        u.approved_at || '',
+      ])
+    })
+    const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `neo-files-users-${new Date().toISOString().slice(0, 10)}.csv`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+    toast.success(`Exported ${filteredApproved.length} users to CSV`)
+  }
+
   const adminEmails = new Set(adminsList.map(a => a.email.toLowerCase()))
 
   const filteredPending = pendingUsers.filter(u =>
@@ -563,15 +681,27 @@ export default function AdminDashboardPage() {
     )
   )
 
-  const filteredApproved = approvedUsers.filter(u =>
-    !adminEmails.has(u.email?.toLowerCase()) &&
-    u.email?.toLowerCase().includes(search.toLowerCase())
-  )
+  const filteredApproved = approvedUsers.filter(u => {
+    if (adminEmails.has(u.email?.toLowerCase())) return false
+    if (!u.email?.toLowerCase().includes(search.toLowerCase())) return false
+    if (userFilter === 'active') return !u.is_paused
+    if (userFilter === 'paused') return Boolean(u.is_paused)
+    if (userFilter === 'no_bucket') return !getUserBucketInfo(u.email).hasBucket
+    return true
+  })
+
+  const filteredPublicLinks = publicLinks.filter(l => {
+    if (!search.trim()) return true
+    const q = search.toLowerCase()
+    const ownerEmail = userIdToEmail.get(l.user_id) || ''
+    return (l.file_name || '').toLowerCase().includes(q) || ownerEmail.toLowerCase().includes(q)
+  })
 
   const pendingCount = pendingUsers.filter(u => u.status === 'pending' && !adminEmails.has(u.email?.toLowerCase())).length
   const approvedCount = approvedUsers.filter(u => !adminEmails.has(u.email?.toLowerCase())).length
   const activeUserCount = approvedUsers.filter(u => !adminEmails.has(u.email?.toLowerCase()) && !u.is_paused).length
   const pausedUserCount = approvedUsers.filter(u => !adminEmails.has(u.email?.toLowerCase()) && u.is_paused).length
+  const noBucketUserCount = approvedUsers.filter(u => !adminEmails.has(u.email?.toLowerCase()) && !getUserBucketInfo(u.email).hasBucket).length
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -636,6 +766,15 @@ export default function AdminDashboardPage() {
             >
               <ShieldCheck size={15} />
               Admins ({adminsList.length})
+            </button>
+            <button
+              onClick={() => navigateTab('links')}
+              className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-all flex items-center gap-1.5 ${
+                activeTab === 'links' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+              }`}
+            >
+              <Link2 size={15} />
+              Share Links ({publicLinks.length})
             </button>
             <button
               onClick={() => navigateTab('broadcast')}
@@ -739,9 +878,41 @@ export default function AdminDashboardPage() {
               </div>
             )}
 
-            {/* Users Tab (Responsive Mobile Cards + Desktop Table) */}
+            {/* Users Tab (Quick Filters + CSV Export + Responsive Mobile Cards + Desktop Table) */}
             {activeTab === 'approved' && (
-              <>
+              <div className="space-y-4">
+                {/* Quick Filter Pills + CSV Export */}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {[
+                      { id: 'all', label: `All (${approvedCount})` },
+                      { id: 'active', label: `Active (${activeUserCount})` },
+                      { id: 'paused', label: `Paused (${pausedUserCount})` },
+                      { id: 'no_bucket', label: `No Bucket (${noBucketUserCount})` },
+                    ].map(pill => (
+                      <button
+                        key={pill.id}
+                        type="button"
+                        onClick={() => setUserFilter(pill.id)}
+                        className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+                          userFilter === pill.id
+                            ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+                            : 'bg-card text-muted-foreground border-border hover:text-foreground hover:bg-muted'
+                        }`}
+                      >
+                        {pill.label}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={exportUsersCsv}
+                    className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-card hover:bg-muted text-foreground border border-border inline-flex items-center gap-1.5 shadow-sm transition-colors"
+                  >
+                    <Download size={14} /> Export CSV
+                  </button>
+                </div>
+
                 {/* Mobile Card View (< md) */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:hidden">
                   {filteredApproved.length === 0 ? (
@@ -749,12 +920,23 @@ export default function AdminDashboardPage() {
                       No users found
                     </div>
                   ) : (
-                    filteredApproved.map(user => (
+                    filteredApproved.map(user => {
+                      const bucket = getUserBucketInfo(user.email)
+                      return (
                       <div key={user.id} className="bg-card border border-border rounded-2xl p-4 space-y-3 shadow-sm">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <p className="text-sm font-semibold text-foreground truncate">{user.email}</p>
-                            <p className="text-xs text-muted-foreground mt-0.5">Joined {formatDate(user.approved_at)}</p>
+                            <div className="flex items-center gap-2 mt-1">
+                              <span className="text-xs text-muted-foreground">Joined {formatDate(user.approved_at)}</span>
+                              <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
+                                bucket.hasBucket
+                                  ? 'bg-primary/10 text-primary border-primary/20'
+                                  : 'bg-muted text-muted-foreground border-border'
+                              }`}>
+                                {bucket.label}
+                              </span>
+                            </div>
                           </div>
                           <span className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${
                             user.is_paused
@@ -796,7 +978,8 @@ export default function AdminDashboardPage() {
                           )}
                         </div>
                       </div>
-                    ))
+                      )
+                    })
                   )}
                 </div>
 
@@ -807,6 +990,7 @@ export default function AdminDashboardPage() {
                       <thead>
                         <tr className="bg-muted/60 border-b border-border">
                           <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider px-5 py-3.5">Email</th>
+                          <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider px-5 py-3.5">Storage</th>
                           <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider px-5 py-3.5">Status</th>
                           <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider px-5 py-3.5">Joined</th>
                           <th className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider px-5 py-3.5">Actions</th>
@@ -815,14 +999,25 @@ export default function AdminDashboardPage() {
                       <tbody className="divide-y divide-border">
                         {filteredApproved.length === 0 ? (
                           <tr>
-                            <td colSpan={4} className="text-center py-10 text-muted-foreground text-sm">
+                            <td colSpan={5} className="text-center py-10 text-muted-foreground text-sm">
                               No users found
                             </td>
                           </tr>
                         ) : (
-                          filteredApproved.map(user => (
+                          filteredApproved.map(user => {
+                            const bucket = getUserBucketInfo(user.email)
+                            return (
                             <tr key={user.id} className="hover:bg-muted/40 transition-colors">
                               <td className="px-5 py-3.5 text-sm font-medium text-foreground">{user.email}</td>
+                              <td className="px-5 py-3.5">
+                                <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold border ${
+                                  bucket.hasBucket
+                                    ? 'bg-primary/10 text-primary border-primary/20'
+                                    : 'bg-muted text-muted-foreground border-border'
+                                }`}>
+                                  {bucket.label}
+                                </span>
+                              </td>
                               <td className="px-5 py-3.5">
                                 <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${
                                   user.is_paused
@@ -870,13 +1065,108 @@ export default function AdminDashboardPage() {
                                 </div>
                               </td>
                             </tr>
+                            )
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Share Links Moderation Tab */}
+            {activeTab === 'links' && (
+              <div className="space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:hidden">
+                  {filteredPublicLinks.length === 0 ? (
+                    <div className="col-span-full bg-card border border-border rounded-2xl p-8 text-center text-muted-foreground text-sm">
+                      No public share links found
+                    </div>
+                  ) : (
+                    filteredPublicLinks.map(link => (
+                      <div key={link.id} className="bg-card border border-border rounded-2xl p-4 space-y-3 shadow-sm">
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-foreground truncate">{link.file_name}</p>
+                          <p className="text-xs text-muted-foreground truncate mt-0.5">{userIdToEmail.get(link.user_id) || 'Unknown owner'}</p>
+                        </div>
+                        <div className="flex items-center justify-between text-xs text-muted-foreground">
+                          <span>{link.is_folder ? 'Folder' : formatFileSize(link.file_size || 0)}</span>
+                          <span className="font-semibold text-foreground">{link.download_count || 0} downloads</span>
+                        </div>
+                        <div className="flex items-center gap-2 pt-2 border-t border-border">
+                          <a
+                            href={generateShareUrl(link.unique_share_hash)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="flex-1 py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 bg-muted hover:bg-accent text-foreground border border-border"
+                          >
+                            <ExternalLink size={14} /> Open
+                          </a>
+                          <button
+                            onClick={() => handleDisableShareLink(link)}
+                            className="flex-1 py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 bg-destructive/10 hover:bg-destructive/20 text-destructive border border-destructive/20"
+                          >
+                            <ShieldOff size={14} /> Disable
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                <div className="hidden md:block bg-card rounded-2xl border border-border overflow-hidden shadow-sm">
+                  <div className="overflow-x-auto">
+                    <table className="w-full">
+                      <thead>
+                        <tr className="bg-muted/60 border-b border-border">
+                          <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider px-5 py-3.5">File</th>
+                          <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider px-5 py-3.5">Owner</th>
+                          <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider px-5 py-3.5">Size</th>
+                          <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider px-5 py-3.5">Downloads</th>
+                          <th className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider px-5 py-3.5">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border">
+                        {filteredPublicLinks.length === 0 ? (
+                          <tr>
+                            <td colSpan={5} className="text-center py-10 text-muted-foreground text-sm">
+                              No public share links found
+                            </td>
+                          </tr>
+                        ) : (
+                          filteredPublicLinks.map(link => (
+                            <tr key={link.id} className="hover:bg-muted/40 transition-colors">
+                              <td className="px-5 py-3.5 text-sm font-medium text-foreground max-w-[220px] truncate">{link.file_name}</td>
+                              <td className="px-5 py-3.5 text-sm text-muted-foreground max-w-[200px] truncate">{userIdToEmail.get(link.user_id) || 'Unknown'}</td>
+                              <td className="px-5 py-3.5 text-sm text-muted-foreground">{link.is_folder ? 'Folder' : formatFileSize(link.file_size || 0)}</td>
+                              <td className="px-5 py-3.5 text-sm font-semibold text-foreground">{link.download_count || 0}</td>
+                              <td className="px-5 py-3.5">
+                                <div className="flex items-center justify-end gap-1.5">
+                                  <a
+                                    href={generateShareUrl(link.unique_share_hash)}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="px-2.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 bg-muted hover:bg-accent text-foreground border border-border"
+                                  >
+                                    <ExternalLink size={14} /> Open
+                                  </a>
+                                  <button
+                                    onClick={() => handleDisableShareLink(link)}
+                                    className="px-2.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 bg-destructive/10 hover:bg-destructive/20 text-destructive border border-destructive/20"
+                                  >
+                                    <ShieldOff size={14} /> Disable
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
                           ))
                         )}
                       </tbody>
                     </table>
                   </div>
                 </div>
-              </>
+              </div>
             )}
 
             {/* Admins Tab */}
@@ -993,28 +1283,55 @@ export default function AdminDashboardPage() {
 
             {/* Settings Tab */}
             {activeTab === 'settings' && (
-              <div className="card max-w-xl space-y-4">
-                <h3 className="font-semibold text-foreground flex items-center gap-2">
-                  <Activity size={18} className="text-primary" /> System Controls
-                </h3>
-                <SettingToggle
-                  label="Maintenance Mode"
-                  description="When enabled, the platform shows a maintenance page to all users."
-                  checked={systemSettings.maintenance_mode || false}
-                  onChange={() => toggleSetting('maintenance_mode')}
-                />
-                <SettingToggle
-                  label="Downloads Enabled"
-                  description="Allow users to download files through share links."
-                  checked={systemSettings.downloads_enabled !== false}
-                  onChange={() => toggleSetting('downloads_enabled')}
-                />
-                <SettingToggle
-                  label="Sharing Enabled"
-                  description="Allow users to generate new share links."
-                  checked={systemSettings.sharing_enabled !== false}
-                  onChange={() => toggleSetting('sharing_enabled')}
-                />
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="card space-y-4 h-fit">
+                  <h3 className="font-semibold text-foreground flex items-center gap-2">
+                    <Activity size={18} className="text-primary" /> System Controls
+                  </h3>
+                  <SettingToggle
+                    label="Maintenance Mode"
+                    description="When enabled, the platform shows a maintenance page to all users."
+                    checked={systemSettings.maintenance_mode || false}
+                    onChange={() => toggleSetting('maintenance_mode')}
+                  />
+                  <SettingToggle
+                    label="Downloads Enabled"
+                    description="Allow users to download files through share links."
+                    checked={systemSettings.downloads_enabled !== false}
+                    onChange={() => toggleSetting('downloads_enabled')}
+                  />
+                  <SettingToggle
+                    label="Sharing Enabled"
+                    description="Allow users to generate new share links."
+                    checked={systemSettings.sharing_enabled !== false}
+                    onChange={() => toggleSetting('sharing_enabled')}
+                  />
+                </div>
+
+                <form onSubmit={handleSaveBlockedExtensions} className="card space-y-4 h-fit">
+                  <div>
+                    <h3 className="font-semibold text-foreground flex items-center gap-2">
+                      <ShieldOff size={18} className="text-destructive" /> Blocked File Extensions
+                    </h3>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Comma-separated list of file extensions that users cannot upload.
+                    </p>
+                  </div>
+                  <textarea
+                    rows={3}
+                    className="input-field w-full font-mono text-xs"
+                    value={blockedExtInput}
+                    onChange={e => setBlockedExtInput(e.target.value)}
+                    placeholder="exe, bat, cmd, sh, ps1"
+                  />
+                  <button
+                    type="submit"
+                    disabled={savingBlockedExt}
+                    className="btn-primary w-full"
+                  >
+                    {savingBlockedExt ? 'Saving...' : 'Save Blocked Extensions'}
+                  </button>
+                </form>
               </div>
             )}
 

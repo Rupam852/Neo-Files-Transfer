@@ -31,7 +31,7 @@ const ALLOWED_TYPES = [
   'text/plain', 'application/json', 'text/markdown'
 ]
 
-const BLOCKED_EXTENSIONS = ['exe', 'bat', 'cmd', 'msi', 'scr']
+const DEFAULT_BLOCKED_EXTENSIONS = ['exe', 'bat', 'cmd', 'msi', 'scr']
 
 function getUniqueFileName(originalName, existingFiles) {
   if (!existingFiles || !Array.isArray(existingFiles)) return originalName
@@ -126,6 +126,21 @@ export default function FilesPage({ onViewVersions }) {
   })
 
   const [uploadQueue, setUploadQueue] = useState([])
+  const [blockedExtensions, setBlockedExtensions] = useState(DEFAULT_BLOCKED_EXTENSIONS)
+
+  useEffect(() => {
+    supabase
+      .from('system_settings')
+      .select('value')
+      .eq('key', 'blocked_extensions')
+      .maybeSingle()
+      .then(({ data }) => {
+        if (Array.isArray(data?.value)) {
+          setBlockedExtensions(data.value)
+        }
+      })
+      .catch(() => {})
+  }, [])
   const [folderCreateModal, setFolderCreateModal] = useState(false)
   const [folderName, setFolderName] = useState('')
 
@@ -867,7 +882,7 @@ export default function FilesPage({ onViewVersions }) {
 
     const validFiles = filesSelected.filter(file => {
       const ext = file.name.split('.').pop().toLowerCase()
-      return !BLOCKED_EXTENSIONS.includes(ext)
+      return !blockedExtensions.includes(ext)
     })
 
     if (validFiles.length < filesSelected.length) {
@@ -1090,7 +1105,7 @@ export default function FilesPage({ onViewVersions }) {
 
       for (const item of filesToUpload) {
         if (isCancelledRef.current) break
-        if (BLOCKED_EXTENSIONS.includes(item.fileObj.name.split('.').pop().toLowerCase())) {
+        if (blockedExtensions.includes(item.fileObj.name.split('.').pop().toLowerCase())) {
           continue
         }
 

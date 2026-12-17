@@ -834,6 +834,94 @@ app.delete('/admin/users', express.json(), async (req, res) => {
   }
 })
 
+// Admin: Fetch global storage nodes, user emails, and public share links for moderation & filters
+app.get('/admin/overview', async (req, res) => {
+  try {
+    const supabaseAdmin = getSupabaseAdmin()
+    const caller = await getAuthenticatedUser(req, supabaseAdmin)
+    const callerEmail = (caller.email || '').trim().toLowerCase()
+
+    const { data: callerAdmin } = await supabaseAdmin
+      .from('admins')
+      .select('role')
+      .eq('email', callerEmail)
+      .maybeSingle()
+
+    if (!callerAdmin) {
+      return res.status(403).json({ error: 'Administrator access required.' })
+    }
+
+    const [nodesRes, profilesRes, publicFilesRes] = await Promise.all([
+      supabaseAdmin
+        .from('storage_nodes')
+        .select('id, owner_user_id, endpoint, bucket_name, used_bytes, max_bytes, is_active')
+        .eq('is_active', true),
+      supabaseAdmin
+        .from('user_profiles')
+        .select('id, email'),
+      supabaseAdmin
+        .from('shared_files')
+        .select('id, user_id, file_name, file_size, unique_share_hash, sharing_status, download_count, is_folder, created_at')
+        .is('deleted_at', null)
+        .eq('sharing_status', 'public')
+        .not('unique_share_hash', 'is', null)
+        .order('download_count', { ascending: false })
+        .limit(200),
+    ])
+
+    return res.status(200).json({
+      storage_nodes: nodesRes.data || [],
+      profiles: profilesRes.data || [],
+      public_links: publicFilesRes.data || [],
+    })
+  } catch (error) {
+    console.error('Admin overview error:', error)
+    return res.status(error.statusCode || 500).json({ error: error.message || 'Failed to load admin overview' })
+  }
+})
+
+// Admin: Force-disable a public share link (set sharing_status to private)
+app.post('/admin/files/disable-share', express.json(), async (req, res) => {
+  try {
+    const supabaseAdmin = getSupabaseAdmin()
+    const caller = await getAuthenticatedUser(req, supabaseAdmin)
+    const callerEmail = (caller.email || '').trim().toLowerCase()
+
+    const { data: callerAdmin } = await supabaseAdmin
+      .from('admins')
+      .select('role')
+      .eq('email', callerEmail)
+      .maybeSingle()
+
+    if (!callerAdmin) {
+      return res.status(403).json({ error: 'Administrator access required.' })
+    }
+
+    const { file_id, file_name } = req.body || {}
+    if (!file_id) {
+      return res.status(400).json({ error: 'file_id is required.' })
+    }
+
+    const { error: updErr } = await supabaseAdmin
+      .from('shared_files')
+      .update({ sharing_status: 'private' })
+      .eq('id', file_id)
+
+    if (updErr) throw updErr
+
+    await supabaseAdmin.from('admin_activity_logs').insert({
+      admin_id: caller.id,
+      action: 'share_link_disabled',
+      details: `Force-disabled public share link for file: ${file_name || file_id}`,
+    })
+
+    return res.status(200).json({ success: true })
+  } catch (error) {
+    console.error('Disable share link error:', error)
+    return res.status(error.statusCode || 500).json({ error: error.message || 'Failed to disable share link' })
+  }
+})
+
 // Test Backblaze B2 / S3 storage node credentials before saving
 app.post('/storage-nodes/test', express.json(), async (req, res) => {
   try {
