@@ -337,8 +337,16 @@ function StatCard({ icon: Icon, label, value, color, loading, onClick, hint }) {
   }
   return (
     <div
+      role="button"
+      tabIndex={0}
       onClick={onClick}
-      className="card flex items-center gap-4 cursor-pointer hover:border-primary-500/40 hover:bg-dark-500/40 transition-all group relative"
+      onKeyDown={(e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && onClick) {
+          e.preventDefault()
+          onClick()
+        }
+      }}
+      className="card flex items-center gap-4 cursor-pointer hover:border-primary-500/40 hover:bg-dark-500/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-all group relative"
       title={hint}
     >
       <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${colors[color]}`}>

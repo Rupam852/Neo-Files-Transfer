@@ -137,6 +137,7 @@ export default function FilesPage({ onViewVersions }) {
   const lastSelectedIdx = useRef(null)
   const activeXhrRef = useRef(null)
   const isCancelledRef = useRef(false)
+  const searchInputRef = useRef(null)
   const [isDragging, setIsDragging] = useState(false)
   const dragCounterRef = useRef(0)
 
@@ -146,6 +147,49 @@ export default function FilesPage({ onViewVersions }) {
     previewModalFile || analyticsModalFile || folderCreateModal || bulkDeleteConfirm || moveModal
   )
   useBodyScrollLock(isAnyModalActive)
+
+  // Keyboard navigation & shortcuts (Esc, Delete, / or Ctrl+K)
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      const tag = (document.activeElement?.tagName || '').toLowerCase()
+      const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select'
+
+      if (e.key === 'Escape') {
+        if (renameModal) { setRenameModal(null); return }
+        if (folderCreateModal) { setFolderCreateModal(false); setFolderName(''); return }
+        if (deleteConfirm) { setDeleteConfirm(null); return }
+        if (bulkDeleteConfirm) { setBulkDeleteConfirm(false); return }
+        if (moveModal) { setMoveModal(false); return }
+        if (previewModalFile) { setPreviewModalFile(null); return }
+        if (analyticsModalFile) { setAnalyticsModalFile(null); return }
+        if (versionApiModalFile) { setVersionApiModalFile(null); return }
+        if (shareModal) { setShareModal(null); return }
+        if (activeMenu) { setActiveMenu(null); return }
+        if (selectedIds.size > 0) { setSelectedIds(new Set()); return }
+        if (isTyping) { document.activeElement.blur(); return }
+      }
+
+      if (isTyping || isAnyModalActive) return
+
+      if ((e.key === '/' && !e.ctrlKey && !e.metaKey) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) {
+        e.preventDefault()
+        searchInputRef.current?.focus()
+        return
+      }
+
+      if (e.key === 'Delete' && selectedIds.size > 0) {
+        e.preventDefault()
+        setBulkDeleteConfirm(true)
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [
+    renameModal, folderCreateModal, deleteConfirm, bulkDeleteConfirm, moveModal,
+    previewModalFile, analyticsModalFile, versionApiModalFile, shareModal, activeMenu,
+    selectedIds, isAnyModalActive
+  ])
 
   function handleCancelUpload() {
     isCancelledRef.current = true
@@ -1382,8 +1426,9 @@ export default function FilesPage({ onViewVersions }) {
         <div className="relative flex-1 max-w-md">
           <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
+            ref={searchInputRef}
             type="text"
-            placeholder="Search files..."
+            placeholder="Search files... (/ or Ctrl+K)"
             className="input-field pl-10"
             value={search}
             onChange={e => setSearch(e.target.value)}
@@ -1770,6 +1815,7 @@ export default function FilesPage({ onViewVersions }) {
             className="input-field mb-4"
             value={newName}
             onChange={e => setNewName(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter') handleRename() }}
             autoFocus
           />
           <div className="flex justify-end gap-2">
@@ -1903,6 +1949,7 @@ export default function FilesPage({ onViewVersions }) {
             className="input-field mb-4"
             value={folderName}
             onChange={e => setFolderName(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter') handleCreateFolder() }}
             autoFocus
           />
           <div className="flex justify-end gap-2">
