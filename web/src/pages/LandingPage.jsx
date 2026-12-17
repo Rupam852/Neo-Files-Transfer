@@ -387,28 +387,30 @@ export default function LandingPage() {
               <div className="absolute -inset-4 bg-gradient-to-tr from-indigo-500/15 via-purple-500/10 to-pink-500/5 rounded-3xl filter blur-2xl opacity-90 pointer-events-none" />
 
               {/* Card */}
-              <div className="relative bg-slate-950/90 backdrop-blur-3xl border border-slate-800/80 shadow-2xl shadow-black/50 p-6 sm:p-8 rounded-2xl space-y-6 z-10 w-full">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-indigo-500/15 border border-indigo-500/25 rounded-xl flex items-center justify-center">
-                    <UserCheck size={20} className="text-indigo-400" />
-                  </div>
-                  <div>
-                    <h3 className="text-xl font-bold text-white font-['Space_Grotesk']">Instant Console Access</h3>
-                    <p className="text-xs text-slate-400">Sign up &amp; start in seconds — no admin wait</p>
+              <div className="relative bg-card/95 backdrop-blur-3xl border border-border shadow-2xl p-6 sm:p-8 rounded-2xl space-y-6 z-10 w-full">
+                <div className="space-y-2">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-primary/10 border border-primary/20 rounded-xl flex items-center justify-center">
+                      <UserCheck size={20} className="text-primary" />
+                    </div>
+                    <div>
+                      <h3 className="text-xl font-bold text-foreground font-['Space_Grotesk']">Instant Console Access</h3>
+                      <p className="text-xs text-muted-foreground">Sign up &amp; start in seconds — no admin wait</p>
+                    </div>
                   </div>
                 </div>
 
-                <div className="space-y-3 text-xs text-slate-300">
-                  <div className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-900/60 border border-slate-800/70">
-                    <CheckCircle2 size={15} className="text-emerald-400 shrink-0" />
+                <div className="space-y-3 text-xs text-foreground/90">
+                  <div className="flex items-center gap-2.5 p-3 rounded-xl bg-muted/60 border border-border">
+                    <CheckCircle2 size={15} className="text-emerald-500 shrink-0" />
                     <span>Connect your own <strong>Backblaze B2</strong> or <strong>Cloudflare R2</strong> (10 GB free)</span>
                   </div>
-                  <div className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-900/60 border border-slate-800/70">
-                    <CheckCircle2 size={15} className="text-emerald-400 shrink-0" />
+                  <div className="flex items-center gap-2.5 p-3 rounded-xl bg-muted/60 border border-border">
+                    <CheckCircle2 size={15} className="text-emerald-500 shrink-0" />
                     <span>Ultra-fast zero-egress Cloudflare Edge share links &amp; APK Version API</span>
                   </div>
-                  <div className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-900/60 border border-slate-800/70">
-                    <CheckCircle2 size={15} className="text-emerald-400 shrink-0" />
+                  <div className="flex items-center gap-2.5 p-3 rounded-xl bg-muted/60 border border-border">
+                    <CheckCircle2 size={15} className="text-emerald-500 shrink-0" />
                     <span>Instant Google Sign Up / Sign In — zero SMTP or OTP delays</span>
                   </div>
                 </div>
@@ -456,34 +458,34 @@ export default function LandingPage() {
               {
                 step: '01',
                 icon: <HardDrive size={28} />,
-                title: 'Link Google Drive',
-                desc: 'Connect any folder from your own Google Drive. You keep full ownership of your data and pay zero extra storage fees.',
+                title: 'Connect B2 or R2 Storage',
+                desc: 'Connect your own Backblaze B2 or Cloudflare R2 bucket (10 GB free). You keep 100% ownership and can migrate anytime.',
                 color: 'from-indigo-500 to-cyan-500',
-                iconBg: 'bg-indigo-500/10 border-indigo-500/25 text-indigo-400',
+                iconBg: 'bg-indigo-500/10 border-indigo-500/25 text-indigo-500',
                 glow: 'hover:border-indigo-500/30',
               },
               {
                 step: '02',
                 icon: <Link2 size={28} />,
                 title: 'Get Clean Share Links',
-                desc: 'Generate a beautiful download page with progress bars, or get a direct streaming URL to embed directly in your website\'s buttons.',
+                desc: 'Generate a beautiful download page with PIN protection, expiry, or a direct streaming URL to embed anywhere.',
                 color: 'from-purple-500 to-pink-500',
-                iconBg: 'bg-purple-500/10 border-purple-500/25 text-purple-400',
+                iconBg: 'bg-purple-500/10 border-purple-500/25 text-purple-500',
                 glow: 'hover:border-purple-500/30',
               },
               {
                 step: '03',
                 icon: <Zap size={28} />,
-                title: 'Bypass Google Warnings',
-                desc: 'Files stream directly from regional servers at full speed. No "can\'t scan for viruses" warning screens or Google login popups.',
+                title: 'Zero-Egress Edge Speed',
+                desc: 'Files stream directly through Cloudflare Edge at full speed with zero bandwidth fees and real-time download alerts.',
                 color: 'from-pink-500 to-amber-500',
-                iconBg: 'bg-pink-500/10 border-pink-500/25 text-pink-400',
+                iconBg: 'bg-pink-500/10 border-pink-500/25 text-pink-500',
                 glow: 'hover:border-pink-500/30',
               },
             ].map((item, i) => (
               <div
                 key={i}
-                className={`relative z-10 bg-slate-950/60 backdrop-blur-xl border border-slate-800/70 rounded-2xl p-8 space-y-5 hover:bg-slate-900/60 transition-all duration-300 hover:-translate-y-1 group overflow-hidden ${item.glow}`}
+                className={`relative z-10 bg-card/90 backdrop-blur-xl border border-border rounded-2xl p-8 space-y-5 hover:bg-muted/60 transition-all duration-300 hover:-translate-y-1 group overflow-hidden shadow-sm ${item.glow}`}
               >
                 {/* Top gradient bar */}
                 <div className={`absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r ${item.color} opacity-0 group-hover:opacity-100 transition-opacity duration-300`} />
@@ -491,7 +493,7 @@ export default function LandingPage() {
                 {/* Step number */}
                 <div className="flex items-center gap-3">
                   <span className={`text-xs font-black font-mono tracking-widest bg-gradient-to-r ${item.color} bg-clip-text text-transparent`}>{item.step}</span>
-                  <div className="flex-1 h-px bg-slate-800" />
+                  <div className="flex-1 h-px bg-border" />
                 </div>
 
                 {/* Icon */}
@@ -501,8 +503,8 @@ export default function LandingPage() {
 
                 {/* Content */}
                 <div className="space-y-2">
-                  <h3 className="text-lg font-bold text-white font-['Space_Grotesk']">{item.title}</h3>
-                  <p className="text-sm text-slate-400 leading-relaxed">{item.desc}</p>
+                  <h3 className="text-lg font-bold text-foreground font-['Space_Grotesk']">{item.title}</h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
                 </div>
               </div>
             ))}

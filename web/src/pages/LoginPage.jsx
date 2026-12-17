@@ -69,12 +69,11 @@ export default function LoginPage() {
       {/* Main Container Card */}
       <div className="w-full max-w-4xl bg-card/90 backdrop-blur-3xl border border-border rounded-3xl overflow-hidden shadow-2xl flex flex-col md:flex-row h-auto md:h-[600px] relative z-10">
         
-        {/* Left Side: Dark Blue Rounded Panel with App Logo */}
-        <div className="hidden md:flex md:w-1/2 m-3 rounded-2xl bg-gradient-to-br from-indigo-950/50 via-[#0a152e] to-[#040914] border border-slate-900/60 p-8 flex-col justify-between relative overflow-hidden">
+        {/* Left Side: Branded Panel with App Logo */}
+        <div className="hidden md:flex md:w-1/2 m-3 rounded-2xl bg-gradient-to-br from-indigo-500/10 via-card to-muted border border-border p-8 flex-col justify-between relative overflow-hidden">
           {/* Background Light Effects inside panel */}
           <div className="absolute -top-12 -left-12 w-48 h-48 rounded-full bg-indigo-500/10 blur-[80px] pointer-events-none" />
           <div className="absolute -bottom-12 -right-12 w-48 h-48 rounded-full bg-purple-500/10 blur-[80px] pointer-events-none" />
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff01_1px,transparent_1px),linear-gradient(to_bottom,#ffffff01_1px,transparent_1px)] bg-[size:20px_20px] pointer-events-none" />
 
           {/* Logo */}
           <div className="flex items-center gap-3 z-10">
@@ -83,30 +82,30 @@ export default function LoginPage() {
               alt="Neo Files Logo" 
               className="w-10 h-10 object-contain"
             />
-            <span className="font-bold text-xl tracking-tight text-white font-['Space_Grotesk']">
-              Neo<span className="text-indigo-400">Files</span>
+            <span className="font-bold text-xl tracking-tight text-foreground font-['Space_Grotesk']">
+              Neo<span className="text-primary">Files</span>
             </span>
           </div>
 
           {/* Visual Feature Info */}
           <div className="space-y-6 z-10 my-auto">
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 rounded-full text-xs font-semibold uppercase tracking-wider">
+            <div className="inline-flex items-center gap-2 px-3 py-1 bg-primary/10 border border-primary/20 text-primary rounded-full text-xs font-semibold uppercase tracking-wider">
               <Shield size={12} className="animate-pulse" />
               SECURE CONSOLE
             </div>
-            <h2 className="text-3xl font-extrabold text-white font-['Space_Grotesk'] leading-tight">
+            <h2 className="text-3xl font-extrabold text-foreground font-['Space_Grotesk'] leading-tight">
               Private Proxy & <br />
-              <span className="bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 to-pink-400">
+              <span className="bg-clip-text text-transparent bg-gradient-to-r from-indigo-500 to-pink-500">
                 Storage Shield
               </span>
             </h2>
-            <p className="text-slate-400 text-sm leading-relaxed font-normal">
+            <p className="text-muted-foreground text-sm leading-relaxed font-normal">
               Bypass direct storage API exposure. Keep files secure with granular row level security, sharing controls, and full auditing dashboard.
             </p>
           </div>
 
           {/* Footer inside Left Panel */}
-          <div className="z-10 flex items-center justify-center text-[11px] text-slate-500 font-medium">
+          <div className="z-10 flex items-center justify-center text-[11px] text-muted-foreground font-medium">
             <span>Neo Files Transfer</span>
           </div>
         </div>
