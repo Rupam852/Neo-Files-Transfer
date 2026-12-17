@@ -320,26 +320,29 @@ export default function DashboardLayout() {
             </p>
           </button>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             <img
               src={profile?.avatar_url || '/favicon.svg'}
               alt="Avatar"
-              className="w-9 h-9 rounded-full object-cover ring-2 ring-border"
+              className="w-8 h-8 rounded-full object-cover ring-2 ring-border flex-shrink-0"
             />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-foreground truncate">
                 {profile?.name || 'User'}
               </p>
-              <p className="text-xs text-muted-foreground truncate">
+              <p
+                title={profile?.email || ''}
+                className="text-[11px] text-muted-foreground break-all leading-tight mt-0.5"
+              >
                 {profile?.email || ''}
               </p>
             </div>
             <button
               onClick={handleSignOut}
-              className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+              className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors flex-shrink-0"
               title="Sign Out"
             >
-              <LogOut size={17} />
+              <LogOut size={16} />
             </button>
           </div>
         </div>
@@ -409,10 +412,10 @@ export default function DashboardLayout() {
                 <ChevronDown size={16} className="text-gray-400" />
               </button>
               {profileOpen && (
-                <div className="absolute right-0 mt-2 w-48 bg-dark-600 rounded-lg shadow-xl border border-dark-400 py-1 z-50">
-                  <div className="px-4 py-2 border-b border-dark-400">
-                    <p className="text-sm font-medium text-foreground truncate">{profile?.name}</p>
-                    <p className="text-xs text-gray-400 truncate">{profile?.email}</p>
+                <div className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-2rem)] bg-card rounded-xl shadow-xl border border-border py-1.5 z-50">
+                  <div className="px-4 py-2.5 border-b border-border">
+                    <p className="text-sm font-semibold text-foreground truncate">{profile?.name}</p>
+                    <p className="text-xs text-muted-foreground break-all leading-snug mt-0.5">{profile?.email}</p>
                   </div>
                   <button
                     onClick={() => {
