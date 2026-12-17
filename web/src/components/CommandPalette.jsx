@@ -37,7 +37,7 @@ export default function CommandPalette({ open, onClose, onNavigate }) {
         .is('deleted_at', null)
         .order('is_starred', { ascending: false })
         .order('created_at', { ascending: false })
-        .limit(40)
+        .limit(200)
       setFiles(data || [])
     } catch {
       setFiles([])
@@ -56,10 +56,11 @@ export default function CommandPalette({ open, onClose, onNavigate }) {
     { label: 'Account Settings', tab: 'settings', icon: Settings },
   ].filter(a => a.label.toLowerCase().includes(query.toLowerCase()))
 
-  const matchedFiles = files.filter(f =>
+  const allMatchedFiles = files.filter(f =>
     f.file_name?.toLowerCase().includes(query.toLowerCase()) ||
     (f.file_tag && f.file_tag.toLowerCase().includes(query.toLowerCase()))
-  ).slice(0, 8)
+  )
+  const matchedFiles = query.trim() ? allMatchedFiles : allMatchedFiles.slice(0, 20)
 
   function go(tab, fileId = null, customUrl = null) {
     onClose()
@@ -137,7 +138,7 @@ export default function CommandPalette({ open, onClose, onNavigate }) {
 
           <div>
             <p className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Files {loading ? '(Loading...)' : `(${matchedFiles.length})`}
+              Files {loading ? '(Loading...)' : `(${matchedFiles.length}${allMatchedFiles.length > matchedFiles.length ? ` of ${allMatchedFiles.length}` : ''})`}
             </p>
             {matchedFiles.length === 0 && !loading ? (
               <p className="px-3 py-4 text-xs text-muted-foreground text-center">No matching files found</p>
