@@ -267,12 +267,16 @@ export default function NotificationBell() {
       {/* Bell Icon Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="relative p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-dark-500 transition-colors"
-        title="Notifications"
+        className={`relative w-9 h-9 rounded-xl flex items-center justify-center transition-all ${
+          isOpen
+            ? 'bg-primary/15 text-primary'
+            : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+        }`}
+        title={unreadCount > 0 ? `${unreadCount} unread notifications` : 'Notifications'}
       >
-        <Bell size={19} className={unreadCount > 0 ? 'text-primary-400' : ''} />
+        <Bell size={18} strokeWidth={2} className={unreadCount > 0 ? 'text-foreground' : ''} />
         {unreadCount > 0 && (
-          <span className="absolute top-1 right-1 min-w-[16px] h-[16px] px-1 bg-red-500 text-white text-[9.5px] font-extrabold rounded-full flex items-center justify-center border-2 border-dark-700 leading-none pointer-events-none">
+          <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 bg-gradient-to-tr from-rose-500 to-pink-500 text-white text-[9.5px] font-bold rounded-full flex items-center justify-center ring-2 ring-card shadow-sm leading-none pointer-events-none">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
