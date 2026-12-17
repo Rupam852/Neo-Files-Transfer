@@ -12,6 +12,7 @@ import {
   ChevronDown,
   HardDrive,
   Search,
+  Bell,
 } from 'lucide-react'
 import { useState, useRef, useEffect } from 'react'
 import { supabase } from '../services/supabase'
@@ -23,6 +24,7 @@ import FilesPage from '../pages/FilesPage'
 import SharedFilesPage from '../pages/SharedFilesPage'
 import SettingsPage from '../pages/SettingsPage'
 import VersionPage from '../pages/VersionPage'
+import NotificationsPage from '../pages/NotificationsPage'
 import NotificationBell from '../components/NotificationBell'
 import ThemeToggle from '../components/ThemeToggle'
 import LogoutConfirmModal from '../components/LogoutConfirmModal'
@@ -32,6 +34,7 @@ const navItems = [
   { id: 'dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { id: 'files', icon: Files, label: 'Files' },
   { id: 'shared', icon: Share2, label: 'Shared Files' },
+  { id: 'notifications', icon: Bell, label: 'Notifications' },
   { id: 'settings', icon: Settings, label: 'Settings' },
 ]
 
@@ -42,7 +45,48 @@ export default function DashboardLayout() {
   const [profileOpen, setProfileOpen] = useState(false)
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false)
   const [commandOpen, setCommandOpen] = useState(false)
+  const [unreadNotifications, setUnreadNotifications] = useState(0)
   const [storageSummary, setStorageSummary] = useState({ used: 0, max: 0, count: 0, provider: '' })
+
+  useEffect(() => {
+    if (!user?.id) return
+    let active = true
+    const loadUnread = async () => {
+      try {
+        const { count } = await supabase
+          .from('notifications')
+          .select('id', { count: 'exact', head: true })
+          .eq('user_id', user.id)
+          .eq('is_read', false)
+        if (active && typeof count === 'number') setUnreadNotifications(count)
+      } catch (_) {}
+    }
+    loadUnread()
+
+    const channel = supabase
+      .channel(`sidebar-notif-count-${user.id}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` },
+        () => loadUnread()
+      )
+      .subscribe()
+
+    const onSync = (e) => {
+      if (typeof e?.detail?.unreadCount === 'number') {
+        setUnreadNotifications(e.detail.unreadCount)
+      } else {
+        loadUnread()
+      }
+    }
+    window.addEventListener('neo-notifications-updated', onSync)
+
+    return () => {
+      active = false
+      supabase.removeChannel(channel)
+      window.removeEventListener('neo-notifications-updated', onSync)
+    }
+  }, [user?.id])
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -83,6 +127,7 @@ export default function DashboardLayout() {
     try {
       const path = window.location.pathname.toLowerCase()
       if (path.includes('/settings')) return 'settings'
+      if (path.includes('/notifications')) return 'notifications'
       if (path.includes('/shared')) return 'shared'
       if (path.includes('/versions')) return 'versions'
       if (path.includes('/files')) return 'files'
@@ -264,7 +309,7 @@ export default function DashboardLayout() {
         </div>
 
         {/* Nav */}
-        <nav className="p-3.5 space-y-1 flex-1 overflow-y-auto">
+        <nav className="p-3.5 space-y-1.5 flex-1 overflow-y-auto">
           {navItems.map(item => (
             <button
               key={item.id}
@@ -272,14 +317,25 @@ export default function DashboardLayout() {
                 navigateTab(item.id)
                 setSidebarOpen(false)
               }}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
+              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-[15px] font-medium transition-all ${
                 currentTab === item.id
                   ? 'bg-primary text-primary-foreground shadow-sm shadow-primary/20'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground'
               }`}
             >
-              <item.icon size={19} />
-              {item.label}
+              <span className="flex items-center gap-3.5">
+                <item.icon size={20} />
+                {item.label}
+              </span>
+              {item.id === 'notifications' && unreadNotifications > 0 && (
+                <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                  currentTab === item.id
+                    ? 'bg-white/20 text-white'
+                    : 'bg-rose-500/15 text-rose-400 border border-rose-500/25'
+                }`}>
+                  {unreadNotifications > 99 ? '99+' : unreadNotifications}
+                </span>
+              )}
             </button>
           ))}
         </nav>
@@ -423,7 +479,7 @@ export default function DashboardLayout() {
 
             {/* Notification + Theme Pill Group */}
             <div className="flex items-center gap-0.5 px-1 py-0.5 rounded-xl bg-muted/50 border border-border">
-              <NotificationBell />
+              <NotificationBell onViewAll={() => navigateTab('notifications')} />
               <ThemeToggle />
             </div>
 
@@ -475,6 +531,7 @@ export default function DashboardLayout() {
           {currentTab === 'dashboard' && <DashboardPage onNavigate={(tab) => navigateTab(tab)} />}
           {currentTab === 'files' && <FilesPage onViewVersions={(fileId) => navigateTab('versions', fileId)} />}
           {currentTab === 'shared' && <SharedFilesPage />}
+          {currentTab === 'notifications' && <NotificationsPage />}
           {currentTab === 'settings' && <SettingsPage />}
           {currentTab === 'versions' && <VersionPage fileId={selectedFileId} onBack={() => navigateTab('files')} />}
         </main>

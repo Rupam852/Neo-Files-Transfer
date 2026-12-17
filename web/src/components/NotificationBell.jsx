@@ -7,7 +7,7 @@ import {
   ShieldAlert, Info, Sparkles, X, ExternalLink, Settings, Sliders
 } from 'lucide-react'
 
-export default function NotificationBell() {
+export default function NotificationBell({ onViewAll }) {
   const { user } = useAuth()
   const [notifications, setNotifications] = useState([])
   const [unreadCount, setUnreadCount] = useState(0)
@@ -143,10 +143,14 @@ export default function NotificationBell() {
     }
     document.addEventListener('mousedown', handleOutsideClick)
 
+    const onSync = () => loadNotifications(true)
+    window.addEventListener('neo-notifications-updated', onSync)
+
     return () => {
       clearInterval(pollInterval)
       supabase.removeChannel(channel)
       document.removeEventListener('mousedown', handleOutsideClick)
+      window.removeEventListener('neo-notifications-updated', onSync)
     }
   }, [user?.id])
 
@@ -187,6 +191,7 @@ export default function NotificationBell() {
         .from('notifications')
         .update({ is_read: true })
         .eq('id', notifId)
+      window.dispatchEvent(new CustomEvent('neo-notifications-updated'))
     } catch (err) {
       console.error('Failed to mark notification as read:', err)
     }
@@ -203,6 +208,7 @@ export default function NotificationBell() {
         .eq('user_id', user.id)
         .eq('is_read', false)
       toast.success('All marked as read')
+      window.dispatchEvent(new CustomEvent('neo-notifications-updated'))
     } catch (err) {
       toast.error('Failed to mark all as read: ' + err.message)
     }
@@ -218,6 +224,7 @@ export default function NotificationBell() {
         .delete()
         .eq('user_id', user.id)
       toast.success('Notifications cleared')
+      window.dispatchEvent(new CustomEvent('neo-notifications-updated'))
     } catch (err) {
       toast.error('Failed to clear notifications: ' + err.message)
     }
@@ -399,6 +406,18 @@ export default function NotificationBell() {
               ))
             )}
           </div>
+          {onViewAll && (
+            <button
+              type="button"
+              onClick={() => {
+                setIsOpen(false)
+                onViewAll()
+              }}
+              className="w-full py-2.5 text-center text-xs font-semibold text-primary hover:bg-muted/60 border-t border-border transition-colors"
+            >
+              View all notifications →
+            </button>
+          )}
         </div>
       )}
 

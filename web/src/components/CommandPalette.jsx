@@ -4,7 +4,7 @@ import { supabase } from '../services/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import {
   Search, File, Folder, Star, LayoutDashboard, FolderOpen,
-  Share2, Settings, HardDrive, X, CornerDownLeft
+  Share2, Settings, HardDrive, X, CornerDownLeft, Bell
 } from 'lucide-react'
 import { formatFileSize } from '../utils/helpers'
 
@@ -52,6 +52,7 @@ export default function CommandPalette({ open, onClose, onNavigate }) {
     { label: 'Overview Dashboard', tab: 'dashboard', icon: LayoutDashboard },
     { label: 'My Files', tab: 'files', icon: FolderOpen },
     { label: 'Shared Links', tab: 'shared', icon: Share2 },
+    { label: 'Notifications', tab: 'notifications', icon: Bell },
     { label: 'Cloud Storage Settings (B2 / R2)', tab: 'settings', customUrl: '/dashboard/settings?tab=b2', icon: HardDrive },
     { label: 'Account Settings', tab: 'settings', icon: Settings },
   ].filter(a => a.label.toLowerCase().includes(query.toLowerCase()))
