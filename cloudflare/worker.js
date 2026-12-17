@@ -16,6 +16,151 @@ const corsHeaders = {
   "Access-Control-Expose-Headers": "content-length, content-disposition",
 }
 
+const ENC_PREFIX = "enc:v1:"
+const nodeCache = new Map()
+const NODE_CACHE_TTL_MS = 60_000
+
+const textEncoder = new TextEncoder()
+const textDecoder = new TextDecoder()
+
+function hexToBytes(hex) {
+  const bytes = new Uint8Array(hex.length / 2)
+  for (let i = 0; i < bytes.length; i++) {
+    bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16)
+  }
+  return bytes
+}
+
+function bytesToHex(buffer) {
+  return Array.from(new Uint8Array(buffer))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("")
+}
+
+async function sha256Hex(message) {
+  const digest = await crypto.subtle.digest("SHA-256", textEncoder.encode(message))
+  return bytesToHex(digest)
+}
+
+async function hmacSha256(keyBytes, message) {
+  const cryptoKey = await crypto.subtle.importKey(
+    "raw",
+    typeof keyBytes === "string" ? textEncoder.encode(keyBytes) : keyBytes,
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  )
+  return new Uint8Array(await crypto.subtle.sign("HMAC", cryptoKey, textEncoder.encode(message)))
+}
+
+async function decryptB2AppKey(storedKey, secret) {
+  if (!storedKey || typeof storedKey !== "string") return storedKey
+  if (!storedKey.startsWith(ENC_PREFIX)) return storedKey
+  if (!secret || !secret.trim()) {
+    throw new Error("B2_ENCRYPTION_KEY missing in Worker env")
+  }
+  const parts = storedKey.slice(ENC_PREFIX.length).split(":")
+  if (parts.length !== 3) throw new Error("Invalid encrypted B2 key format")
+  const [ivHex, tagHex, dataHex] = parts
+  const iv = hexToBytes(ivHex)
+  const tag = hexToBytes(tagHex)
+  const cipherData = hexToBytes(dataHex)
+  const combined = new Uint8Array(cipherData.length + tag.length)
+  combined.set(cipherData, 0)
+  combined.set(tag, cipherData.length)
+
+  const keyHash = await crypto.subtle.digest("SHA-256", textEncoder.encode(secret.trim()))
+  const aesKey = await crypto.subtle.importKey("raw", keyHash, { name: "AES-GCM" }, false, ["decrypt"])
+  const plainBuf = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, aesKey, combined)
+  return textDecoder.decode(plainBuf)
+}
+
+function awsUriEncode(str) {
+  return encodeURIComponent(str).replace(/[!'()*]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase())
+}
+
+function normalizeEndpoint(endpoint) {
+  const trimmed = (endpoint || "").trim().replace(/\/+$/, "")
+  if (!trimmed) return ""
+  return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
+}
+
+function inferRegion(endpoint, fallback = "us-west-004") {
+  const match = (endpoint || "").match(/s3\.([a-z0-9-]+)\.backblazeb2\.com/i)
+  return match ? match[1] : fallback
+}
+
+async function signB2GetUrl(node, objectKey, encryptionSecret, expiresIn = 300) {
+  const endpointUrl = new URL(normalizeEndpoint(node.endpoint))
+  const host = `${node.bucket_name}.${endpointUrl.host}`
+  const region = node.region || inferRegion(node.endpoint)
+  const accessKeyId = node.key_id
+  const secretAccessKey = await decryptB2AppKey(node.app_key, encryptionSecret)
+
+  const now = new Date()
+  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, "")
+  const dateStamp = amzDate.slice(0, 8)
+  const cleanKey = objectKey.replace(/^\/+/, "")
+  const canonicalUri = "/" + cleanKey.split("/").map(awsUriEncode).join("/")
+
+  const params = [
+    ["X-Amz-Algorithm", "AWS4-HMAC-SHA256"],
+    ["X-Amz-Credential", `${accessKeyId}/${dateStamp}/${region}/s3/aws4_request`],
+    ["X-Amz-Date", amzDate],
+    ["X-Amz-Expires", String(expiresIn)],
+    ["X-Amz-SignedHeaders", "host"],
+  ]
+  const canonicalQueryString = params
+    .map(([k, v]) => `${awsUriEncode(k)}=${awsUriEncode(v)}`)
+    .join("&")
+
+  const canonicalRequest = [
+    "GET",
+    canonicalUri,
+    canonicalQueryString,
+    `host:${host}\n`,
+    "host",
+    "UNSIGNED-PAYLOAD",
+  ].join("\n")
+
+  const credentialScope = `${dateStamp}/${region}/s3/aws4_request`
+  const stringToSign = [
+    "AWS4-HMAC-SHA256",
+    amzDate,
+    credentialScope,
+    await sha256Hex(canonicalRequest),
+  ].join("\n")
+
+  const kDate = await hmacSha256(`AWS4${secretAccessKey}`, dateStamp)
+  const kRegion = await hmacSha256(kDate, region)
+  const kService = await hmacSha256(kRegion, "s3")
+  const kSigning = await hmacSha256(kService, "aws4_request")
+  const signature = bytesToHex(await hmacSha256(kSigning, stringToSign))
+
+  return `https://${host}${canonicalUri}?${canonicalQueryString}&X-Amz-Signature=${signature}`
+}
+
+async function getStorageNodeDirect(sbUrl, serviceKey, nodeId) {
+  const cached = nodeCache.get(nodeId)
+  if (cached && Date.now() - cached.ts < NODE_CACHE_TTL_MS) {
+    return cached.node
+  }
+  const res = await fetch(
+    `${sbUrl}/rest/v1/storage_nodes?id=eq.${encodeURIComponent(nodeId)}&select=id,endpoint,region,bucket_name,key_id,app_key&limit=1`,
+    {
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+      },
+    }
+  )
+  if (!res.ok) return null
+  const rows = await res.json()
+  if (!rows || rows.length === 0) return null
+  nodeCache.set(nodeId, { node: rows[0], ts: Date.now() })
+  return rows[0]
+}
+
 function parseUserAgent(ua) {
   const userAgent = ua || ""
   const isMobile = /mobile|android|iphone|ipad/i.test(userAgent)
@@ -102,7 +247,7 @@ export default {
       // 0. Direct lookup by file_id
       if (fileId) {
         const fileByIdRes = await fetch(
-          `${sbUrl}/rest/v1/shared_files?id=eq.${fileId}&select=id,file_name,mime_type,file_size,sharing_status,google_drive_file_id,storage_provider,storage_node_id,b2_object_key,user_id,is_folder`,
+          `${sbUrl}/rest/v1/shared_files?id=eq.${fileId}&select=id,file_name,mime_type,file_size,sharing_status,google_drive_file_id,storage_provider,storage_node_id,b2_object_key,user_id,is_folder,file_versions(storage_provider,storage_node_id,b2_object_key,version_number)`,
           {
             headers: {
               apikey: sbKey,
@@ -121,7 +266,7 @@ export default {
       // 1. Fetch file record by unique_share_hash
       if (!file && hash) {
         const fileRes = await fetch(
-          `${sbUrl}/rest/v1/shared_files?unique_share_hash=eq.${hash}&select=id,file_name,mime_type,file_size,sharing_status,google_drive_file_id,storage_provider,storage_node_id,b2_object_key,user_id,is_folder`,
+          `${sbUrl}/rest/v1/shared_files?unique_share_hash=eq.${hash}&select=id,file_name,mime_type,file_size,sharing_status,google_drive_file_id,storage_provider,storage_node_id,b2_object_key,user_id,is_folder,file_versions(storage_provider,storage_node_id,b2_object_key,version_number)`,
           {
             headers: {
               apikey: sbKey,
@@ -162,7 +307,7 @@ export default {
             }
 
             const linkedFileRes = await fetch(
-              `${sbUrl}/rest/v1/shared_files?id=eq.${customLink.file_id}&select=id,file_name,mime_type,file_size,sharing_status,google_drive_file_id,storage_provider,storage_node_id,b2_object_key,user_id,is_folder`,
+              `${sbUrl}/rest/v1/shared_files?id=eq.${customLink.file_id}&select=id,file_name,mime_type,file_size,sharing_status,google_drive_file_id,storage_provider,storage_node_id,b2_object_key,user_id,is_folder,file_versions(storage_provider,storage_node_id,b2_object_key,version_number)`,
               {
                 headers: {
                   apikey: sbKey,
@@ -201,20 +346,12 @@ export default {
         return Response.redirect(`https://api.neofilestransfer.site/download-file?${url.searchParams.toString()}`, 302)
       }
 
-      // Check latest file_versions entry for active storage target
+      // Check embedded file_versions entry for active storage target (zero extra roundtrip)
       let latestVersion = null
-      const verRes = await fetch(
-        `${sbUrl}/rest/v1/file_versions?file_id=eq.${file.id}&select=google_drive_file_id,storage_provider,storage_node_id,b2_object_key&order=version_number.desc&limit=1`,
-        {
-          headers: {
-            apikey: sbKey,
-            Authorization: `Bearer ${sbKey}`,
-          },
-        }
-      )
-      if (verRes.ok) {
-        const verList = await verRes.json()
-        if (verList && verList.length > 0) latestVersion = verList[0]
+      if (Array.isArray(file.file_versions) && file.file_versions.length > 0) {
+        latestVersion = file.file_versions.reduce((best, cur) =>
+          (cur.version_number || 0) > (best.version_number || 0) ? cur : best
+        )
       }
 
       const activeProvider = latestVersion?.storage_provider || file.storage_provider || "b2"
@@ -230,18 +367,37 @@ export default {
 
       const clientRange = request.headers.get("range")
       const proxyBase = (env?.PROXY_URL || "https://api.neofilestransfer.site").replace(/\/+$/, "")
-      const signHeaders = {}
-      if (env?.CF_WORKER_INTERNAL_SECRET) {
-        signHeaders["x-worker-secret"] = env.CF_WORKER_INTERNAL_SECRET
+
+      // Fast path: Sign B2 S3 URL directly at the Cloudflare Edge (0 Render Proxy hops)
+      let signed_url = null
+      if (env?.SUPABASE_SERVICE_ROLE_KEY) {
+        try {
+          const node = await getStorageNodeDirect(sbUrl, env.SUPABASE_SERVICE_ROLE_KEY, activeNodeId)
+          if (node) {
+            signed_url = await signB2GetUrl(node, activeB2Key, env?.B2_ENCRYPTION_KEY, 300)
+          }
+        } catch (edgeSignErr) {
+          console.warn("Edge B2 sign fallback to proxy:", edgeSignErr.message)
+        }
       }
-      const signRes = await fetch(
-        `${proxyBase}/b2/signed-url?node_id=${encodeURIComponent(activeNodeId)}&object_key=${encodeURIComponent(activeB2Key)}`,
-        { headers: signHeaders }
-      )
-      if (!signRes.ok) {
-        return Response.redirect(`${proxyBase}/download-file?${url.searchParams.toString()}`, 302)
+
+      // Fallback path: Render Proxy /b2/signed-url (if Worker secrets not yet configured)
+      if (!signed_url) {
+        const signHeaders = {}
+        if (env?.CF_WORKER_INTERNAL_SECRET) {
+          signHeaders["x-worker-secret"] = env.CF_WORKER_INTERNAL_SECRET
+        }
+        const signRes = await fetch(
+          `${proxyBase}/b2/signed-url?node_id=${encodeURIComponent(activeNodeId)}&object_key=${encodeURIComponent(activeB2Key)}`,
+          { headers: signHeaders }
+        )
+        if (!signRes.ok) {
+          return Response.redirect(`${proxyBase}/download-file?${url.searchParams.toString()}`, 302)
+        }
+        const signData = await signRes.json()
+        signed_url = signData.signed_url
       }
-      const { signed_url } = await signRes.json()
+
       const b2Headers = clientRange ? { Range: clientRange } : {}
       const driveRes = await fetch(signed_url, { headers: b2Headers })
 
