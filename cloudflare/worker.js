@@ -356,4 +356,33 @@ export default {
       )
     }
   },
+
+  async scheduled(event, env, ctx) {
+    const sbUrl = env?.SUPABASE_URL || SUPABASE_URL
+    const sbKey = env?.SUPABASE_SERVICE_ROLE_KEY || env?.SUPABASE_KEY || SUPABASE_KEY
+
+    const tasks = [
+      // 1. Keep Supabase PostgreSQL awake & active
+      fetch(`${sbUrl}/rest/v1/shared_files?select=id&limit=1`, {
+        headers: {
+          apikey: sbKey,
+          Authorization: `Bearer ${sbKey}`,
+        },
+      }).catch((err) => console.error("Cron Supabase ping failed:", err)),
+    ]
+
+    // 2. Keep Render Proxy awake if PROXY_URL env var is configured
+    const proxyUrl = env?.PROXY_URL?.replace(/\/+$/, "")
+    if (proxyUrl) {
+      tasks.push(
+        fetch(`${proxyUrl}/health`, {
+          headers: {
+            "User-Agent": "NeoFiles-Cloudflare-KeepAlive/1.0",
+          },
+        }).catch((err) => console.error("Cron Proxy ping failed:", err))
+      )
+    }
+
+    ctx.waitUntil(Promise.allSettled(tasks))
+  },
 }
