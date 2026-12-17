@@ -8,7 +8,7 @@ ALTER TABLE public.shared_files
 
 CREATE INDEX IF NOT EXISTS idx_shared_files_starred
   ON public.shared_files (user_id, is_starred)
-  WHERE is_starred = true AND is_trashed = false;
+  WHERE is_starred = true AND deleted_at IS NULL;
 
 ALTER TABLE public.profiles
   ADD COLUMN IF NOT EXISTS download_webhook_url TEXT,
