@@ -441,31 +441,35 @@ export default function DashboardLayout() {
             </div>
           </div>
 
-          {/* Center: Command Search Bar (md+) */}
-          <button
-            type="button"
-            onClick={() => setCommandOpen(true)}
-            className="hidden md:flex items-center justify-between gap-3 w-56 lg:w-72 px-3 py-1.5 rounded-xl bg-muted/60 hover:bg-muted border border-border text-xs text-muted-foreground hover:text-foreground transition-all"
-            title="Quick Search (Ctrl+K)"
-          >
-            <span className="flex items-center gap-2 truncate">
-              <Search size={14} className="flex-shrink-0" />
-              <span className="truncate">Search files, tags...</span>
-            </span>
-            <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded-md bg-card border border-border flex-shrink-0">Ctrl+K</kbd>
-          </button>
+          {/* Center: Command Search Bar (md+, Dashboard only) */}
+          {currentTab === 'dashboard' && (
+            <button
+              type="button"
+              onClick={() => setCommandOpen(true)}
+              className="hidden md:flex items-center justify-between gap-3 w-56 lg:w-72 px-3 py-1.5 rounded-xl bg-muted/60 hover:bg-muted border border-border text-xs text-muted-foreground hover:text-foreground transition-all"
+              title="Quick Search (Ctrl+K)"
+            >
+              <span className="flex items-center gap-2 truncate">
+                <Search size={14} className="flex-shrink-0" />
+                <span className="truncate">Search files, tags...</span>
+              </span>
+              <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded-md bg-card border border-border flex-shrink-0">Ctrl+K</kbd>
+            </button>
+          )}
 
           {/* Right: Upload + Utility Cluster + Profile Pill */}
           <div className="flex items-center gap-2 sm:gap-2.5">
 
-            <button
-              type="button"
-              onClick={() => setCommandOpen(true)}
-              className="md:hidden p-2 rounded-xl bg-muted/60 hover:bg-muted border border-border text-muted-foreground hover:text-foreground transition-colors"
-              title="Quick Search (Ctrl+K)"
-            >
-              <Search size={16} />
-            </button>
+            {currentTab === 'dashboard' && (
+              <button
+                type="button"
+                onClick={() => setCommandOpen(true)}
+                className="md:hidden p-2 rounded-xl bg-muted/60 hover:bg-muted border border-border text-muted-foreground hover:text-foreground transition-colors"
+                title="Quick Search (Ctrl+K)"
+              >
+                <Search size={16} />
+              </button>
+            )}
 
             {!['files', 'versions'].includes(currentTab) && (
               <button
