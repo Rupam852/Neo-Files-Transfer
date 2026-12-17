@@ -371,7 +371,7 @@ export default {
 
       const b2Headers = clientRange ? { Range: clientRange } : {}
       const edgeCache = !customLink?.is_one_time && typeof caches !== "undefined" ? caches.default : null
-      const cacheUrl = `https://b2-edge-cache.neofilestransfer.site/${encodeURIComponent(activeNodeId)}/${encodeURIComponent(activeB2Key)}`
+      const cacheUrl = `https://download.neofilestransfer.site/__b2_cache/${encodeURIComponent(activeNodeId)}/${encodeURIComponent(activeB2Key)}`
 
       let driveRes = null
       let edgeCacheStatus = "BYPASS"
