@@ -1224,14 +1224,14 @@ export default function FilesPage({ onViewVersions }) {
       className="space-y-4 flex flex-col min-h-[calc(100vh-150px)] lg:min-h-[calc(100vh-180px)] relative"
     >
       {isDragging && viewMode === 'files' && (
-        <div className="absolute inset-0 bg-[#030712]/80 backdrop-blur-md border-2 border-dashed border-primary-500/50 rounded-3xl z-50 flex flex-col items-center justify-center pointer-events-none transition-all duration-300">
-          <div className="p-6 bg-primary-500/10 border border-primary-500/25 rounded-2xl flex items-center justify-center text-primary-400 mb-4 animate-bounce">
+        <div className="absolute inset-0 bg-background/80 backdrop-blur-md border-2 border-dashed border-primary/50 rounded-3xl z-50 flex flex-col items-center justify-center pointer-events-none transition-all duration-300">
+          <div className="p-6 bg-primary/10 border border-primary/25 rounded-2xl flex items-center justify-center text-primary mb-4 animate-bounce">
             <Upload size={48} />
           </div>
-          <h3 className="text-xl font-bold text-white font-['Space_Grotesk'] mb-1">
+          <h3 className="text-xl font-bold text-foreground font-['Space_Grotesk'] mb-1">
             Drag and Drop your Files Here
           </h3>
-          <p className="text-slate-400 text-sm">
+          <p className="text-muted-foreground text-sm">
             Release to upload them directly to your folder
           </p>
         </div>

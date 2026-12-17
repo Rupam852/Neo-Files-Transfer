@@ -1,15 +1,21 @@
 import React, { useState } from 'react'
-import { LogOut, Loader2 } from 'lucide-react'
+import { LogOut } from 'lucide-react'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
 
 export default function LogoutConfirmModal({ isOpen, onClose, onConfirm }) {
   const [isLoggingOut, setIsLoggingOut] = useState(false)
 
-  if (!isOpen) return null
-
   const handleConfirm = async () => {
     setIsLoggingOut(true)
     try {
-      // Small grace period for buttery-smooth transition feel
       await new Promise((resolve) => setTimeout(resolve, 400))
       await onConfirm()
     } catch (err) {
@@ -19,70 +25,66 @@ export default function LogoutConfirmModal({ isOpen, onClose, onConfirm }) {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-md z-50 flex items-center justify-center p-4 transition-all duration-300 animate-in fade-in">
-      <div
-        className="bg-dark-600/95 border border-dark-400/80 rounded-2xl max-w-sm w-full p-6 space-y-6 shadow-2xl relative overflow-hidden transition-all duration-300 scale-100 animate-in zoom-in-95"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Ambient Top Glow */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-1 bg-gradient-to-r from-transparent via-red-500/50 to-transparent blur-sm pointer-events-none" />
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open && !isLoggingOut) onClose() }}>
+      <DialogContent className="max-w-sm overflow-hidden rounded-2xl border-border bg-card p-6" showCloseButton={!isLoggingOut}>
+        <div className="pointer-events-none absolute top-0 left-1/2 h-1 w-48 -translate-x-1/2 bg-gradient-to-r from-transparent via-destructive/50 to-transparent blur-sm" />
 
         {isLoggingOut ? (
-          /* Smooth Logging Out State */
-          <div className="py-4 text-center space-y-5 animate-in fade-in zoom-in-95 duration-200">
-            <div className="relative w-16 h-16 mx-auto flex items-center justify-center">
-              <div className="absolute inset-0 rounded-full border-4 border-red-500/20 animate-pulse" />
-              <div className="absolute inset-0 rounded-full border-4 border-transparent border-t-red-500 border-r-red-400 animate-spin" />
-              <LogOut size={22} className="text-red-400 animate-pulse" />
+          <div className="space-y-5 py-4 text-center animate-in fade-in zoom-in-95 duration-200">
+            <div className="relative mx-auto flex h-16 w-16 items-center justify-center">
+              <div className="absolute inset-0 animate-pulse rounded-full border-4 border-destructive/20" />
+              <div className="absolute inset-0 animate-spin rounded-full border-4 border-transparent border-t-destructive border-r-destructive/70" />
+              <LogOut size={22} className="animate-pulse text-destructive" />
             </div>
 
             <div className="space-y-1.5">
-              <h3 className="text-lg font-bold text-white font-['Space_Grotesk'] tracking-wide">
+              <h3 className="text-lg font-bold tracking-wide text-foreground">
                 Logging out...
               </h3>
-              <p className="text-xs text-gray-400 max-w-[240px] mx-auto leading-relaxed">
+              <p className="mx-auto max-w-[240px] text-xs leading-relaxed text-muted-foreground">
                 Securing your session and safely signing out...
               </p>
             </div>
 
-            <div className="w-full bg-dark-500/60 rounded-full h-1 overflow-hidden">
-              <div className="h-full bg-gradient-to-r from-red-600 to-amber-500 w-full animate-pulse" />
+            <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
+              <div className="h-full w-full animate-pulse bg-gradient-to-r from-destructive to-amber-500" />
             </div>
           </div>
         ) : (
-          /* Confirmation Prompt State */
-          <>
-            <div className="space-y-2 text-center">
-              <div className="w-14 h-14 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-center justify-center mx-auto text-red-400 shadow-lg shadow-red-500/5 transition-transform duration-300 hover:scale-105">
+          <div className="space-y-6">
+            <DialogHeader className="items-center space-y-2 text-center">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-destructive/20 bg-destructive/10 text-destructive transition-transform duration-300 hover:scale-105">
                 <LogOut size={26} />
               </div>
-              <h3 className="text-lg font-bold text-gray-100 font-['Space_Grotesk'] pt-1">
+              <DialogTitle className="pt-1 text-center text-lg font-bold">
                 Sign Out
-              </h3>
-              <p className="text-sm text-gray-400 leading-relaxed">
+              </DialogTitle>
+              <DialogDescription className="text-center leading-relaxed">
                 Are you sure you want to log out of your session?
-              </p>
-            </div>
+              </DialogDescription>
+            </DialogHeader>
 
-            <div className="flex gap-3 pt-1">
-              <button
+            <DialogFooter className="flex-row gap-3 sm:justify-stretch">
+              <Button
                 type="button"
+                variant="secondary"
                 onClick={onClose}
-                className="flex-1 py-2.5 bg-dark-500 hover:bg-dark-400 active:scale-[0.98] border border-dark-300 text-gray-300 rounded-xl text-sm font-semibold transition-all duration-150"
+                className="flex-1 rounded-xl font-semibold"
               >
                 No, cancel
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="destructive"
                 onClick={handleConfirm}
-                className="flex-1 py-2.5 bg-red-600 hover:bg-red-500 active:scale-[0.98] text-white rounded-xl text-sm font-semibold transition-all duration-150 shadow-lg shadow-red-600/25 flex items-center justify-center gap-1.5"
+                className="flex-1 rounded-xl font-semibold"
               >
                 Yes, sign out
-              </button>
-            </div>
-          </>
+              </Button>
+            </DialogFooter>
+          </div>
         )}
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }

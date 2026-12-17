@@ -231,7 +231,7 @@ export default function LandingPage() {
   }
 
   return (
-    <div className="min-h-screen w-full bg-[#030712] text-gray-100 font-['Plus_Jakarta_Sans'] relative overflow-hidden selection:bg-indigo-500/30 selection:text-white">
+    <div className="min-h-screen w-full bg-background text-foreground font-['Plus_Jakarta_Sans'] relative overflow-hidden selection:bg-primary/30 selection:text-foreground">
       {/* Import Premium Fonts */}
       <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
 
@@ -248,7 +248,7 @@ export default function LandingPage() {
       </div>
 
       {/* ─── HEADER ──────────────────────────────────────── */}
-      <header className="fixed top-0 left-0 right-0 z-50 border-b border-white/[0.06] bg-[#030712]/75 backdrop-blur-xl shadow-2xl shadow-black/30">
+      <header className="fixed top-0 left-0 right-0 z-50 border-b border-border bg-background/80 backdrop-blur-xl shadow-sm">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="relative">
@@ -825,7 +825,7 @@ export default function LandingPage() {
 
               {/* Terminal-style code block */}
               <div className="w-full lg:w-auto lg:flex-shrink-0 lg:min-w-[340px] overflow-x-auto">
-                <div className="bg-[#0a0f1a] border border-slate-700/50 rounded-2xl overflow-hidden shadow-2xl shadow-black/50">
+                <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-lg">
                   {/* Terminal header */}
                   <div className="flex items-center gap-2 px-4 py-3 border-b border-slate-800 bg-slate-900/50">
                     <div className="w-3 h-3 rounded-full bg-red-500/70" />

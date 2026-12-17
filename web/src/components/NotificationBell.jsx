@@ -101,10 +101,10 @@ export default function NotificationBell() {
                     duration: 5000,
                     position: 'top-right',
                     style: {
-                      background: '#0f172a',
-                      color: '#fff',
-                      border: '1px solid rgba(99, 102, 241, 0.3)',
-                      boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5)',
+                      background: 'hsl(var(--popover))',
+                      color: 'hsl(var(--popover-foreground))',
+                      border: '1px solid hsl(var(--border))',
+                      boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.35), 0 8px 10px -6px rgba(0, 0, 0, 0.25)',
                       borderRadius: '1rem',
                       padding: '12px 16px',
                     }

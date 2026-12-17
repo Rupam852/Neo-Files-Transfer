@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react'
-import { createPortal } from 'react-dom'
 import { supabase } from '../services/supabase'
 import toast from 'react-hot-toast'
 import { QRCodeCanvas } from 'qrcode.react'
@@ -9,7 +8,9 @@ import {
   Folder, FileText, Globe, Radio, CheckCircle2, ChevronRight
 } from 'lucide-react'
 import { generateShareUrl, generateDirectDownloadUrl, formatFileSize } from '../utils/helpers'
-import { useBodyScrollLock } from '../hooks/useBodyScrollLock'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 
 function downloadQrImage(canvasId, baseFileName) {
   const canvas = document.getElementById(canvasId)
@@ -28,7 +29,6 @@ function downloadQrImage(canvasId, baseFileName) {
 }
 
 export default function ShareModal({ file, sharingEnabled, onClose, onFileUpdated }) {
-  useBodyScrollLock(true)
   const [activeTab, setActiveTab] = useState('direct') // 'direct' | 'custom'
   const [showQr, setShowQr] = useState(false)
   const [activeCustomQrId, setActiveCustomQrId] = useState(null)
@@ -207,12 +207,15 @@ export default function ShareModal({ file, sharingEnabled, onClose, onFileUpdate
   const webShareUrl = file?.unique_share_hash ? generateShareUrl(file.unique_share_hash) : ''
   const directDownloadUrl = file?.unique_share_hash ? generateDirectDownloadUrl(file.unique_share_hash, file.is_folder, file.file_size) : ''
 
-  return createPortal(
-    <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-[9999] flex items-center justify-center p-3 sm:p-4 animate-fade-in">
-      <div className="bg-dark-700/95 border border-dark-400/80 rounded-3xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.7)] w-full max-w-xl h-[600px] max-h-[90vh] flex flex-col overflow-hidden backdrop-blur-xl transition-all">
-        
+  return (
+    <Dialog open={true} onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent
+        showCloseButton={false}
+        aria-describedby={undefined}
+        className="bg-dark-700/95 border border-border rounded-3xl shadow-xl w-full max-w-xl h-[600px] max-h-[90vh] flex flex-col overflow-hidden backdrop-blur-xl p-0 gap-0"
+      >
         {/* Modern Header (Sticky / Shrink-0) */}
-        <div className="shrink-0 relative px-6 pt-5 pb-4 border-b border-dark-400/60 bg-gradient-to-b from-dark-600/50 to-dark-700/80">
+        <div className="shrink-0 relative px-6 pt-5 pb-4 border-b border-border bg-gradient-to-b from-dark-600/50 to-dark-700/80">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-primary-600/30 via-primary-500/20 to-indigo-500/10 border border-primary-500/30 flex items-center justify-center text-primary-400 shrink-0 shadow-inner">
@@ -220,27 +223,31 @@ export default function ShareModal({ file, sharingEnabled, onClose, onFileUpdate
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <h3 className="font-semibold text-gray-100 text-base sm:text-lg font-['Space_Grotesk'] tracking-tight truncate">
+                  <DialogTitle className="font-semibold text-foreground text-base sm:text-lg font-['Space_Grotesk'] tracking-tight truncate">
                     {file.is_folder ? 'Share Folder' : 'Share File'}
-                  </h3>
+                  </DialogTitle>
                   {file.file_size ? (
-                    <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-dark-500 text-gray-400 border border-dark-400/50 shrink-0">
+                    <Badge variant="secondary" className="text-[11px] font-medium shrink-0">
                       {formatFileSize(file.file_size)}
-                    </span>
+                    </Badge>
                   ) : null}
                 </div>
-                <p className="text-xs text-gray-400 truncate mt-0.5" title={file.file_name}>
+                <p className="text-xs text-muted-foreground truncate mt-0.5" title={file.file_name}>
                   {file.file_name}
                 </p>
               </div>
             </div>
 
-            <button
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon"
               onClick={onClose}
-              className="w-8 h-8 rounded-full bg-dark-500/60 hover:bg-dark-500 text-gray-400 hover:text-gray-100 flex items-center justify-center transition-all border border-dark-400/40 hover:scale-105 active:scale-95"
+              aria-label="Close share dialog"
+              className="w-8 h-8 rounded-full"
             >
               ✕
-            </button>
+            </Button>
           </div>
 
           {/* Segmented Tab Pill Bar */}
@@ -716,17 +723,19 @@ export default function ShareModal({ file, sharingEnabled, onClose, onFileUpdate
         </div>
 
         {/* Modal Footer (Sticky / Shrink-0) */}
-        <div className="shrink-0 px-6 py-3.5 border-t border-dark-400/60 bg-dark-800/70 flex justify-end">
-          <button
-            className="px-5 py-2 rounded-xl text-xs font-semibold bg-dark-500 hover:bg-dark-400 text-gray-200 border border-dark-300/60 transition-all active:scale-95 shadow-sm"
+        <div className="shrink-0 px-6 py-3.5 border-t border-border bg-dark-800/70 flex justify-end">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            className="px-5 rounded-xl font-semibold"
             onClick={onClose}
           >
             Done
-          </button>
+          </Button>
         </div>
 
-      </div>
-    </div>,
-    document.body
+      </DialogContent>
+    </Dialog>
   )
 }

@@ -3,7 +3,7 @@ import { ArrowLeft, FileText } from 'lucide-react'
 
 export default function TermsOfServicePage() {
   return (
-    <div className="min-h-screen bg-[#030712] text-gray-300 font-['Plus_Jakarta_Sans'] relative overflow-hidden py-16 px-4">
+    <div className="min-h-screen bg-background text-foreground font-['Plus_Jakarta_Sans'] relative overflow-hidden py-16 px-4">
       {/* Import Premium Fonts */}
       <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
       

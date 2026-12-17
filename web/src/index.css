@@ -14,6 +14,28 @@
   --color-dark-100: 55 77 110;   /* #374d6e */
   --app-bg: #030712;
   --app-text: #e2e8f0;
+
+  /* Semantic shadcn/ui + Material 3 surface tokens (Dark) */
+  --background: 222 84% 3%;
+  --foreground: 213 31% 91%;
+  --card: 222 46% 14%;
+  --card-foreground: 213 31% 91%;
+  --popover: 222 47% 11%;
+  --popover-foreground: 213 31% 91%;
+  --primary: 239 84% 67%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 222 43% 18%;
+  --secondary-foreground: 213 31% 91%;
+  --muted: 222 43% 18%;
+  --muted-foreground: 215 20% 65%;
+  --accent: 222 42% 20%;
+  --accent-foreground: 213 31% 91%;
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 220 42% 20%;
+  --input: 218 39% 23%;
+  --ring: 239 84% 67%;
+  --radius: 0.75rem;
 }
 
 html.light {
@@ -28,6 +50,28 @@ html.light {
   --color-dark-100: 100 116 139;  /* Slate-500 */
   --app-bg: #f8fafc;              /* Soft elegant off-white background */
   --app-text: #0f172a;             /* Dark Slate-900 crisp readable text */
+
+  /* Semantic shadcn/ui + Material 3 surface tokens (Light) */
+  --background: 210 40% 98%;
+  --foreground: 222 47% 11%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 47% 11%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 47% 11%;
+  --primary: 243 75% 59%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 210 40% 96%;
+  --secondary-foreground: 222 47% 11%;
+  --muted: 210 40% 96%;
+  --muted-foreground: 215 16% 47%;
+  --accent: 210 40% 94%;
+  --accent-foreground: 222 47% 11%;
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 214 32% 91%;
+  --input: 213 27% 84%;
+  --ring: 243 75% 59%;
+  --radius: 0.75rem;
 }
 
 * {
