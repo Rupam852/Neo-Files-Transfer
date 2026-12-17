@@ -147,7 +147,7 @@ export default function SettingsPage() {
 
   const tabs = [
     { id: 'profile', label: 'Profile', icon: User },
-    { id: 'b2', label: 'Backblaze B2', icon: HardDrive },
+    { id: 'b2', label: 'Storage Bucket B2/R2', icon: HardDrive },
     { id: 'security', label: 'Security', icon: Shield },
   ]
 
