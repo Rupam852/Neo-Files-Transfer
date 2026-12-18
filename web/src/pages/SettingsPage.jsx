@@ -4,7 +4,7 @@ import { supabase } from '../services/supabase'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { 
-  User, Shield, LogOut, Check, Bell, Send,
+  User, Shield, LogOut, Check, Bell, Send, Monitor, Smartphone,
   RefreshCw, CheckCircle2, HardDrive, Plus, Trash2, Eye, EyeOff, ArrowRightLeft, HelpCircle
 } from 'lucide-react'
 import { formatErrorMessage, formatFileSize } from '../utils/helpers'
@@ -23,7 +23,7 @@ import { useBodyScrollLock } from '../hooks/useBodyScrollLock'
 import LogoutConfirmModal from '../components/LogoutConfirmModal'
 
 export default function SettingsPage() {
-  const { profile, signOut, refreshProfile } = useAuth()
+  const { profile, signOut, refreshProfile, currentSessionKey } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const [activeTab, setActiveTab] = useState(() => {
@@ -46,6 +46,74 @@ export default function SettingsPage() {
   const [savingWebhook, setSavingWebhook] = useState(false)
   const [testingWebhook, setTestingWebhook] = useState(false)
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false)
+  const [activeDevices, setActiveDevices] = useState([])
+  const [loadingDevices, setLoadingDevices] = useState(false)
+
+  useEffect(() => {
+    if (!profile?.id || activeTab !== 'security') return
+    loadActiveDevices()
+
+    const channel = supabase
+      .channel(`settings-sessions-${profile.id}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'user_sessions', filter: `user_id=eq.${profile.id}` },
+        () => loadActiveDevices(true)
+      )
+      .subscribe()
+
+    return () => supabase.removeChannel(channel)
+  }, [profile?.id, activeTab])
+
+  async function loadActiveDevices(silent = false) {
+    if (!silent) setLoadingDevices(true)
+    try {
+      const { data, error } = await supabase
+        .from('user_sessions')
+        .select('*')
+        .eq('user_id', profile.id)
+        .order('last_active_at', { ascending: false })
+      if (error) throw error
+      setActiveDevices(data || [])
+    } catch (_) {
+      setActiveDevices([])
+    } finally {
+      if (!silent) setLoadingDevices(false)
+    }
+  }
+
+  async function revokeDeviceSession(sessionRow) {
+    if (sessionRow.session_key === currentSessionKey) {
+      await confirmLogout()
+      return
+    }
+    try {
+      const { error } = await supabase
+        .from('user_sessions')
+        .delete()
+        .eq('id', sessionRow.id)
+      if (error) throw error
+      setActiveDevices(prev => prev.filter(s => s.id !== sessionRow.id))
+      toast.success(`Logged out ${sessionRow.device_name}`)
+    } catch (err) {
+      toast.error(err.message || 'Failed to log out device')
+    }
+  }
+
+  async function revokeAllOtherDevices() {
+    try {
+      const { error } = await supabase
+        .from('user_sessions')
+        .delete()
+        .eq('user_id', profile.id)
+        .neq('session_key', currentSessionKey)
+      if (error) throw error
+      setActiveDevices(prev => prev.filter(s => s.session_key === currentSessionKey))
+      toast.success('Logged out all other devices')
+    } catch (err) {
+      toast.error(err.message || 'Failed to log out other devices')
+    }
+  }
 
   useEffect(() => {
     setNotifyOnDownload(Boolean(profile?.notify_on_download))
@@ -846,32 +914,121 @@ export default function SettingsPage() {
 
       {/* Security Tab */}
       {activeTab === 'security' && (
-        <div className="card max-w-lg space-y-4">
-          <h3 className="font-semibold text-foreground">Security</h3>
-          <p className="text-sm text-gray-500">
-            Your account is secured with Google OAuth. Sessions are managed by Supabase Authentication.
-          </p>
-          <div className="space-y-2 text-sm text-muted-foreground">
-            <div className="flex items-center gap-2">
-              <Check size={16} className="text-green-400" />
-              Google OAuth Authentication
+        <div className="space-y-6 max-w-2xl">
+          {/* Active Devices (Website + Android) */}
+          <div className="bg-card border border-border rounded-2xl p-5 sm:p-6 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="font-semibold text-foreground flex items-center gap-2 text-base">
+                  <Shield size={17} className="text-primary" /> Logged-in Devices (Website &amp; Android)
+                </h3>
+                <p className="text-xs text-muted-foreground mt-1">
+                  View all browsers and Android devices signed into your account and log out any device remotely.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => loadActiveDevices()}
+                  className="p-2 rounded-xl bg-muted/60 hover:bg-muted border border-border text-muted-foreground hover:text-foreground transition-colors"
+                  title="Refresh devices"
+                >
+                  <RefreshCw size={14} className={loadingDevices ? 'animate-spin' : ''} />
+                </button>
+                {activeDevices.filter(d => d.session_key !== currentSessionKey).length > 0 && (
+                  <button
+                    type="button"
+                    onClick={revokeAllOtherDevices}
+                    className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 transition-colors"
+                  >
+                    Log Out Others
+                  </button>
+                )}
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <Check size={16} className="text-green-400" />
-              JWT Session Management
-            </div>
-            <div className="flex items-center gap-2">
-              <Check size={16} className="text-green-400" />
-              Row Level Security (RLS)
-            </div>
+
+            {loadingDevices ? (
+              <div className="py-6 text-center text-xs text-muted-foreground">Loading active devices...</div>
+            ) : activeDevices.length === 0 ? (
+              <div className="py-6 text-center text-xs text-muted-foreground">
+                No active device records yet (run migration 038 if missing).
+              </div>
+            ) : (
+              <div className="divide-y divide-border rounded-xl border border-border overflow-hidden">
+                {activeDevices.map(device => {
+                  const isCurrent = device.session_key === currentSessionKey
+                  const isAndroid = device.platform === 'android'
+                  return (
+                    <div key={device.id} className="p-3.5 flex items-center justify-between gap-3 bg-card hover:bg-muted/30 transition-colors">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 border ${
+                          isAndroid
+                            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                            : 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20'
+                        }`}>
+                          {isAndroid ? <Smartphone size={18} /> : <Monitor size={18} />}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <p className="text-sm font-semibold text-foreground truncate">{device.device_name}</p>
+                            <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${
+                              isAndroid ? 'bg-emerald-500/15 text-emerald-400' : 'bg-indigo-500/15 text-indigo-400'
+                            }`}>
+                              {isAndroid ? 'Android' : 'Website'}
+                            </span>
+                            {isCurrent && (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/15 text-primary border border-primary/25">
+                                This Device
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-muted-foreground mt-0.5">
+                            Last active: {new Date(device.last_active_at).toLocaleString()}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => revokeDeviceSession(device)}
+                        className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 transition-colors flex-shrink-0 flex items-center gap-1"
+                      >
+                        <LogOut size={13} /> Log Out
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
           </div>
-          <hr className="border-dark-400" />
-          <button
-            onClick={handleSignOut}
-            className="btn-danger flex items-center gap-2 text-sm"
-          >
-            <LogOut size={16} /> Sign Out
-          </button>
+
+          {/* Account Security Summary */}
+          <div className="bg-card border border-border rounded-2xl p-5 sm:p-6 space-y-4">
+            <h3 className="font-semibold text-foreground">Account Security</h3>
+            <p className="text-sm text-muted-foreground">
+              Your account is secured with Google OAuth. No automatic idle logout is enforced.
+            </p>
+            <div className="space-y-2 text-sm text-muted-foreground">
+              <div className="flex items-center gap-2">
+                <Check size={16} className="text-green-400" />
+                Google OAuth Authentication
+              </div>
+              <div className="flex items-center gap-2">
+                <Check size={16} className="text-green-400" />
+                Multi-Device Session Control
+              </div>
+              <div className="flex items-center gap-2">
+                <Check size={16} className="text-green-400" />
+                Row Level Security (RLS)
+              </div>
+            </div>
+            <hr className="border-border" />
+            <button
+              onClick={handleSignOut}
+              className="btn-danger flex items-center gap-2 text-sm"
+            >
+              <LogOut size={16} /> Sign Out This Device
+            </button>
+          </div>
         </div>
       )}
 

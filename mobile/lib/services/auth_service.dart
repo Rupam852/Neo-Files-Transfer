@@ -1,6 +1,8 @@
+import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:dio/dio.dart';
+import 'package:device_info_plus/device_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
@@ -21,8 +23,10 @@ class AuthService extends ChangeNotifier with WidgetsBindingObserver {
   String? _loginError;
   bool _isProfileLoading = false;
   bool _hasGoogleConnectionError = false;
+  String? _currentSessionKey;
 
   User? get currentUser => _user;
+  String? get currentSessionKey => _currentSessionKey;
   UserProfile? get profile => _profile;
   bool get isAdmin => _isAdmin;
   bool get isPaused => _isPaused;
@@ -170,10 +174,78 @@ class AuthService extends ChangeNotifier with WidgetsBindingObserver {
   RealtimeChannel? _adminChannel;
   RealtimeChannel? _approvedChannel;
   RealtimeChannel? _settingsChannel;
+  RealtimeChannel? _sessionChannel;
+
+  Future<String> _getOrCreateSessionKey() async {
+    if (_currentSessionKey != null) return _currentSessionKey!;
+    final prefs = await SharedPreferences.getInstance();
+    var key = prefs.getString('neo_device_session_key');
+    if (key == null || key.isEmpty) {
+      const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+      final rnd = Random.secure();
+      key = 'and_${List.generate(20, (_) => chars[rnd.nextInt(chars.length)]).join()}';
+      await prefs.setString('neo_device_session_key', key);
+    }
+    _currentSessionKey = key;
+    return key;
+  }
+
+  Future<String> _getAndroidDeviceName() async {
+    try {
+      final info = await DeviceInfoPlugin().androidInfo;
+      final brand = info.manufacturer.trim();
+      final model = info.model.trim();
+      final release = info.version.release.trim();
+      final label = model.toLowerCase().startsWith(brand.toLowerCase()) ? model : '$brand $model';
+      return '$label (Android $release)'.trim();
+    } catch (_) {
+      return 'Android App';
+    }
+  }
+
+  Future<void> _registerAndroidSession() async {
+    if (_user == null) return;
+    try {
+      final sessionKey = await _getOrCreateSessionKey();
+      final deviceName = await _getAndroidDeviceName();
+      await _client.from('user_sessions').upsert({
+        'user_id': _user!.id,
+        'session_key': sessionKey,
+        'platform': 'android',
+        'device_name': deviceName,
+        'last_active_at': DateTime.now().toUtc().toIso8601String(),
+      }, onConflict: 'user_id,session_key');
+    } catch (e) {
+      debugPrint('[Auth] Failed to register Android session: $e');
+    }
+  }
 
   void _setupRealtimeListeners() {
     _clearRealtimeListeners();
     if (_user == null) return;
+
+    _registerAndroidSession();
+
+    _sessionChannel = _client
+        .channel('user-session-revoke-${_user!.id}')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.delete,
+          schema: 'public',
+          table: 'user_sessions',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'user_id',
+            value: _user!.id,
+          ),
+          callback: (payload) async {
+            final deletedKey = payload.oldRecord['session_key']?.toString();
+            final myKey = await _getOrCreateSessionKey();
+            if (deletedKey != null && deletedKey == myKey) {
+              await signOut();
+            }
+          },
+        );
+    _sessionChannel?.subscribe();
 
     _adminChannel = _client
         .channel('admin-status-${_user!.id}')
@@ -262,6 +334,10 @@ class AuthService extends ChangeNotifier with WidgetsBindingObserver {
     if (_settingsChannel != null) {
       _client.removeChannel(_settingsChannel!);
       _settingsChannel = null;
+    }
+    if (_sessionChannel != null) {
+      _client.removeChannel(_sessionChannel!);
+      _sessionChannel = null;
     }
   }
 
@@ -496,6 +572,17 @@ class AuthService extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> signOut({bool clearError = true}) async {
     final oldUserId = _user?.id;
     _clearRealtimeListeners();
+    try {
+      if (oldUserId != null) {
+        final key = await _getOrCreateSessionKey();
+        await _client
+            .from('user_sessions')
+            .delete()
+            .eq('user_id', oldUserId)
+            .eq('session_key', key)
+            .timeout(const Duration(seconds: 3));
+      }
+    } catch (_) {}
     try {
       await FcmService().unbindUserToken(oldUserId).timeout(const Duration(seconds: 3));
     } catch (e) {

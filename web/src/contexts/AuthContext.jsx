@@ -3,10 +3,44 @@ import { supabase } from '../services/supabase'
 
 const AuthContext = createContext(null)
 
-// 1 Hour Inactivity Timeout (in milliseconds)
-const INACTIVITY_TIMEOUT_MS = 60 * 60 * 1000
+function getOrCreateWebSessionKey() {
+  try {
+    let key = localStorage.getItem('neo_device_session_key')
+    if (!key) {
+      key = `web_${crypto.randomUUID()}`
+      localStorage.setItem('neo_device_session_key', key)
+    }
+    return key
+  } catch {
+    return `web_${Date.now()}`
+  }
+}
+
+function getWebDeviceName() {
+  try {
+    const ua = navigator.userAgent || ''
+    let browser = 'Web Browser'
+    if (ua.includes('Edg/')) browser = 'Edge'
+    else if (ua.includes('OPR/') || ua.includes('Opera')) browser = 'Opera'
+    else if (ua.includes('Chrome/') && !ua.includes('Edg/')) browser = 'Chrome'
+    else if (ua.includes('Firefox/')) browser = 'Firefox'
+    else if (ua.includes('Safari/') && !ua.includes('Chrome/')) browser = 'Safari'
+
+    let os = 'Desktop'
+    if (ua.includes('Android')) os = 'Android Browser'
+    else if (ua.includes('iPhone') || ua.includes('iPad')) os = 'iOS'
+    else if (ua.includes('Windows')) os = 'Windows'
+    else if (ua.includes('Mac OS')) os = 'macOS'
+    else if (ua.includes('Linux')) os = 'Linux'
+
+    return `${browser} on ${os}`
+  } catch {
+    return 'Web Browser'
+  }
+}
 
 export function AuthProvider({ children }) {
+  const currentSessionKey = useRef(getOrCreateWebSessionKey()).current
   const [user, setUser] = useState(null)
   const [profile, setProfile] = useState(null)
   const [isAdmin, setIsAdmin] = useState(false)
@@ -18,35 +52,10 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true)
   const loadingProfileRef = useRef(false)
 
-  // 1-Hour Inactivity System: Check and update activity
-  const recordActivity = () => {
-    localStorage.setItem('neo_last_active_time', Date.now().toString())
-  }
-
-  const isSessionTimedOut = () => {
-    const lastActiveStr = localStorage.getItem('neo_last_active_time')
-    if (!lastActiveStr) return false
-    const lastActive = parseInt(lastActiveStr, 10)
-    if (isNaN(lastActive)) return false
-    return (Date.now() - lastActive) > INACTIVITY_TIMEOUT_MS
-  }
-
   useEffect(() => {
-    // Check active session on initial load
+    // Check active session on initial load (no idle auto-logout)
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (session?.user) {
-        // If 1 hour of inactivity has already elapsed while tab/browser was closed
-        if (isSessionTimedOut()) {
-          console.log('Web session expired due to 1 hour of inactivity.')
-          localStorage.removeItem('neo_last_active_time')
-          await supabase.auth.signOut({ scope: 'local' })
-          setUser(null)
-          setLoading(false)
-          return
-        }
-
-        // Active session: record current activity timestamp
-        recordActivity()
         setUser(session.user)
 
         const sessionTokens = {}
@@ -60,7 +69,6 @@ export function AuthProvider({ children }) {
         }
         loadProfile(session.user, sessionTokens)
       } else {
-        localStorage.removeItem('neo_last_active_time')
         setLoading(false)
       }
     })
@@ -69,7 +77,6 @@ export function AuthProvider({ children }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
         if (session?.user) {
-          recordActivity()
           setUser(session.user)
           const sessionTokens = {}
           if (session.provider_token) {
@@ -86,7 +93,6 @@ export function AuthProvider({ children }) {
           try {
             localStorage.removeItem('google_provider_token')
             localStorage.removeItem('google_refresh_token')
-            localStorage.removeItem('neo_last_active_time')
           } catch (e) {}
           setUser(null)
           setProfile(null)
@@ -101,36 +107,51 @@ export function AuthProvider({ children }) {
     return () => subscription.unsubscribe()
   }, [])
 
-  // Web Inactivity Tracker: Listen for user actions & keep session alive while user is active
+  // Multi-device session registration, heartbeat, and remote logout listener
   useEffect(() => {
-    if (!user) return
+    if (!user?.id) return
 
-    let lastThrottle = 0
-    const handleUserActivity = () => {
-      const now = Date.now()
-      if (now - lastThrottle > 15000) { // Throttle every 15s max
-        lastThrottle = now
-        recordActivity()
-      }
+    const upsertSession = async () => {
+      try {
+        await supabase.from('user_sessions').upsert(
+          {
+            user_id: user.id,
+            session_key: currentSessionKey,
+            platform: 'web',
+            device_name: getWebDeviceName(),
+            last_active_at: new Date().toISOString(),
+          },
+          { onConflict: 'user_id,session_key' }
+        )
+      } catch (_) {}
     }
 
-    const events = ['mousedown', 'keydown', 'scroll', 'touchstart', 'click', 'mousemove']
-    events.forEach(e => window.addEventListener(e, handleUserActivity, { passive: true }))
+    upsertSession()
+    const heartbeat = setInterval(upsertSession, 5 * 60 * 1000)
 
-    // Periodic check every 30s to verify if 1 hour of inactivity has elapsed
-    const checkInterval = setInterval(async () => {
-      if (isSessionTimedOut()) {
-        console.log('User inactive for >1 hour. Logging out automatically.')
-        clearInterval(checkInterval)
-        await signOut()
-      }
-    }, 30000)
+    const sessionChannel = supabase
+      .channel(`user-session-revoke-${user.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'DELETE',
+          schema: 'public',
+          table: 'user_sessions',
+          filter: `user_id=eq.${user.id}`,
+        },
+        (payload) => {
+          if (payload.old?.session_key === currentSessionKey) {
+            signOut()
+          }
+        }
+      )
+      .subscribe()
 
     return () => {
-      events.forEach(e => window.removeEventListener(e, handleUserActivity))
-      clearInterval(checkInterval)
+      clearInterval(heartbeat)
+      supabase.removeChannel(sessionChannel)
     }
-  }, [user])
+  }, [user?.id])
 
   // Realtime listeners for Admins and Approved Users
   useEffect(() => {
@@ -339,7 +360,6 @@ export function AuthProvider({ children }) {
   }
 
   async function signInWithGoogle(forceConsent = false) {
-    recordActivity()
     const queryParams = { access_type: 'offline' }
     if (forceConsent) {
       queryParams.prompt = 'consent select_account'
@@ -357,7 +377,15 @@ export function AuthProvider({ children }) {
 
   async function signOut() {
     try {
-      localStorage.removeItem('neo_last_active_time')
+      if (user?.id) {
+        await supabase
+          .from('user_sessions')
+          .delete()
+          .eq('user_id', user.id)
+          .eq('session_key', currentSessionKey)
+      }
+    } catch (_) {}
+    try {
       localStorage.removeItem('google_provider_token')
       localStorage.removeItem('google_refresh_token')
     } catch (e) {}
@@ -390,6 +418,7 @@ export function AuthProvider({ children }) {
       downloadsEnabled,
       sharingEnabled,
       loading,
+      currentSessionKey,
       signInWithGoogle,
       signOut,
       refreshProfile,

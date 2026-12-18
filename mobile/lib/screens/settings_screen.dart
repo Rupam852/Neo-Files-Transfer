@@ -34,6 +34,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String? _validationError;
   List<Map<String, dynamic>> _b2Nodes = [];
   bool _loadingB2 = false;
+  List<Map<String, dynamic>> _activeDevices = [];
+  bool _loadingDevices = false;
 
   @override
   void initState() {
@@ -45,6 +47,50 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _telegramTokenController.text = authService.profile?.telegramBotToken ?? '';
     _telegramChatIdController.text = authService.profile?.telegramChatId ?? '';
     _loadB2Nodes();
+    _loadActiveDevices();
+  }
+
+  Future<void> _loadActiveDevices() async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return;
+    if (mounted) setState(() => _loadingDevices = true);
+    try {
+      final data = await _client
+          .from('user_sessions')
+          .select('*')
+          .eq('user_id', userId)
+          .order('last_active_at', ascending: false);
+      if (mounted) {
+        setState(() => _activeDevices = List<Map<String, dynamic>>.from(data as List));
+      }
+    } catch (_) {
+      // Ignore if migration 038 not yet applied
+    } finally {
+      if (mounted) setState(() => _loadingDevices = false);
+    }
+  }
+
+  Future<void> _revokeDevice(Map<String, dynamic> device) async {
+    final authService = Provider.of<AuthService>(context, listen: false);
+    if (device['session_key'] == authService.currentSessionKey) {
+      await authService.signOut();
+      return;
+    }
+    try {
+      await _client.from('user_sessions').delete().eq('id', device['id']);
+      if (mounted) {
+        setState(() => _activeDevices.removeWhere((d) => d['id'] == device['id']));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Logged out ${device['device_name']}')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to log out device: $e')),
+        );
+      }
+    }
   }
 
   Future<void> _saveWebhookSettings() async {
@@ -1409,6 +1455,146 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         child: Text(_savingWebhook ? 'Saving...' : 'Save Alert Settings'),
                       ),
                     ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 28),
+
+              // Security: Logged-in Devices (Website & Android)
+              Text(
+                'SECURITY • LOGGED-IN DEVICES',
+                style: TextStyle(
+                  color: sectionHeaderColor,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1.0,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(18.0),
+                decoration: BoxDecoration(
+                  color: cardBg,
+                  borderRadius: BorderRadius.circular(16.0),
+                  border: Border.all(color: cardBorder),
+                  boxShadow: cardShadow,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Active Devices (Website & Android)',
+                                style: TextStyle(color: titleTextColor, fontSize: 14.5, fontWeight: FontWeight.bold),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Manage sessions across your browsers and phones',
+                                style: TextStyle(color: subtitleTextColor, fontSize: 11.5),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          icon: Icon(LucideIcons.refreshCw, size: 17, color: subtitleTextColor),
+                          onPressed: _loadActiveDevices,
+                          tooltip: 'Refresh Devices',
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    if (_loadingDevices)
+                      const Center(child: Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator()))
+                    else if (_activeDevices.isEmpty)
+                      Text(
+                        'No active device records yet (run migration 038 if missing).',
+                        style: TextStyle(color: subtitleTextColor, fontSize: 12),
+                      )
+                    else
+                      ..._activeDevices.map((device) {
+                        final authService = Provider.of<AuthService>(context, listen: false);
+                        final isCurrent = device['session_key'] == authService.currentSessionKey;
+                        final isAndroid = device['platform'] == 'android';
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: isLight ? const Color(0xFFF8FAFC) : Colors.white.withOpacity(0.03),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: cardBorder),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                isAndroid ? LucideIcons.smartphone : LucideIcons.monitor,
+                                size: 20,
+                                color: isAndroid ? const Color(0xFF10B981) : const Color(0xFF6366F1),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            device['device_name']?.toString() ?? 'Unknown Device',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(color: titleTextColor, fontSize: 13, fontWeight: FontWeight.w600),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                          decoration: BoxDecoration(
+                                            color: (isAndroid ? const Color(0xFF10B981) : const Color(0xFF6366F1)).withOpacity(0.15),
+                                            borderRadius: BorderRadius.circular(6),
+                                          ),
+                                          child: Text(
+                                            isAndroid ? 'ANDROID' : 'WEBSITE',
+                                            style: TextStyle(
+                                              fontSize: 9.5,
+                                              fontWeight: FontWeight.bold,
+                                              color: isAndroid ? const Color(0xFF10B981) : const Color(0xFF6366F1),
+                                            ),
+                                          ),
+                                        ),
+                                        if (isCurrent) ...[
+                                          const SizedBox(width: 6),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFF4F46E5).withOpacity(0.15),
+                                              borderRadius: BorderRadius.circular(6),
+                                            ),
+                                            child: const Text(
+                                              'THIS DEVICE',
+                                              style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF6366F1)),
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () => _revokeDevice(device),
+                                style: TextButton.styleFrom(foregroundColor: Colors.redAccent),
+                                child: const Text('Log Out', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
                   ],
                 ),
               ),
