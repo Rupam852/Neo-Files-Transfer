@@ -8,7 +8,6 @@ import {
   LogOut,
   Menu,
   X,
-  Upload,
   ChevronDown,
   HardDrive,
   Search,
@@ -270,11 +269,6 @@ export default function DashboardLayout() {
     navigate('/login', { replace: true })
   }
 
-  function handleUploadClick() {
-    navigateTab('files')
-    window.dispatchEvent(new CustomEvent('trigger-upload'))
-  }
-
   return (
     <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-dark-800 flex overflow-x-clip">
       {/* Mobile Overlay */}
@@ -460,7 +454,7 @@ export default function DashboardLayout() {
             </button>
           )}
 
-          {/* Right: Upload + Utility Cluster + Profile Pill */}
+          {/* Right: Utility Cluster + Profile Pill */}
           <div className="flex items-center gap-2 sm:gap-2.5">
 
             {currentTab === 'dashboard' && (
@@ -471,16 +465,6 @@ export default function DashboardLayout() {
                 title="Quick Search (Ctrl+K)"
               >
                 <Search size={16} />
-              </button>
-            )}
-
-            {!['files', 'trash', 'versions'].includes(currentTab) && (
-              <button
-                onClick={handleUploadClick}
-                className="btn-primary flex items-center gap-1.5 text-xs sm:text-sm py-2 px-3 sm:px-4 rounded-xl shadow-sm shadow-primary/20"
-              >
-                <Upload size={15} />
-                <span className="hidden sm:inline">Upload</span>
               </button>
             )}
 
