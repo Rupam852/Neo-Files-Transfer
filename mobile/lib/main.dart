@@ -267,29 +267,7 @@ class _HomeRouteResolverState extends State<HomeRouteResolver> {
     }
 
     if (auth.isLoading && auth.currentUser == null) {
-      return const Scaffold(
-        backgroundColor: Color(0xFF030712),
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              SpinKitPulse(
-                color: Colors.indigoAccent,
-                size: 50.0,
-              ),
-              SizedBox(height: 16),
-              Text(
-                'Loading session...',
-                style: TextStyle(
-                  color: Colors.white30,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
+      return const _AuthSkeletonScreen();
     }
 
     if (auth.currentUser == null) {
@@ -310,5 +288,107 @@ class _HomeRouteResolverState extends State<HomeRouteResolver> {
     }
 
     return const DashboardScreen();
+  }
+}
+
+class _AuthSkeletonScreen extends StatefulWidget {
+  const _AuthSkeletonScreen();
+
+  @override
+  State<_AuthSkeletonScreen> createState() => _AuthSkeletonScreenState();
+}
+
+class _AuthSkeletonScreenState extends State<_AuthSkeletonScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 950),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Widget _box({double? width, required double height, double radius = 12, required Color color}) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(radius),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    final bgColor = isLight ? const Color(0xFFF8FAFC) : const Color(0xFF030712);
+    final baseColor = isLight ? const Color(0xFFE2E8F0) : const Color(0xFF1E293B);
+
+    return Scaffold(
+      backgroundColor: bgColor,
+      body: SafeArea(
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) {
+            final opacity = 0.45 + (_controller.value * 0.45);
+            return Opacity(
+              opacity: opacity,
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        _box(width: 130, height: 26, radius: 8, color: baseColor),
+                        Row(
+                          children: [
+                            _box(width: 34, height: 34, radius: 10, color: baseColor),
+                            const SizedBox(width: 10),
+                            _box(width: 34, height: 34, radius: 10, color: baseColor),
+                          ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    _box(height: 46, radius: 12, color: baseColor),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        _box(width: 64, height: 30, radius: 20, color: baseColor),
+                        const SizedBox(width: 8),
+                        _box(width: 82, height: 30, radius: 20, color: baseColor),
+                        const SizedBox(width: 8),
+                        _box(width: 70, height: 30, radius: 20, color: baseColor),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    Expanded(
+                      child: ListView.separated(
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: 6,
+                        separatorBuilder: (_, __) => const SizedBox(height: 12),
+                        itemBuilder: (_, __) => _box(height: 76, radius: 16, color: baseColor),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
   }
 }

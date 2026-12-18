@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../services/supabase'
+import { LoadingScreen } from '../App'
 import toast from 'react-hot-toast'
 
 export default function AuthCallback() {
@@ -109,12 +110,5 @@ export default function AuthCallback() {
     handleCallback()
   }, [navigate])
 
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-dark-800">
-      <div className="flex flex-col items-center gap-4">
-        <div className="w-10 h-10 border-4 border-primary-600 border-t-transparent rounded-full animate-spin" />
-        <p className="text-gray-400 text-sm">Authenticating...</p>
-      </div>
-    </div>
-  )
+  return <LoadingScreen label="Signing you in..." />
 }

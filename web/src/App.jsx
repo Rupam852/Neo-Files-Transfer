@@ -24,12 +24,65 @@ import TermsOfServicePage from './pages/TermsOfServicePage'
 import AdminLoginPage from './pages/AdminLoginPage'
 import AdminDashboardPage from './pages/AdminDashboardPage'
 
-function LoadingScreen() {
+export function LoadingScreen({ label = 'Loading your workspace...' }) {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#030712]">
-      <div className="flex flex-col items-center gap-4">
-        <div className="w-10 h-10 border-4 border-primary-600 border-t-transparent rounded-full animate-spin" />
-        <p className="text-gray-400 text-sm">Loading...</p>
+    <div className="min-h-screen bg-background flex overflow-hidden">
+      {/* Sidebar Skeleton (lg+) */}
+      <aside className="hidden lg:flex w-64 flex-col border-r border-border bg-card p-4 gap-4 flex-shrink-0">
+        <div className="flex items-center gap-3 px-2 py-2">
+          <div className="w-8 h-8 rounded-lg bg-muted animate-pulse" />
+          <div className="h-4 w-24 rounded-md bg-muted animate-pulse" />
+        </div>
+        <div className="space-y-2 mt-2">
+          {[1, 2, 3, 4, 5, 6].map(i => (
+            <div key={i} className="h-10 rounded-xl bg-muted/70 animate-pulse" />
+          ))}
+        </div>
+        <div className="mt-auto space-y-3 pt-4 border-t border-border">
+          <div className="h-16 rounded-xl bg-muted/70 animate-pulse" />
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-full bg-muted animate-pulse" />
+            <div className="flex-1 space-y-1.5">
+              <div className="h-3 w-24 rounded bg-muted animate-pulse" />
+              <div className="h-2.5 w-32 rounded bg-muted/70 animate-pulse" />
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      {/* Main Area Skeleton */}
+      <div className="flex-1 flex flex-col min-w-0">
+        <header className="h-16 border-b border-border bg-card/85 px-4 lg:px-6 flex items-center justify-between">
+          <div className="h-7 w-28 rounded-xl bg-muted animate-pulse" />
+          <div className="flex items-center gap-2.5">
+            <div className="h-9 w-20 rounded-xl bg-muted animate-pulse" />
+            <div className="h-9 w-16 rounded-xl bg-muted animate-pulse" />
+            <div className="h-9 w-24 rounded-xl bg-muted animate-pulse" />
+          </div>
+        </header>
+
+        <main className="p-4 lg:p-6 space-y-6">
+          <div className="space-y-2">
+            <div className="h-7 w-48 rounded-lg bg-muted animate-pulse" />
+            <div className="h-4 w-72 max-w-full rounded bg-muted/70 animate-pulse" />
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            {[1, 2, 3, 4].map(i => (
+              <div key={i} className="h-24 rounded-2xl border border-border bg-card p-4 space-y-3">
+                <div className="h-4 w-20 rounded bg-muted animate-pulse" />
+                <div className="h-6 w-14 rounded bg-muted animate-pulse" />
+              </div>
+            ))}
+          </div>
+
+          <div className="rounded-2xl border border-border bg-card p-4 space-y-3">
+            {[1, 2, 3, 4].map(i => (
+              <div key={i} className="h-12 rounded-xl bg-muted/60 animate-pulse" />
+            ))}
+          </div>
+          <p className="text-center text-xs text-muted-foreground pt-1">{label}</p>
+        </main>
       </div>
     </div>
   )
