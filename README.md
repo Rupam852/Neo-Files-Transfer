@@ -265,4 +265,4 @@ flutter build apk --release --split-per-abi
 ---
 
 ## License
-This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
+This project is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** — Copyright © 2026 Rupam Bairagya. See [LICENSE](LICENSE) for details. Anyone who modifies or hosts this software over a network must disclose the complete source code under AGPL-3.0.
