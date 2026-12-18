@@ -1,240 +1,268 @@
-# 🚀 Neo Files Transfer
+# Neo Files Transfer
 
-A premium, secure, and responsive file management, sharing, and transfer ecosystem. Built with **React** (Vite) for the web client, **Flutter** for the cross-platform mobile client, **Supabase** for secure auth & metadata storage, and a dedicated **Render Proxy** for high-volume streaming. The frontend design is inspired by premium Dribbble Moneta aesthetics, coupled with robust security control.
-
----
-
-## ✨ Features
-
-### 📁 File Management & Storage
-- **Drag & Drop Upload:** Securely upload files of any type using a smooth, interactive drag-and-drop wizard.
-- **Supabase Storage Integration:** High-performance storage buckets configured with granular permissions.
-- **Interactive Directory Structure:** Seamlessly manage folders, rename files, and delete items.
-
-### ⏱️ Version Control & History
-- **File Versioning:** Upload new versions of the same file to keep a complete change history.
-- **Revert & Download:** Instantly browse and download historical versions or revert to a previous state.
-
-### 🔗 Advanced Sharing System
-- **Public & Private Links:** Generate shareable URLs with secure hash parameters.
-- **Access Control:** Enable public access toggles and verification requirements for shared folders.
-
-### 🛡️ Administration & Security
-- **Multi-Step Access Request:** Landing page access request form featuring secure email OTP verification.
-- **Super Admin Roles:** Granular administrative roles allowing only the Super Admin to promote/demote or add other administrators.
-- **Postgres Realtime Updates:** Live sync statistics, user statuses, and settings changes across the dashboard using PostgreSQL replication channels (`postgres_changes`).
-- **Row-Level Security (RLS):** Strict database schema RLS policies protecting every single query, ensuring users can only read/write their own files.
-- **IP-Based Rate Limiting:** Cooldown periods and request limiters implemented inside Supabase Edge Functions to prevent brute-force attacks.
+**Neo Files Transfer** is a fast, secure, zero-egress cloud file transfer, APK distribution, and storage management platform. Built with **React 19 + Vite** (Web), **Flutter** (Android), **Supabase** (Auth, PostgreSQL, Realtime, Edge Functions), and a **Cloudflare Worker** S3 proxy, it lets users connect their own **Backblaze B2** or **Cloudflare R2** storage buckets (**BYOS — Bring Your Own Storage**) with full control over sharing, versioning, analytics, and multi-device sessions.
 
 ---
 
-## 🛠️ Technology Stack
+## Key Features
+
+### 1. Multi-Node Cloud Storage (Backblaze B2 & Cloudflare R2)
+- **Bring Your Own Storage (BYOS):** Connect Backblaze B2 (10 GB free, no card required) or Cloudflare R2 (10 GB free, unlimited egress) directly from Settings.
+- **Live Storage Quota Tracking:** Real-time used/total capacity bars on both Web and Android (e.g., `241.5 MB of 10 GB used`).
+- **One-Click Bucket Migration:** Seamlessly migrate existing files and folders between B2 and R2 storage nodes without breaking share links.
+
+### 2. File Management, Versioning & Recycle Bin
+- **Drag-and-Drop & Folder Uploads:** Upload individual files or nested folder trees with real-time progress tracking and visual drop-zone feedback.
+- **File Version History:** Upload new versions (`v1`, `v2`, ...) of any file, inspect version history, or restore/download older builds from [VersionPage.jsx](web/src/pages/VersionPage.jsx).
+- **Recycle Bin (Soft Delete):** Deleted items move to Trash (`deleted_at`) before permanent purge, preventing accidental data loss.
+- **Media Preview & Quick Search (`Ctrl+K`):** Instant in-app previews for images, videos, and audio, plus a keyboard-driven command palette.
+
+### 3. Advanced Sharing & APK Distribution
+- **Granular Share Links:** Generate public or restricted links (`/s/:hash`), custom slugs, one-time-use links, expiry dates, max download limits, and **PIN-protected** downloads.
+- **APK Release Distribution:** Dedicated release metadata for `.apk` files — **Developer / App Name**, collapsible **Release Notes / Changelog** (toggleable per-file), **QR Code** sharing, and a live **APK Version JSON API** (`get-version` / `VersionApiPage`) for in-app auto-updaters.
+- **Client-Side Multi-File ZIP:** Select multiple files and download them bundled as a `.zip` archive via `jszip`.
+
+### 4. Download Analytics & 30-Day Auto-Cleanup
+- **Per-File Analytics:** Track total downloads, **Mobile vs. Desktop traffic**, OS/browser breakdown, and recent download sessions.
+- **Automatic 30-Day Rolling Retention:** Logs in `file_download_logs` older than 30 days are automatically purged via `cleanup_old_file_download_logs(30)` (triggered by `pg_cron`, Cloudflare Worker, and Analytics modal), re-syncing `shared_files.download_count` so expired stats reset cleanly to `0` and keep the database lean.
+
+### 5. Security, Multi-Device Sessions & Administration
+- **Multi-Device Session Control (`user_sessions`):** View all logged-in **Website** and **Android** devices in `Settings -> Security -> Logged-in Devices` and remotely log out any session (enforced via Supabase Realtime `DELETE` + 6-second polling + window focus checks).
+- **Biometric & PIN App Lock (Android):** Protect the mobile app with fingerprint/face unlock or a custom PIN.
+- **Admin Console:** Approve/reject registrations (with email OTP verification), pause/resume accounts, toggle platform-wide **Maintenance Mode** or **Downloads**, inspect activity logs, and broadcast FCM push notifications.
+- **Real-Time Alerts & Webhooks:** In-app Notification Bell, Android **FCM Push Notifications**, and **Discord / Telegram** download webhooks.
+
+### 6. Theme-Adaptive UI & Branding
+- **Clean SaaS Design:** Supports **Dark** (default on Web, persisted in `localStorage`) and **Light** modes across Landing, Console, and Download pages, plus System/Dark/Light modes on Android.
+- **Theme-Adaptive SVG Logo:** Custom **Kinetic File Wing** vector logo (`NeoLogo.jsx`, `favicon.svg`, `neo_logo.dart`, and Android Adaptive/Material You `ic_launcher_monochrome.xml`) that dynamically adapts to Light/Dark themes.
+
+---
+
+## Technology Stack
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Web Frontend** | React (Vite), Tailwind CSS, Lucide Icons, HTML5 History API |
-| **Mobile Client** | Flutter (Dart SDK), Supabase Flutter SDK, Dio Client, Lucide Icons |
-| **Database & Auth** | Supabase (Authentication, PostgreSQL Database, Realtime Channels) |
-| **Edge Functions** | Deno (SMTP verification email delivery, fallback downloads, user moderation) |
-| **Proxy & Zip Compiler** | Render (Express, Node.js, Archiver dynamic streams) |
-| **High-Speed CDN Edge Worker** | Cloudflare Workers (Fast single-file downloads & stream pipe) |
+| **Web Frontend** | React 19, Vite 6, Tailwind CSS 3, Radix UI (Dialog, Tabs), TanStack Query, Lucide Icons, JSZip, QRCode.react |
+| **Mobile Client (Android)** | Flutter (Dart SDK ^3.12), Provider, Supabase Flutter, Dio, Firebase Core & Messaging (FCM), Local Auth (Biometrics), Permission Handler |
+| **Backend & Database** | Supabase (PostgreSQL, Row-Level Security, Google OAuth, Realtime `postgres_changes`, Deno Edge Functions) |
+| **Edge Proxy & S3 Signing** | Cloudflare Workers (`cloudflare/worker.js`) for S3-compatible presigned URLs, CORS streaming, and background cleanup |
+| **Object Storage** | Backblaze B2 & Cloudflare R2 (S3-compatible APIs) |
 
 ---
 
-## 🏗️ Architecture & Workflow
+## System Architecture & Flowcharts
 
-The platform leverages **React** for client-side rendering, **Supabase** for user access control/metadata tracking, and a multi-layered backend split between **Cloudflare Workers** (for high-speed, zero-cold-start single file downloads), **Supabase Edge Functions** (for regional utility APIs), and a **Render Proxy Server** (for folder ZIP compilation on-the-fly).
-
-Below is the flowchart representing the platform's multi-layered tree storage hierarchy, direct uploads, and zipped/streamed download architecture:
+### 1. High-Level Architecture & Upload / Download Flow
 
 ```mermaid
-graph TD
-    %% Styling
-    classDef client fill:#312e81,stroke:#6366f1,stroke-width:2px,color:#fff;
-    classDef edge fill:#1e1b4b,stroke:#8b5cf6,stroke-width:2px,color:#fff;
-    classDef proxy fill:#4c1d95,stroke:#a78bfa,stroke-width:2px,color:#fff;
-    classDef db fill:#064e3b,stroke:#10b981,stroke-width:2px,color:#fff;
-    classDef ext fill:#7c2d12,stroke:#f97316,stroke-width:2px,color:#fff;
-    classDef cf fill:#d97706,stroke:#f59e0b,stroke-width:2px,color:#fff;
+flowchart TD
+    classDef client fill:#312e81,stroke:#6366f1,stroke-width:2px,color:#fff
+    classDef edge fill:#7c2d12,stroke:#f59e0b,stroke-width:2px,color:#fff
+    classDef db fill:#064e3b,stroke:#10b981,stroke-width:2px,color:#fff
+    classDef storage fill:#1e293b,stroke:#38bdf8,stroke-width:2px,color:#fff
 
-    subgraph Client ["Client Apps"]
-        A[Web Dashboard / Landing]:::client
-        B[Web Download Page]:::client
-        M[Flutter Mobile App]:::client
+    subgraph Clients ["Client Applications"]
+        W["Web App (React + Vite)"]:::client
+        M["Android App (Flutter)"]:::client
+        G["Guest Browser (/s/:hash)"]:::client
     end
 
-    subgraph Backend ["Supabase Backend Layer"]
-        D[Supabase Database PostgreSQL]:::db
-        E[Supabase Auth / RLS]:::db
-        
-        subgraph EdgeFuncs ["Supabase Edge Functions Deno"]
-            F[upload-file]:::edge
-            G[create-folder]:::edge
-            H[download-file]:::edge
-        end
+    subgraph Edge ["Cloudflare Edge"]
+        CF["Cloudflare Worker (S3 Signer & Proxy)"]:::edge
     end
 
-    subgraph CloudflareEdge ["Cloudflare Edge Network"]
-        W[Cloudflare Worker Proxy]:::cf
+    subgraph Supabase ["Supabase Platform"]
+        AUTH["Supabase Auth (Google OAuth + JWT)"]:::db
+        PG["PostgreSQL + RLS + Realtime"]:::db
+        FN["Deno Edge Functions (13 functions)"]:::db
     end
 
-    subgraph RenderProxy ["Proxy Server (Render Node.js)"]
-        P[Render Proxy Express]:::proxy
+    subgraph Buckets ["BYOS Object Storage"]
+        B2["Backblaze B2 Bucket"]:::storage
+        R2["Cloudflare R2 Bucket"]:::storage
     end
 
-    subgraph External ["External Services"]
-        I[Google Drive API]:::ext
-        J[Google OAuth & Refresh]:::ext
-    end
+    W & M -->|"Sign In (OAuth / PKCE)"| AUTH
+    W & M -->|"Metadata, Folders, Shares, Sessions"| PG
+    W & M -->|"Request Presigned Upload/Download URL"| CF
+    CF -->|"Read Bucket Node Credentials"| PG
+    CF -->|"Return Signed S3 URL"| W & M
+    W & M -->|"Direct Multipart / PutObject Upload"| B2 & R2
 
-    %% Flows
-    A -->|OAuth login| E
-    M -->|OAuth login| E
-    E -->|Tokens| D
-    
-    A -->|1. Create Folder| G
-    G -->|Create Folder Object| I
-    G -->|Save Metadata with parent_folder_id| D
-    
-    A -->|2. Upload File / Folder Tree - Direct| I
-    A -->|3. Register metadata| D
-    
-    B & M -->|Query metadata| D
-    
-    %% Downloads Decision routing
-    B -->|Download single file| W
-    B -->|Download folder| P
-    M -->|Direct single file download| W
-    
-    W -->|Retrieve Owner Google Tokens| D
-    W -->|Fetch alt=media stream| I
-    W -->|Direct stream response| B
-    W -->|Direct stream response| M
-    
-    P -->|Retrieve Owner Google Tokens| D
-    P -->|Fetch alt=media stream| I
-    P -->|Stream file / compile dynamic ZIP| P
-    P -->|Direct stream to Client| B
-
-    H & F & G & P & W -->|If 401 Unauthorized| J
-    J -->|New Access Token| D
+    G -->|"Open Share Link / Verify PIN"| PG
+    G -->|"Stream File Download"| CF
+    CF -->|"Signed GetObject Stream"| B2 & R2
+    CF -->|"Log Download + Trigger 30d Cleanup"| PG
+    CF -->|"Trigger Push Alert"| FN
 ```
 
-### Key Workflow Explanations:
-1. **Google Auth & Token Storage**: Users sign in via Google OAuth. The retrieved access and refresh tokens are safely stored in the `user_profiles` database table.
-2. **Directory & Tree Uploads**: When users upload nested directories or folders, directories are created parent-first, and files are linked to their corresponding database parents (`parent_folder_id` referencing `shared_files(id) ON DELETE CASCADE`).
-3. **High-Speed Direct Client Uploads**: Uploading files bypasses backend servers. The React frontend negotiates a resumable session directly with Google Drive using the owner's `accessToken` and uploads raw bytes directly from the client's browser, giving 100% full upload speed.
-4. **Hybrid Download Streaming Routing**: Single files are routed through the serverless **Cloudflare Worker** on the edge network for instant, cold-start-free downloads at gigabit speeds. Folders are routed through the **Render Proxy** to prevent execution timeouts and compile ZIP archives on the fly using `archiver`. If the Cloudflare Worker is not configured, the app falls back to regional **Supabase Edge Functions** (`download-file`). All backend servers fetch the authenticated `alt=media` stream from the Google Drive API using the owner's credentials, bypassing Google's public download throttling.
-5. **Mobile Downloads with Progress Bar**: The Flutter client fetches direct streaming URLs from the Cloudflare Worker and handles storage downloading natively using `Dio` chunk stream listeners, rendering a smooth progress bar overlay for files.
-6. **On-the-fly ZIP Compilation**: When a shared folder is downloaded, the Render Proxy queries all child elements recursively, downloads their binary contents in parallel, packages them into a standard `.zip` archive on the fly using `archiver`, and streams the ZIP file directly to the guest browser.
-7. **Token Auto-Refresh Middleware**: Deno Edge Functions, Cloudflare Workers, and the Render Proxy automatically intercept Google API `401 Unauthorized` responses, exchange the owner's refresh token for a fresh access token, save it to the DB, and resume the operation seamlessly.
+### 2. Multi-Device Session Sync & Remote Logout Flow
+
+```mermaid
+sequenceDiagram
+    participant D1 as Device A (Settings -> Security)
+    participant DB as Supabase (user_sessions + Realtime)
+    participant D2 as Device B (Web Tab / Android App)
+
+    D2->>DB: Upsert session row (session_key, device_name, platform)
+    D1->>DB: Load Active Devices list for user_id
+    D1->>DB: Click "Log Out" on Device B -> DELETE row by session_key
+
+    par Realtime Push
+        DB-->>D2: Realtime DELETE event (unfiltered channel)
+    and Polling & Focus Fallback
+        D2->>DB: Every 6s & on tab focus: verifySessionStillActive()
+    end
+
+    DB-->>D2: Session row missing
+    D2->>D2: Clear local auth session & redirect to Login Screen
+```
+
+### 3. Share Link, Analytics & 30-Day Rolling Cleanup
+
+```mermaid
+flowchart LR
+    A["Guest clicks Download on /s/:hash"] --> B{"Maintenance or Account Paused?"}
+    B -- Yes --> C["Show Unavailable Notice"]
+    B -- No --> D{"PIN / Expiry / Max Downloads OK?"}
+    D -- No --> E["Block & Prompt PIN / Expired"]
+    D -- Yes --> F["Stream File via Cloudflare Worker"]
+    F --> G["Increment download_count & Insert file_download_logs"]
+    G --> H["Broadcast Notification (In-App + FCM + Discord/Telegram)"]
+    G --> I["Run cleanup_old_file_download_logs(30)"]
+    I --> J["Delete logs > 30 days & Resync count (resets to 0 if expired)"]
+```
 
 ---
 
+## How the Platform Works (Detailed)
 
-## 🚀 Getting Started
+1. **Authentication & Onboarding:**
+   - Users sign in with **Google OAuth** (Web SPA or Flutter PKCE flow).
+   - New registrations go through admin approval / OTP verification (`mail-service`), while approved users get immediate access.
+   - On Android, a branded **Startup Splash Screen** (`StartupSplashScreen`) verifies the active session and role (User vs. Admin) and checks required permissions (`Files & Media`, `Notifications`) once — skipping prompts if already granted.
+
+2. **Direct-to-Bucket S3 Transfers (Zero Server Bottleneck):**
+   - Instead of proxying raw file bytes through Node/Deno servers, clients request a short-lived **S3 presigned URL** from `cloudflare/worker.js` (or fallback Edge Functions like `upload-file` / `download-file`).
+   - Uploads and downloads stream directly between the client and the user's **Backblaze B2** or **Cloudflare R2** bucket.
+
+3. **Versioning & APK Distribution:**
+   - `upload-version` links new builds to an existing file record while preserving historical versions.
+   - Developers can attach a **Developer/App Name** and **Release Notes**, share via **QR Code**, or expose a public JSON endpoint (`get-version`) so Android apps can check for updates automatically.
+
+4. **Database Hygiene (30-Day Rolling Analytics):**
+   - Every download records device type, browser, OS, and timestamp in `file_download_logs`.
+   - `039_auto_cleanup_download_logs.sql` ensures logs older than **30 days** are automatically purged and `shared_files.download_count` is re-synced so stale counts reset to `0` without manual database maintenance.
+
+---
+
+## Project Structure
+
+```text
+├── cloudflare/
+│   └── worker.js                  # Cloudflare Worker (S3 signing, streaming, migration, 30d cleanup)
+├── supabase/
+│   ├── config.toml                # Supabase CLI configuration
+│   ├── functions/                 # 13 Deno Edge Functions
+│   │   ├── broadcast-notification/
+│   │   ├── create-folder/
+│   │   ├── delete-file/
+│   │   ├── download-file/
+│   │   ├── generate-share-link/
+│   │   ├── get-version/
+│   │   ├── mail-service/
+│   │   ├── migrate-folder/
+│   │   ├── ping/
+│   │   ├── rename-file/
+│   │   ├── upload-file/
+│   │   ├── upload-version/
+│   │   └── validate-folder/
+│   └── migrations/                # SQL schema & RLS migrations (001 through 039)
+├── web/                           # React 19 + Vite + Tailwind Web Client
+│   ├── public/                    # favicon.svg, app-icon.png (512x512), favicon.png
+│   └── src/
+│       ├── components/            # NeoLogo, FileAnalyticsModal, MediaPreviewModal, VersionApiModal, etc.
+│       ├── contexts/              # AuthContext, ThemeContext
+│       ├── layouts/               # DashboardLayout
+│       └── pages/                 # Landing, Dashboard, Files, SharedFiles, Version, Settings, Admin, Download
+├── mobile/                        # Flutter Android Client
+│   ├── android/                   # Adaptive & Material You monochrome vector icons, Manifest
+│   ├── assets/icon/               # 512x512 app_icon.png
+│   └── lib/
+│       ├── screens/               # Login, Dashboard, Files, Settings, Admin, About, Maintenance, Pending
+│       ├── services/              # AuthService, FileService, ApiService, TransferService, FcmService, ThemeService
+│       └── widgets/               # NeoLogo, StartupSplashScreen, AppLockScreen, LogoutDialog
+└── README.md
+```
+
+---
+
+## Getting Started
 
 ### Prerequisites
-- Node.js (v18+)
-- Flutter SDK (v3.12+) & Dart SDK (for mobile app)
-- Supabase CLI
-- Google OAuth Console Credentials (optional, for Google Auth)
-- Gmail SMTP credentials (for email OTP service)
+- **Node.js** v18+
+- **Flutter SDK** v3.12+ & **JDK 21** (recommended for Android Gradle builds)
+- **Supabase CLI**
+- **Cloudflare Wrangler** (for deploying `cloudflare/worker.js`)
 
-### 1. Backend Setup (Supabase)
-Initialize Supabase and apply migrations to your local or cloud database:
+### 1. Supabase Setup
 ```bash
-# Link project to your Supabase cloud application
 supabase link --project-ref your_project_ref
-
-# Push database migrations to apply schemas & security policies
 supabase db push
 ```
 
-#### Set Secrets & Env Variables
-Set your Edge Function secrets in the Supabase Cloud Console:
+Set Edge Function secrets:
 ```bash
-# Set SMTP credentials for OTP and notification emails
 supabase secrets set SMTP_USER="your-email@gmail.com" SMTP_PASS="your-app-password"
-
-# Set Google OAuth Credentials
 supabase secrets set GOOGLE_CLIENT_ID="your-google-client-id" GOOGLE_CLIENT_SECRET="your-google-client-secret"
 ```
 
-#### Deploy Edge Functions
-Deploy Deno Edge Functions to handle backend-restricted operations like email delivery and admin tasks:
+Deploy Edge Functions:
 ```bash
-supabase functions deploy mail-service
-supabase functions deploy download-file
+supabase functions deploy
 ```
 
-### 2. Frontend Setup (React App)
-Navigate to the `web` folder and set up environment variables:
+### 2. Cloudflare Worker Setup
+Deploy `cloudflare/worker.js` with your Supabase URL and service role key configured as Worker secrets (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`).
 
-Create a `.env` file inside the `web` directory:
+### 3. Web Client Setup (`web/`)
+Create `web/.env`:
 ```env
 VITE_SUPABASE_URL=https://your-project-ref.supabase.co
 VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
-VITE_APP_URL=http://localhost:5173
-VITE_PROXY_URL=http://localhost:3000   # Render Proxy URL (optional, for large file downloads)
+VITE_APP_URL=https://neofilestransfer.site
+VITE_PROXY_URL=https://api.neofilestransfer.site
 ```
 
-Install dependencies and start the development server:
+Run locally or build for production:
 ```bash
 cd web
 npm install
 npm run dev
+# Production build:
+npm run build
 ```
 
-The web client will be active at `http://localhost:5173`.
-
-### 3. Mobile Setup (Flutter App)
-Navigate to the `mobile` folder and install dependencies:
+### 4. Android App Setup (`mobile/`)
+Configure `mobile/lib/config.dart` with your Supabase & Worker endpoints, then run or build split release APKs:
 ```bash
 cd mobile
 flutter pub get
-```
-
-Set up configurations inside `mobile/lib/config.dart` (or follow the project config guidelines to specify Supabase URLs, client keys, and Proxy API endpoints).
-Run the app:
-```bash
 flutter run
+
+# Build split release APKs (armeabi-v7a, arm64-v8a, x86_64):
+flutter build apk --release --split-per-abi
 ```
 
 ---
 
-## 📂 Project Structure
-
-```text
-├── supabase/                      # Supabase Database & Edge Functions
-│   ├── functions/                 # Deno Edge Functions (e.g. mail-service, download-file)
-│   ├── migrations/                # Database schemas & SQL RLS Policies
-│   └── config.toml                # Supabase configuration file
-├── web/                           # Vite + React Frontend Client
-│   ├── src/
-│   │   ├── assets/                # Images & icons
-│   │   ├── contexts/              # React Contexts (Auth and State)
-│   │   ├── layouts/               # Page Layout wrappers (Admin/Dashboard/Main)
-│   │   ├── pages/                 # Public, User & Admin View pages
-│   │   └── services/              # Supabase Client initializations
-│   ├── tailwind.config.js         # Tailwind styling tokens & system configuration
-│   └── vite.config.js             # Vite configurations
-├── mobile/                        # Flutter Mobile App Client
-│   ├── android/                   # Native Android resources
-│   ├── ios/                       # Native iOS resources
-│   └── lib/                       # Dart codebase (screens, widgets, config)
-├── proxy/                         # Node.js Express Proxy Server (Render)
-└── README.md                      # Documentation
-```
+## Security Practices
+- **Row-Level Security (RLS):** Every table in PostgreSQL enforces strict `auth.uid()` and admin-role policies.
+- **No Exposed Storage Keys:** Backblaze B2 / Cloudflare R2 credentials remain server-side; clients only receive scoped, short-lived presigned URLs.
+- **Session Revocation:** Compromised or forgotten browsers/phones can be logged out remotely in seconds from Security Settings.
+- **Access Controls:** Share links support PIN verification, expiry timestamps, download caps, and one-time self-destruct mode.
 
 ---
 
-## 🔒 Security Practices
-- **No Hardcoded Secrets:** All credentials, database secrets, and SMTP passwords are set as environment variables / vault secrets.
-- **Strict RLS Policies:** Write, read, and delete operations are restricted using PostgreSQL custom roles and JWT user contexts.
-- **Offloaded Admin Operations:** Administrative actions (like account deletion/suspension) are offloaded to signature-verified Supabase Edge Functions.
-
----
-
-## 📄 License
+## License
 This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
