@@ -249,21 +249,22 @@ export default function LandingPage() {
         <div className="absolute inset-0 dark:bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,transparent_60%,#030712_100%)]" />
       </div>
 
-      {/* ─── HEADER ──────────────────────────────────────── */}
-      <header className="fixed top-0 left-0 right-0 z-50 border-b border-border/80 bg-background/85 backdrop-blur-xl shadow-sm">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      {/* ─── FLOATING PILL HEADER ────────────────────────── */}
+      <header className="fixed top-3 sm:top-4 left-3 sm:left-6 right-3 sm:right-6 z-50">
+        <div className="max-w-6xl mx-auto rounded-2xl border border-border/90 bg-card/90 backdrop-blur-xl shadow-lg shadow-black/5 dark:shadow-black/30 px-4 sm:px-5 h-14 flex items-center justify-between gap-4">
+          {/* Left: Brand + Pill Badge */}
           <a href="#" className="flex items-center gap-2.5 group shrink-0">
-            <div className="relative">
-              <img src="/favicon.png" alt="Neo Files Logo" className="w-9 h-9 object-contain group-hover:rotate-12 transition-transform duration-500" />
-              <div className="absolute -inset-1 bg-primary/20 rounded-full blur-md opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-            </div>
-            <span className="font-bold text-xl tracking-tight text-foreground font-['Space_Grotesk']">
+            <img src="/favicon.png" alt="Neo Files Logo" className="w-8 h-8 object-contain group-hover:rotate-12 transition-transform duration-500" />
+            <span className="font-bold text-lg tracking-tight text-foreground font-['Space_Grotesk']">
               Neo<span className="text-primary">Files</span>
+            </span>
+            <span className="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-primary/10 text-primary border border-primary/20">
+              B2 + R2
             </span>
           </a>
 
-          {/* Centered Pill Navigation (Desktop / Tablet) */}
-          <nav className="hidden md:flex items-center gap-1 bg-muted/60 border border-border rounded-full p-1 text-xs font-semibold text-muted-foreground">
+          {/* Center: Clean Inline Links */}
+          <nav className="hidden md:flex items-center gap-6 text-[13px] font-medium text-muted-foreground">
             {[
               { href: '#features', label: 'Features' },
               { href: '#how-it-works', label: 'How It Works' },
@@ -272,28 +273,33 @@ export default function LandingPage() {
               <a
                 key={item.href}
                 href={item.href}
-                className="px-3.5 py-1.5 rounded-full hover:bg-card hover:text-foreground hover:shadow-sm transition-all duration-200"
+                className="hover:text-foreground transition-colors duration-200"
               >
                 {item.label}
               </a>
             ))}
             <Link
               to="/privacy"
-              className="px-3.5 py-1.5 rounded-full hover:bg-card hover:text-foreground hover:shadow-sm transition-all duration-200"
+              className="hover:text-foreground transition-colors duration-200"
             >
               Privacy
             </Link>
           </nav>
 
-          {/* Right Actions */}
+          {/* Right: Theme + Sign In + Get Started */}
           <div className="flex items-center gap-2">
             <ThemeToggle />
             <Link
               to="/login"
-              className="hidden sm:inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl text-xs sm:text-sm font-semibold shadow-sm shadow-primary/25 transition-all duration-200"
+              className="hidden sm:inline-flex items-center px-3.5 py-1.5 rounded-xl border border-border bg-background hover:bg-muted text-foreground text-xs font-semibold transition-all duration-200"
             >
-              <LogIn size={14} />
               Sign In
+            </Link>
+            <Link
+              to="/login"
+              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-1.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl text-xs font-semibold shadow-sm shadow-primary/25 transition-all duration-200"
+            >
+              Get Started <ArrowRight size={13} />
             </Link>
             <button
               type="button"
@@ -308,7 +314,7 @@ export default function LandingPage() {
 
         {/* Mobile Dropdown Menu */}
         {mobileNavOpen && (
-          <div className="md:hidden border-t border-border bg-card/95 backdrop-blur-xl px-4 py-4 space-y-2 shadow-lg animate-fade-in">
+          <div className="md:hidden max-w-6xl mx-auto mt-2 rounded-2xl border border-border bg-card/95 backdrop-blur-xl px-4 py-4 space-y-2 shadow-xl animate-fade-in">
             {[
               { href: '#features', label: 'Features' },
               { href: '#how-it-works', label: 'How It Works' },
