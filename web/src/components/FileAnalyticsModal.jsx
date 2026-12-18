@@ -4,6 +4,8 @@ import { BarChart2, Download, Monitor, Smartphone, Globe, Clock, X, Shield } fro
 import { formatDate } from '../utils/helpers'
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock'
 
+const ANALYTICS_RETENTION_DAYS = 30
+
 export default function FileAnalyticsModal({ file, onClose }) {
   useBodyScrollLock(true)
   const [logs, setLogs] = useState([])
@@ -18,12 +20,24 @@ export default function FileAnalyticsModal({ file, onClose }) {
   async function loadLogs() {
     setLoading(true)
     try {
+      // Purge expired logs (>30 days) so database stays clean and counts reset fresh
+      try {
+        await supabase.rpc('cleanup_old_file_download_logs', {
+          retention_days: ANALYTICS_RETENTION_DAYS,
+        })
+      } catch (_) {}
+
+      const cutoff = new Date(
+        Date.now() - ANALYTICS_RETENTION_DAYS * 24 * 60 * 60 * 1000
+      ).toISOString()
+
       const { data, error } = await supabase
         .from('file_download_logs')
         .select('*')
         .eq('file_id', file.id)
+        .gte('downloaded_at', cutoff)
         .order('downloaded_at', { ascending: false })
-        .limit(50)
+        .limit(500)
 
       if (error) throw error
       setLogs(data || [])
@@ -34,8 +48,7 @@ export default function FileAnalyticsModal({ file, onClose }) {
     }
   }
 
-  // Calculate statistics
-  const totalDownloads = (file?.download_count || 0) + (logs.length > 0 ? 0 : 0)
+  // Calculate statistics (30-day rolling window)
   const mobileCount = logs.filter(l => l.device_type === 'Mobile' || l.device_type === 'Tablet').length
   const desktopCount = logs.filter(l => l.device_type === 'Desktop').length
 
@@ -49,7 +62,9 @@ export default function FileAnalyticsModal({ file, onClose }) {
               <BarChart2 size={20} className="text-primary-400" />
               Download Analytics & Logs
             </h3>
-            <p className="text-xs text-gray-400 truncate max-w-md mt-0.5">{file.file_name}</p>
+            <p className="text-xs text-muted-foreground truncate max-w-md mt-0.5">
+              {file.file_name} • Last {ANALYTICS_RETENTION_DAYS} days (auto-resets)
+            </p>
           </div>
           <button
             onClick={onClose}
@@ -68,7 +83,7 @@ export default function FileAnalyticsModal({ file, onClose }) {
             <div className="min-w-0">
               <p className="text-[11px] text-muted-foreground font-medium leading-tight">Total Downloads</p>
               <p className="text-lg font-bold text-foreground font-['Space_Grotesk'] mt-0.5 sm:mt-0">
-                {file.download_count || logs.length}
+                {logs.length}
               </p>
             </div>
           </div>
@@ -100,8 +115,8 @@ export default function FileAnalyticsModal({ file, onClose }) {
 
         {/* Real-time Activity Logs */}
         <div className="flex-1 overflow-y-auto pr-1 space-y-2">
-          <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">
-            Recent Download Sessions ({logs.length})
+          <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2">
+            Recent Download Sessions ({Math.min(logs.length, 50)}{logs.length > 50 ? ` of ${logs.length}` : ''})
           </h4>
 
           {loading ? (
@@ -116,7 +131,7 @@ export default function FileAnalyticsModal({ file, onClose }) {
             </div>
           ) : (
             <div className="divide-y divide-dark-400 border border-dark-400 rounded-xl overflow-hidden bg-dark-500/40">
-              {logs.map(log => (
+              {logs.slice(0, 50).map(log => (
                 <div key={log.id} className="p-3 flex items-center justify-between text-xs hover:bg-dark-500/80 transition-colors">
                   <div className="flex items-center gap-3">
                     <div className="w-8 h-8 rounded-lg bg-dark-600 flex items-center justify-center text-gray-400">

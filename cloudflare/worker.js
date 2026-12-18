@@ -528,6 +528,17 @@ export default {
                 }),
               })
 
+              // C2. Auto-purge download logs older than 30 days & reset stale counts
+              fetch(`${sbUrl}/rest/v1/rpc/cleanup_old_file_download_logs`, {
+                method: "POST",
+                headers: {
+                  apikey: sbKey,
+                  Authorization: `Bearer ${sbKey}`,
+                  "Content-Type": "application/json",
+                },
+                body: JSON.stringify({ retention_days: 30 }),
+              }).catch(() => {})
+
               // D. Dispatch instant Owner Push Notification via FCM
               fetch(`${sbUrl}/functions/v1/broadcast-notification`, {
                 method: "POST",
