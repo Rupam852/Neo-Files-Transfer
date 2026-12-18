@@ -1570,21 +1570,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Row(
+                                    Text(
+                                      device['device_name']?.toString() ?? 'Unknown Device',
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(color: titleTextColor, fontSize: 13.5, fontWeight: FontWeight.w600),
+                                    ),
+                                    const SizedBox(height: 5),
+                                    Wrap(
+                                      spacing: 6,
+                                      runSpacing: 4,
                                       children: [
-                                        Flexible(
-                                          child: Text(
-                                            device['device_name']?.toString() ?? 'Unknown Device',
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(color: titleTextColor, fontSize: 13, fontWeight: FontWeight.w600),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 6),
                                         Container(
                                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                           decoration: BoxDecoration(
-                                            color: (isAndroid ? const Color(0xFF10B981) : const Color(0xFF6366F1)).withOpacity(0.15),
+                                            color: (isAndroid ? const Color(0xFF10B981) : const Color(0xFF6366F1)).withValues(alpha: 0.15),
                                             borderRadius: BorderRadius.circular(6),
                                           ),
                                           child: Text(
@@ -1596,12 +1596,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                             ),
                                           ),
                                         ),
-                                        if (isCurrent) ...[
-                                          const SizedBox(width: 6),
+                                        if (isCurrent)
                                           Container(
                                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                             decoration: BoxDecoration(
-                                              color: const Color(0xFF4F46E5).withOpacity(0.15),
+                                              color: const Color(0xFF4F46E5).withValues(alpha: 0.15),
                                               borderRadius: BorderRadius.circular(6),
                                             ),
                                             child: const Text(
@@ -1609,15 +1608,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                               style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF6366F1)),
                                             ),
                                           ),
-                                        ],
                                       ],
                                     ),
                                   ],
                                 ),
                               ),
+                              const SizedBox(width: 6),
                               TextButton(
                                 onPressed: () => _revokeDevice(device),
-                                style: TextButton.styleFrom(foregroundColor: Colors.redAccent),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: Colors.redAccent,
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                ),
                                 child: const Text('Log Out', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                               ),
                             ],
