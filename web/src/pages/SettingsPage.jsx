@@ -48,6 +48,8 @@ export default function SettingsPage() {
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false)
   const [activeDevices, setActiveDevices] = useState([])
   const [loadingDevices, setLoadingDevices] = useState(false)
+  const [showWebhookHelp, setShowWebhookHelp] = useState(false)
+  const [webhookHelpTab, setWebhookHelpTab] = useState('discord')
 
   useEffect(() => {
     if (!profile?.id || activeTab !== 'security') return
@@ -576,9 +578,20 @@ export default function SettingsPage() {
         <div className="bg-card border border-border rounded-2xl p-5 sm:p-6 max-w-xl space-y-4 mt-6">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h3 className="font-semibold text-foreground flex items-center gap-2 text-base">
-                <Bell size={17} className="text-primary" /> Download Alerts (Discord / Telegram)
-              </h3>
+              <div className="flex items-center gap-1.5">
+                <h3 className="font-semibold text-foreground flex items-center gap-2 text-base">
+                  <Bell size={17} className="text-primary" /> Download Alerts (Discord / Telegram)
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowWebhookHelp(true)}
+                  className="p-1 rounded-full text-muted-foreground hover:text-primary hover:bg-muted transition-colors"
+                  title="How to get Discord Webhook or Telegram Bot Token"
+                  aria-label="Download alerts setup guide"
+                >
+                  <HelpCircle size={16} />
+                </button>
+              </div>
               <p className="text-xs text-muted-foreground mt-1">
                 Get instant alerts whenever someone downloads one of your shared files.
               </p>
@@ -1031,6 +1044,101 @@ export default function SettingsPage() {
           </div>
         </div>
       )}
+
+      {/* Download Alerts Setup Guide Dialog (Discord & Telegram) */}
+      <Dialog open={showWebhookHelp} onOpenChange={setShowWebhookHelp}>
+        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <HelpCircle size={18} className="text-primary" /> How to Setup Download Alerts
+            </DialogTitle>
+            <DialogDescription>
+              Receive instant notifications on Discord or Telegram whenever someone downloads your shared files.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="flex gap-2 p-1 rounded-xl bg-muted border border-border">
+            <button
+              type="button"
+              onClick={() => setWebhookHelpTab('discord')}
+              className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-colors ${
+                webhookHelpTab === 'discord'
+                  ? 'bg-background text-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              Discord Webhook
+            </button>
+            <button
+              type="button"
+              onClick={() => setWebhookHelpTab('telegram')}
+              className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-colors ${
+                webhookHelpTab === 'telegram'
+                  ? 'bg-background text-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              Telegram Bot
+            </button>
+          </div>
+
+          {webhookHelpTab === 'discord' ? (
+            <div className="space-y-3 text-xs leading-relaxed">
+              <div className="p-3.5 rounded-xl border border-border bg-muted/40 space-y-1">
+                <p className="font-semibold text-foreground">1. Open Discord Channel Settings</p>
+                <p className="text-muted-foreground">
+                  Open your Discord Server, click the <strong>⚙️ Edit Channel</strong> icon next to any text channel, and go to <strong>Integrations → Webhooks</strong>.
+                </p>
+              </div>
+              <div className="p-3.5 rounded-xl border border-border bg-muted/40 space-y-1">
+                <p className="font-semibold text-foreground">2. Create &amp; Copy Webhook URL</p>
+                <p className="text-muted-foreground">
+                  Click <strong>New Webhook</strong>, give it a name (e.g. <em>NeoFiles Alerts</em>), and click <strong>Copy Webhook URL</strong>.
+                </p>
+              </div>
+              <div className="p-3.5 rounded-xl border border-border bg-muted/40 space-y-1">
+                <p className="font-semibold text-foreground">3. Paste, Enable &amp; Test</p>
+                <p className="text-muted-foreground">
+                  Paste the URL into <strong>Discord / Custom Webhook URL</strong>, turn the switch <strong>ON</strong>, click <strong>Save Alert Settings</strong>, and click <strong>Send Test Alert</strong>.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-3 text-xs leading-relaxed">
+              <div className="p-3.5 rounded-xl border border-border bg-muted/40 space-y-1">
+                <p className="font-semibold text-foreground">1. Create a Bot via @BotFather</p>
+                <p className="text-muted-foreground">
+                  Open Telegram, search for <strong>@BotFather</strong>, send <code className="text-primary">/newbot</code>, and follow the steps to get your <strong>Bot Token</strong> (e.g. <code className="text-primary">123456:ABC-DEF...</code>).
+                </p>
+              </div>
+              <div className="p-3.5 rounded-xl border border-border bg-muted/40 space-y-1">
+                <p className="font-semibold text-foreground">2. Start Your New Bot</p>
+                <p className="text-muted-foreground">
+                  Open your newly created bot in Telegram and tap <strong>Start</strong> (or send <code className="text-primary">/start</code>) so it has permission to message you.
+                </p>
+              </div>
+              <div className="p-3.5 rounded-xl border border-border bg-muted/40 space-y-1">
+                <p className="font-semibold text-foreground">3. Get Your Chat ID via @userinfobot</p>
+                <p className="text-muted-foreground">
+                  Search for <strong>@userinfobot</strong> on Telegram and send any message — it will reply with your numeric <strong>Id</strong> (e.g. <code className="text-primary">987654321</code>).
+                </p>
+              </div>
+              <div className="p-3.5 rounded-xl border border-border bg-muted/40 space-y-1">
+                <p className="font-semibold text-foreground">4. Paste, Enable &amp; Test</p>
+                <p className="text-muted-foreground">
+                  Paste both <strong>Bot Token</strong> and <strong>Chat ID</strong>, turn the switch <strong>ON</strong>, click <strong>Save Alert Settings</strong>, and test with <strong>Send Test Alert</strong>.
+                </p>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button type="button" onClick={() => setShowWebhookHelp(false)}>
+              Got it
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Storage Setup Guide Dialog (Backblaze B2 & Cloudflare R2) */}
       <Dialog open={showB2Help} onOpenChange={setShowB2Help}>
