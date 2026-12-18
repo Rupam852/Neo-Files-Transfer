@@ -481,3 +481,8 @@ html.is-scrolling {
   );
   animation: neo-skeleton-wave 1.35s ease-in-out infinite;
 }
+
+/* Prevent Tailwind space-y-* parent utilities from adding top margin to fixed full-screen overlays */
+.fixed.inset-0 {
+  margin-top: 0 !important;
+}
