@@ -355,15 +355,6 @@ export default function LandingPage() {
           {/* Left: Content */}
           <div className="lg:col-span-6 space-y-7 text-center lg:text-left">
 
-            {/* Live Badge */}
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-primary/10 border border-primary/25 text-primary rounded-full text-[11px] font-semibold uppercase tracking-wider animate-fade-in-up">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-primary" />
-              </span>
-              Zero-Egress Cloud Distribution • B2 &amp; R2
-            </div>
-
             {/* Headline */}
             <div className="animate-fade-in-up animation-delay-100">
               <h1 className="text-4xl sm:text-5xl lg:text-[3.35rem] font-extrabold text-foreground tracking-tight leading-[1.08] font-['Space_Grotesk']">
