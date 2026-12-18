@@ -421,9 +421,8 @@ export default function LandingPage() {
           {/* Right: Instant Console Card */}
           <div id="register" className="lg:col-span-6 relative flex justify-center lg:justify-end animate-fade-in-up animation-delay-300">
             <div className="relative w-full max-w-md">
-              <div className="absolute -inset-4 bg-gradient-to-tr from-indigo-500/20 via-purple-500/15 to-pink-500/10 rounded-3xl filter blur-2xl opacity-90 pointer-events-none" />
-
-              <div className="relative bg-card/95 backdrop-blur-3xl border border-border shadow-2xl p-6 sm:p-8 rounded-3xl space-y-6 z-10 w-full">
+              <div className="relative bg-card border border-border shadow-xl shadow-black/5 dark:shadow-black/30 p-6 sm:p-8 rounded-3xl space-y-6 z-10 w-full overflow-hidden">
+                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500" />
                 <div className="flex items-center gap-3.5">
                   <div className="w-11 h-11 bg-primary/10 border border-primary/20 rounded-2xl flex items-center justify-center">
                     <UserCheck size={22} className="text-primary" />
@@ -451,7 +450,7 @@ export default function LandingPage() {
 
                 <Link
                   to="/login"
-                  className="w-full inline-flex items-center justify-center gap-2.5 py-3.5 px-5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-semibold text-sm shadow-lg shadow-indigo-500/25 transition-all duration-200 hover:-translate-y-0.5"
+                  className="w-full inline-flex items-center justify-center gap-2.5 py-3.5 px-5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-sm shadow-sm transition-all duration-200 hover:-translate-y-0.5"
                 >
                   <LogIn size={17} />
                   Sign Up / Sign In with Google
