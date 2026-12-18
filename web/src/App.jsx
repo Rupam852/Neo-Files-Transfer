@@ -79,20 +79,40 @@ export function LoadingScreen({ label = 'Loading your workspace...' }) {
             ))}
           </div>
 
-          <div className="rounded-2xl border border-border bg-card p-4 divide-y divide-border/60">
-            {[1, 2, 3, 4, 5].map(i => (
-              <div key={i} className="py-3 first:pt-1 last:pb-1 flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3 flex-1 min-w-0">
-                  <div className="w-9 h-9 rounded-xl skeleton-shimmer flex-shrink-0" />
-                  <div className="flex-1 space-y-1.5 max-w-xs">
-                    <div className="h-3.5 w-3/4 rounded skeleton-shimmer" />
-                    <div className="h-2.5 w-1/3 rounded skeleton-shimmer" />
+          {/* Connected Cloud Storage Skeleton */}
+          <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="h-5 w-44 rounded-md skeleton-shimmer" />
+              <div className="h-4 w-24 rounded skeleton-shimmer" />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {[1, 2].map(i => (
+                <div key={i} className="p-3.5 rounded-xl border border-border space-y-2.5">
+                  <div className="flex justify-between">
+                    <div className="h-4 w-28 rounded skeleton-shimmer" />
+                    <div className="h-4 w-10 rounded skeleton-shimmer" />
+                  </div>
+                  <div className="h-1.5 w-full rounded-full skeleton-shimmer" />
+                  <div className="flex justify-between">
+                    <div className="h-3 w-20 rounded skeleton-shimmer" />
+                    <div className="h-3 w-20 rounded skeleton-shimmer" />
                   </div>
                 </div>
-                <div className="hidden sm:block h-6 w-16 rounded-full skeleton-shimmer" />
-                <div className="h-7 w-7 rounded-lg skeleton-shimmer" />
-              </div>
-            ))}
+              ))}
+            </div>
+          </div>
+
+          {/* Quick Actions Skeleton */}
+          <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
+            <div className="h-5 w-28 rounded-md skeleton-shimmer" />
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {[1, 2, 3, 4].map(i => (
+                <div key={i} className="h-24 rounded-xl border border-border p-4 flex flex-col items-center justify-center gap-2.5">
+                  <div className="w-10 h-10 rounded-lg skeleton-shimmer" />
+                  <div className="h-3.5 w-16 rounded skeleton-shimmer" />
+                </div>
+              ))}
+            </div>
           </div>
           <p className="text-center text-xs text-muted-foreground pt-1">{label}</p>
         </main>
