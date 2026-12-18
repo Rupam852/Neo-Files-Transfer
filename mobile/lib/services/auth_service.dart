@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -175,6 +176,8 @@ class AuthService extends ChangeNotifier with WidgetsBindingObserver {
   RealtimeChannel? _approvedChannel;
   RealtimeChannel? _settingsChannel;
   RealtimeChannel? _sessionChannel;
+  Timer? _sessionVerifyTimer;
+  bool _sessionRegistered = false;
 
   Future<String> _getOrCreateSessionKey() async {
     if (_currentSessionKey != null) return _currentSessionKey!;
@@ -215,16 +218,35 @@ class AuthService extends ChangeNotifier with WidgetsBindingObserver {
         'device_name': deviceName,
         'last_active_at': DateTime.now().toUtc().toIso8601String(),
       }, onConflict: 'user_id,session_key');
+      _sessionRegistered = true;
     } catch (e) {
       debugPrint('[Auth] Failed to register Android session: $e');
     }
+  }
+
+  Future<void> _verifySessionStillActive() async {
+    if (_user == null || !_sessionRegistered) return;
+    try {
+      final sessionKey = await _getOrCreateSessionKey();
+      final row = await _client
+          .from('user_sessions')
+          .select('id')
+          .eq('user_id', _user!.id)
+          .eq('session_key', sessionKey)
+          .maybeSingle();
+      if (row == null && _user != null) {
+        await signOut();
+      }
+    } catch (_) {}
   }
 
   void _setupRealtimeListeners() {
     _clearRealtimeListeners();
     if (_user == null) return;
 
+    _sessionRegistered = false;
     _registerAndroidSession();
+    _sessionVerifyTimer = Timer.periodic(const Duration(seconds: 6), (_) => _verifySessionStillActive());
 
     _sessionChannel = _client
         .channel('user-session-revoke-${_user!.id}')
@@ -232,16 +254,13 @@ class AuthService extends ChangeNotifier with WidgetsBindingObserver {
           event: PostgresChangeEvent.delete,
           schema: 'public',
           table: 'user_sessions',
-          filter: PostgresChangeFilter(
-            type: PostgresChangeFilterType.eq,
-            column: 'user_id',
-            value: _user!.id,
-          ),
           callback: (payload) async {
             final deletedKey = payload.oldRecord['session_key']?.toString();
             final myKey = await _getOrCreateSessionKey();
             if (deletedKey != null && deletedKey == myKey) {
               await signOut();
+            } else {
+              await _verifySessionStillActive();
             }
           },
         );
@@ -335,6 +354,8 @@ class AuthService extends ChangeNotifier with WidgetsBindingObserver {
       _client.removeChannel(_settingsChannel!);
       _settingsChannel = null;
     }
+    _sessionVerifyTimer?.cancel();
+    _sessionVerifyTimer = null;
     if (_sessionChannel != null) {
       _client.removeChannel(_sessionChannel!);
       _sessionChannel = null;

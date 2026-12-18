@@ -86,7 +86,7 @@ export default function SettingsPage() {
 
   async function revokeDeviceSession(sessionRow) {
     if (sessionRow.session_key === currentSessionKey) {
-      await confirmLogout()
+      handleSignOut()
       return
     }
     try {

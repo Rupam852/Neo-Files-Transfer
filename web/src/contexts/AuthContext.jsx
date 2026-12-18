@@ -110,10 +110,12 @@ export function AuthProvider({ children }) {
   // Multi-device session registration, heartbeat, and remote logout listener
   useEffect(() => {
     if (!user?.id) return
+    let active = true
+    let registered = false
 
     const upsertSession = async () => {
       try {
-        await supabase.from('user_sessions').upsert(
+        const { error } = await supabase.from('user_sessions').upsert(
           {
             user_id: user.id,
             session_key: currentSessionKey,
@@ -123,11 +125,35 @@ export function AuthProvider({ children }) {
           },
           { onConflict: 'user_id,session_key' }
         )
+        if (!error) registered = true
+      } catch (_) {}
+    }
+
+    const verifySessionStillActive = async () => {
+      if (!active || !registered) return
+      try {
+        const { data, error } = await supabase
+          .from('user_sessions')
+          .select('id')
+          .eq('user_id', user.id)
+          .eq('session_key', currentSessionKey)
+          .maybeSingle()
+        if (!error && !data && active) {
+          await signOut()
+        }
       } catch (_) {}
     }
 
     upsertSession()
     const heartbeat = setInterval(upsertSession, 5 * 60 * 1000)
+    const verifyInterval = setInterval(verifySessionStillActive, 6000)
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === 'visible') {
+        verifySessionStillActive()
+      }
+    }
+    window.addEventListener('focus', onFocusOrVisible)
+    document.addEventListener('visibilitychange', onFocusOrVisible)
 
     const sessionChannel = supabase
       .channel(`user-session-revoke-${user.id}`)
@@ -137,18 +163,23 @@ export function AuthProvider({ children }) {
           event: 'DELETE',
           schema: 'public',
           table: 'user_sessions',
-          filter: `user_id=eq.${user.id}`,
         },
         (payload) => {
           if (payload.old?.session_key === currentSessionKey) {
             signOut()
+          } else {
+            verifySessionStillActive()
           }
         }
       )
       .subscribe()
 
     return () => {
+      active = false
       clearInterval(heartbeat)
+      clearInterval(verifyInterval)
+      window.removeEventListener('focus', onFocusOrVisible)
+      document.removeEventListener('visibilitychange', onFocusOrVisible)
       supabase.removeChannel(sessionChannel)
     }
   }, [user?.id])
