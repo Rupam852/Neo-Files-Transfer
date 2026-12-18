@@ -285,14 +285,14 @@ export default function DashboardLayout() {
 
       {/* Sidebar */}
       <aside className={`
-        fixed lg:sticky lg:top-0 inset-y-0 left-0 z-40 w-64 h-screen flex flex-col bg-dark-700 border-r border-dark-400 flex-shrink-0
+        fixed lg:sticky lg:top-0 inset-y-0 left-0 z-40 w-64 h-[100dvh] flex flex-col bg-dark-700 border-r border-dark-400 flex-shrink-0
         transform transition-transform duration-200 ease-in-out
         ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
       `}>
         {/* Logo */}
         <div 
           onClick={() => navigateTab('dashboard')}
-          className="h-16 flex items-center gap-3 px-6 border-b border-dark-400 cursor-pointer hover:bg-dark-600/50 transition-colors"
+          className="h-16 shrink-0 flex items-center gap-3 px-6 border-b border-dark-400 cursor-pointer hover:bg-dark-600/50 transition-colors"
         >
           <img 
             src="/favicon.png" 
