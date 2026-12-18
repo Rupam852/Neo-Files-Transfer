@@ -233,9 +233,7 @@ export default function LandingPage() {
   }
 
   return (
-    <div className="min-h-screen w-full bg-background text-foreground font-['Plus_Jakarta_Sans'] relative overflow-hidden selection:bg-primary/30 selection:text-foreground">
-      {/* Import Premium Fonts */}
-      <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+    <div className="min-h-screen w-full bg-background text-foreground relative overflow-hidden selection:bg-primary/30 selection:text-foreground">
 
       {/* Background Mesh */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
