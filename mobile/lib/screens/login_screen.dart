@@ -5,6 +5,7 @@ import '../services/auth_service.dart';
 import '../services/fcm_service.dart';
 import 'registration_screen.dart';
 import '../widgets/glass_container.dart';
+import '../widgets/neo_logo.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({Key? key}) : super(key: key);
@@ -85,6 +86,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     Container(
                       width: 72,
                       height: 72,
+                      padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
                         color: Colors.indigo.shade500.withOpacity(0.1),
                         borderRadius: BorderRadius.circular(22),
@@ -92,11 +94,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           color: Colors.indigo.shade500.withOpacity(0.2),
                         ),
                       ),
-                      child: Icon(
-                        LucideIcons.cloud,
-                        color: Colors.indigo.shade400,
-                        size: 36,
-                      ),
+                      child: const NeoLogo(size: 44),
                     ),
                     const SizedBox(height: 18),
                     const Text(

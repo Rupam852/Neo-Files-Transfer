@@ -27,6 +27,7 @@ import VersionPage from '../pages/VersionPage'
 import NotificationsPage from '../pages/NotificationsPage'
 import NotificationBell from '../components/NotificationBell'
 import ThemeToggle from '../components/ThemeToggle'
+import NeoLogo from '../components/NeoLogo'
 import LogoutConfirmModal from '../components/LogoutConfirmModal'
 import CommandPalette from '../components/CommandPalette'
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock'
@@ -290,11 +291,7 @@ export default function DashboardLayout() {
           onClick={() => navigateTab('dashboard')}
           className="h-16 shrink-0 flex items-center gap-3 px-6 border-b border-dark-400 cursor-pointer hover:bg-dark-600/50 transition-colors"
         >
-          <img 
-            src="/favicon.png" 
-            alt="Neo Files Logo" 
-            className="w-8 h-8 object-contain"
-          />
+          <NeoLogo className="w-8 h-8 shrink-0" />
           <span className="font-semibold text-foreground">Neo Files</span>
           <button
             className="ml-auto lg:hidden text-muted-foreground hover:text-foreground"

@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { supabase } from '../services/supabase'
 import toast from 'react-hot-toast'
 import { Shield, ArrowLeft, AlertTriangle, LogIn } from 'lucide-react'
+import NeoLogo from '../components/NeoLogo'
 
 export default function LoginPage() {
   const { signInWithGoogle, user, loading } = useAuth()
@@ -77,11 +78,7 @@ export default function LoginPage() {
 
           {/* Logo */}
           <div className="flex items-center gap-3 z-10">
-            <img 
-              src="/favicon.png" 
-              alt="Neo Files Logo" 
-              className="w-10 h-10 object-contain"
-            />
+            <NeoLogo className="w-10 h-10 shrink-0" />
             <span className="font-bold text-xl tracking-tight text-foreground font-['Space_Grotesk']">
               Neo<span className="text-primary">Files</span>
             </span>
@@ -115,11 +112,7 @@ export default function LoginPage() {
           
           {/* Logo fallback for mobile view */}
           <div className="flex md:hidden items-center justify-center gap-3 mb-8">
-            <img 
-              src="/favicon.png" 
-              alt="Neo Files Logo" 
-              className="w-9 h-9 object-contain"
-            />
+            <NeoLogo className="w-9 h-9 shrink-0" />
             <span className="font-bold text-lg text-foreground font-['Space_Grotesk']">
               Neo<span className="text-indigo-400">Files</span>
             </span>

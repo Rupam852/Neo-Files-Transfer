@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../widgets/neo_logo.dart';
 
 class AboutScreen extends StatefulWidget {
   const AboutScreen({Key? key}) : super(key: key);
@@ -193,17 +194,7 @@ class _AboutScreenState extends State<AboutScreen> {
                         ),
                       ],
                     ),
-                    child: Image.asset(
-                      'assets/icon/app_icon.png',
-                      fit: BoxFit.contain,
-                      errorBuilder: (context, error, stackTrace) {
-                        return const Icon(
-                          LucideIcons.fileSpreadsheet,
-                          color: Color(0xFF00E5FF),
-                          size: 36,
-                        );
-                      },
-                    ),
+                    child: const Center(child: NeoLogo(size: 46)),
                   ),
                   const SizedBox(height: 18),
 

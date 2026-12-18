@@ -4,6 +4,7 @@ import { supabase } from '../services/supabase'
 import toast from 'react-hot-toast'
 import { generateDirectDownloadUrl } from '../utils/helpers'
 import ThemeToggle from '../components/ThemeToggle'
+import NeoLogo from '../components/NeoLogo'
 import {
   Cloud, Shield, Link2, ArrowRight, AlertTriangle,
   LogIn, UserCheck, HardDrive, Share2, Layers, CheckCircle2,
@@ -251,7 +252,7 @@ export default function LandingPage() {
         <div className="max-w-6xl mx-auto rounded-2xl border border-border/90 bg-card/90 backdrop-blur-xl shadow-lg shadow-black/5 dark:shadow-black/30 px-4 sm:px-5 h-14 flex items-center justify-between gap-4">
           {/* Left: Brand + Pill Badge */}
           <a href="#" className="flex items-center gap-2.5 group shrink-0">
-            <img src="/favicon.png" alt="Neo Files Logo" className="w-8 h-8 object-contain group-hover:rotate-12 transition-transform duration-500" />
+            <NeoLogo className="w-8 h-8 group-hover:rotate-12 transition-transform duration-500" />
             <span className="font-bold text-lg tracking-tight text-foreground font-['Space_Grotesk']">
               Neo<span className="text-primary">Files</span>
             </span>
@@ -728,7 +729,7 @@ export default function LandingPage() {
             <div className="flex flex-col items-center sm:items-start gap-3">
               <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3">
                 <div className="flex items-center gap-2.5">
-                  <img src="/favicon.png" alt="Neo Files Logo" className="w-7 h-7 object-contain" />
+                  <NeoLogo className="w-7 h-7" />
                   <span className="text-sm font-semibold text-foreground font-['Space_Grotesk']">
                     Neo<span className="text-primary">Files</span>
                   </span>
