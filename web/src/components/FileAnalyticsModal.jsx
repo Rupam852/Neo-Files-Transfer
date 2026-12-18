@@ -60,38 +60,38 @@ export default function FileAnalyticsModal({ file, onClose }) {
         </div>
 
         {/* Stats Summary Cards */}
-        <div className="grid grid-cols-3 gap-3 my-4">
-          <div className="bg-dark-500/80 border border-dark-400 p-3 rounded-xl flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-primary-500/10 text-primary-400 flex items-center justify-center">
+        <div className="grid grid-cols-3 gap-2 sm:gap-3 my-4">
+          <div className="bg-dark-500/80 border border-dark-400 p-2.5 sm:p-3 rounded-xl flex flex-col sm:flex-row items-center text-center sm:text-left gap-2 sm:gap-3 min-w-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 flex-shrink-0 rounded-lg bg-primary-500/10 text-primary-400 flex items-center justify-center">
               <Download size={18} />
             </div>
-            <div>
-              <p className="text-[11px] text-gray-400 font-medium">Total Downloads</p>
-              <p className="text-lg font-bold text-foreground font-['Space_Grotesk']">
+            <div className="min-w-0">
+              <p className="text-[11px] text-muted-foreground font-medium leading-tight">Total Downloads</p>
+              <p className="text-lg font-bold text-foreground font-['Space_Grotesk'] mt-0.5 sm:mt-0">
                 {file.download_count || logs.length}
               </p>
             </div>
           </div>
 
-          <div className="bg-dark-500/80 border border-dark-400 p-3 rounded-xl flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center">
+          <div className="bg-dark-500/80 border border-dark-400 p-2.5 sm:p-3 rounded-xl flex flex-col sm:flex-row items-center text-center sm:text-left gap-2 sm:gap-3 min-w-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 flex-shrink-0 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center">
               <Smartphone size={18} />
             </div>
-            <div>
-              <p className="text-[11px] text-gray-400 font-medium">Mobile Traffic</p>
-              <p className="text-lg font-bold text-foreground font-['Space_Grotesk']">
+            <div className="min-w-0">
+              <p className="text-[11px] text-muted-foreground font-medium leading-tight">Mobile Traffic</p>
+              <p className="text-lg font-bold text-foreground font-['Space_Grotesk'] mt-0.5 sm:mt-0">
                 {mobileCount}
               </p>
             </div>
           </div>
 
-          <div className="bg-dark-500/80 border border-dark-400 p-3 rounded-xl flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
+          <div className="bg-dark-500/80 border border-dark-400 p-2.5 sm:p-3 rounded-xl flex flex-col sm:flex-row items-center text-center sm:text-left gap-2 sm:gap-3 min-w-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 flex-shrink-0 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
               <Monitor size={18} />
             </div>
-            <div>
-              <p className="text-[11px] text-gray-400 font-medium">Desktop Traffic</p>
-              <p className="text-lg font-bold text-foreground font-['Space_Grotesk']">
+            <div className="min-w-0">
+              <p className="text-[11px] text-muted-foreground font-medium leading-tight">Desktop Traffic</p>
+              <p className="text-lg font-bold text-foreground font-['Space_Grotesk'] mt-0.5 sm:mt-0">
                 {desktopCount}
               </p>
             </div>
