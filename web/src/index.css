@@ -48,11 +48,11 @@ html.light {
   --color-dark-300: 203 213 225;  /* Slate-300 card border */
   --color-dark-200: 148 163 184;  /* Slate-400 */
   --color-dark-100: 100 116 139;  /* Slate-500 */
-  --app-bg: #f8fafc;              /* Soft elegant off-white background */
+  --app-bg: #f4f6fa;              /* Material 3 soft tonal surface */
   --app-text: #0f172a;             /* Dark Slate-900 crisp readable text */
 
   /* Semantic shadcn/ui + Material 3 surface tokens (Light) */
-  --background: 210 40% 98%;
+  --background: 220 33% 97%;
   --foreground: 222 47% 11%;
   --card: 0 0% 100%;
   --card-foreground: 222 47% 11%;
@@ -60,15 +60,15 @@ html.light {
   --popover-foreground: 222 47% 11%;
   --primary: 243 75% 59%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 210 40% 96%;
+  --secondary: 220 25% 94%;
   --secondary-foreground: 222 47% 11%;
-  --muted: 210 40% 96%;
-  --muted-foreground: 215 16% 47%;
-  --accent: 210 40% 94%;
+  --muted: 220 25% 94%;
+  --muted-foreground: 215 16% 45%;
+  --accent: 220 28% 92%;
   --accent-foreground: 222 47% 11%;
   --destructive: 0 84% 60%;
   --destructive-foreground: 0 0% 100%;
-  --border: 214 32% 91%;
+  --border: 220 20% 89%;
   --input: 213 27% 84%;
   --ring: 243 75% 59%;
   --radius: 0.75rem;

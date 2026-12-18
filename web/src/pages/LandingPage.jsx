@@ -4,8 +4,8 @@ import { supabase } from '../services/supabase'
 import toast from 'react-hot-toast'
 import { generateDirectDownloadUrl } from '../utils/helpers'
 import ThemeToggle from '../components/ThemeToggle'
-import { 
-  Cloud, Shield, Link2, ArrowRight, AlertTriangle, 
+import {
+  Cloud, Shield, Link2, ArrowRight, AlertTriangle,
   LogIn, UserCheck, HardDrive, Share2, Layers, CheckCircle2,
   User, Phone, Mail, FileText, Activity, Database, Copy, Plus, Folder,
   Smartphone, Zap, Lock, Globe, Star, TrendingUp, Menu, X, Bell
@@ -239,14 +239,13 @@ export default function LandingPage() {
 
       {/* Background Mesh */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
-        <div className="absolute top-[-15%] left-[-10%] w-[55%] h-[55%] rounded-full bg-indigo-600/8 blur-[140px] animate-float opacity-90" />
-        <div className="absolute bottom-[-5%] right-[-5%] w-[50%] h-[500px] rounded-full bg-purple-700/8 blur-[160px] animate-float-delayed opacity-80" />
-        <div className="absolute top-[40%] left-[35%] w-[350px] h-[350px] rounded-full bg-cyan-500/4 blur-[110px] animate-float opacity-50" />
-        <div className="absolute top-[20%] right-[15%] w-[200px] h-[200px] rounded-full bg-pink-500/5 blur-[80px]" />
-        {/* Grid */}
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff02_1px,transparent_1px),linear-gradient(to_bottom,#ffffff02_1px,transparent_1px)] bg-[size:32px_32px]" />
+        <div className="absolute top-[-15%] left-[-10%] w-[55%] h-[55%] rounded-full bg-indigo-500/[0.08] dark:bg-indigo-600/8 blur-[140px] animate-float opacity-90" />
+        <div className="absolute bottom-[-5%] right-[-5%] w-[50%] h-[500px] rounded-full bg-purple-500/[0.07] dark:bg-purple-700/8 blur-[160px] animate-float-delayed opacity-80" />
+        <div className="absolute top-[40%] left-[35%] w-[350px] h-[350px] rounded-full bg-sky-500/[0.06] dark:bg-cyan-500/4 blur-[110px] animate-float opacity-60" />
+        {/* Subtle Material Grid */}
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,hsl(var(--border)/0.45)_1px,transparent_1px),linear-gradient(to_bottom,hsl(var(--border)/0.45)_1px,transparent_1px)] dark:bg-[linear-gradient(to_right,#ffffff03_1px,transparent_1px),linear-gradient(to_bottom,#ffffff03_1px,transparent_1px)] bg-[size:36px_36px]" />
         {/* Radial vignette */}
-        <div className="absolute inset-0 dark:bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,transparent_60%,#030712_100%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_85%_60%_at_50%_0%,transparent_55%,hsl(var(--background))_100%)]" />
       </div>
 
       {/* ─── FLOATING PILL HEADER ────────────────────────── */}
