@@ -291,7 +291,7 @@ export default function DashboardLayout() {
           onClick={() => navigateTab('dashboard')}
           className="h-16 shrink-0 flex items-center gap-3 px-6 border-b border-dark-400 cursor-pointer hover:bg-dark-600/50 transition-colors"
         >
-          <NeoLogo animated className="w-8 h-8 shrink-0" />
+          <NeoLogo className="w-8 h-8 shrink-0" />
           <span className="font-semibold text-foreground">Neo Files</span>
           <button
             className="ml-auto lg:hidden text-muted-foreground hover:text-foreground"

@@ -1,10 +1,10 @@
-export default function NeoLogo({ className = 'w-8 h-8', animated = false }) {
+export default function NeoLogo({ className = 'w-8 h-8' }) {
   return (
     <svg
       viewBox="0 0 64 64"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={`${animated ? 'animate-logo-fly ' : ''}${className}`}
+      className={className}
       aria-label="Neo Files Logo"
     >
       {/* Outer Kinetic File Wing — adapts via currentColor (foreground) */}

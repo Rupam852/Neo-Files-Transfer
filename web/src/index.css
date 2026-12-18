@@ -486,26 +486,3 @@ html.is-scrolling {
 .fixed.inset-0 {
   margin-top: 0 !important;
 }
-
-@keyframes neo-wing-fly {
-  0%, 100% {
-    transform: translate3d(0, 0, 0) rotate(0deg);
-  }
-  35% {
-    transform: translate3d(2px, -2.5px, 0) rotate(-3deg);
-  }
-  70% {
-    transform: translate3d(-1px, 1.5px, 0) rotate(2deg);
-  }
-}
-
-.animate-logo-fly {
-  animation: neo-wing-fly 3.6s ease-in-out infinite;
-  will-change: transform;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-logo-fly {
-    animation: none;
-  }
-}

@@ -252,7 +252,7 @@ export default function LandingPage() {
         <div className="max-w-6xl mx-auto rounded-2xl border border-border/90 bg-card/90 backdrop-blur-xl shadow-lg shadow-black/5 dark:shadow-black/30 px-4 sm:px-5 h-14 flex items-center justify-between gap-4">
           {/* Left: Brand + Pill Badge */}
           <a href="#" className="flex items-center gap-2.5 group shrink-0">
-            <NeoLogo animated className="w-8 h-8 transition-transform duration-500" />
+            <NeoLogo className="w-8 h-8" />
             <span className="font-bold text-lg tracking-tight text-foreground font-['Space_Grotesk']">
               Neo<span className="text-primary">Files</span>
             </span>
