@@ -307,8 +307,8 @@ class _AuthSkeletonScreenState extends State<_AuthSkeletonScreen>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 950),
-    )..repeat(reverse: true);
+      duration: const Duration(milliseconds: 1300),
+    )..repeat();
   }
 
   @override
@@ -317,13 +317,24 @@ class _AuthSkeletonScreenState extends State<_AuthSkeletonScreen>
     super.dispose();
   }
 
-  Widget _box({double? width, required double height, double radius = 12, required Color color}) {
+  Widget _box({
+    double? width,
+    required double height,
+    double radius = 12,
+    required Color baseColor,
+    required Color highlightColor,
+    required double slide,
+  }) {
     return Container(
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: color,
         borderRadius: BorderRadius.circular(radius),
+        gradient: LinearGradient(
+          begin: Alignment(-1.0 + slide * 2.0, 0),
+          end: Alignment(0.0 + slide * 2.0, 0),
+          colors: [baseColor, highlightColor, baseColor],
+        ),
       ),
     );
   }
@@ -333,6 +344,8 @@ class _AuthSkeletonScreenState extends State<_AuthSkeletonScreen>
     final isLight = Theme.of(context).brightness == Brightness.light;
     final bgColor = isLight ? const Color(0xFFF8FAFC) : const Color(0xFF030712);
     final baseColor = isLight ? const Color(0xFFE2E8F0) : const Color(0xFF1E293B);
+    final highlightColor = isLight ? const Color(0xFFF1F5F9) : const Color(0xFF334155);
+    final cardColor = isLight ? Colors.white : const Color(0xFF0B1329);
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -340,50 +353,71 @@ class _AuthSkeletonScreenState extends State<_AuthSkeletonScreen>
         child: AnimatedBuilder(
           animation: _controller,
           builder: (context, _) {
-            final opacity = 0.45 + (_controller.value * 0.45);
-            return Opacity(
-              opacity: opacity,
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        _box(width: 130, height: 26, radius: 8, color: baseColor),
-                        Row(
+            final slide = (_controller.value * 2.0) - 0.5;
+            return Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      _box(width: 130, height: 26, radius: 8, baseColor: baseColor, highlightColor: highlightColor, slide: slide),
+                      Row(
+                        children: [
+                          _box(width: 34, height: 34, radius: 10, baseColor: baseColor, highlightColor: highlightColor, slide: slide),
+                          const SizedBox(width: 10),
+                          _box(width: 34, height: 34, radius: 10, baseColor: baseColor, highlightColor: highlightColor, slide: slide),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  _box(height: 46, radius: 12, baseColor: baseColor, highlightColor: highlightColor, slide: slide),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      _box(width: 64, height: 30, radius: 20, baseColor: baseColor, highlightColor: highlightColor, slide: slide),
+                      const SizedBox(width: 8),
+                      _box(width: 82, height: 30, radius: 20, baseColor: baseColor, highlightColor: highlightColor, slide: slide),
+                      const SizedBox(width: 8),
+                      _box(width: 70, height: 30, radius: 20, baseColor: baseColor, highlightColor: highlightColor, slide: slide),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  Expanded(
+                    child: ListView.separated(
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: 6,
+                      separatorBuilder: (_, __) => const SizedBox(height: 12),
+                      itemBuilder: (_, __) => Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: cardColor,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: baseColor.withOpacity(0.5)),
+                        ),
+                        child: Row(
                           children: [
-                            _box(width: 34, height: 34, radius: 10, color: baseColor),
-                            const SizedBox(width: 10),
-                            _box(width: 34, height: 34, radius: 10, color: baseColor),
+                            _box(width: 44, height: 44, radius: 12, baseColor: baseColor, highlightColor: highlightColor, slide: slide),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _box(width: 170, height: 14, radius: 6, baseColor: baseColor, highlightColor: highlightColor, slide: slide),
+                                  const SizedBox(height: 8),
+                                  _box(width: 95, height: 10, radius: 5, baseColor: baseColor, highlightColor: highlightColor, slide: slide),
+                                ],
+                              ),
+                            ),
+                            _box(width: 24, height: 24, radius: 8, baseColor: baseColor, highlightColor: highlightColor, slide: slide),
                           ],
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    _box(height: 46, radius: 12, color: baseColor),
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        _box(width: 64, height: 30, radius: 20, color: baseColor),
-                        const SizedBox(width: 8),
-                        _box(width: 82, height: 30, radius: 20, color: baseColor),
-                        const SizedBox(width: 8),
-                        _box(width: 70, height: 30, radius: 20, color: baseColor),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    Expanded(
-                      child: ListView.separated(
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: 6,
-                        separatorBuilder: (_, __) => const SizedBox(height: 12),
-                        itemBuilder: (_, __) => _box(height: 76, radius: 16, color: baseColor),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             );
           },
