@@ -121,6 +121,71 @@ export function LoadingScreen({ label = 'Loading your workspace...' }) {
   )
 }
 
+export function AdminLoadingScreen() {
+  return (
+    <div className="min-h-screen bg-background flex flex-col">
+      {/* Admin Top Header Skeleton */}
+      <header className="h-16 border-b border-border bg-card/85 px-4 sm:px-6 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-xl skeleton-shimmer" />
+          <div className="h-5 w-36 rounded-md skeleton-shimmer" />
+        </div>
+        <div className="flex items-center gap-2.5">
+          <div className="h-9 w-9 rounded-xl skeleton-shimmer" />
+          <div className="h-9 w-28 rounded-xl skeleton-shimmer" />
+        </div>
+      </header>
+
+      <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+        {/* 4 Admin Stat Cards */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          {[1, 2, 3, 4].map(i => (
+            <div key={i} className="h-24 rounded-2xl border border-border bg-card p-4 flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-xl skeleton-shimmer flex-shrink-0" />
+              <div className="flex-1 space-y-2">
+                <div className="h-5 w-14 rounded skeleton-shimmer" />
+                <div className="h-3 w-24 rounded skeleton-shimmer" />
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Admin Tab Pills + Search */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex gap-2">
+            {[1, 2, 3, 4, 5].map(i => (
+              <div key={i} className="h-9 w-24 rounded-xl skeleton-shimmer" />
+            ))}
+          </div>
+          <div className="h-10 w-64 rounded-xl skeleton-shimmer" />
+        </div>
+
+        {/* Admin Table Skeleton */}
+        <div className="rounded-2xl border border-border bg-card p-4 divide-y divide-border/60">
+          {[1, 2, 3, 4, 5, 6].map(i => (
+            <div key={i} className="py-3.5 first:pt-1 last:pb-1 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3 flex-1 min-w-0">
+                <div className="w-9 h-9 rounded-full skeleton-shimmer flex-shrink-0" />
+                <div className="flex-1 space-y-1.5 max-w-xs">
+                  <div className="h-3.5 w-40 rounded skeleton-shimmer" />
+                  <div className="h-2.5 w-56 rounded skeleton-shimmer" />
+                </div>
+              </div>
+              <div className="hidden md:block h-6 w-20 rounded-full skeleton-shimmer" />
+              <div className="hidden sm:block h-6 w-16 rounded-full skeleton-shimmer" />
+              <div className="flex gap-2">
+                <div className="h-8 w-16 rounded-lg skeleton-shimmer" />
+                <div className="h-8 w-8 rounded-lg skeleton-shimmer" />
+              </div>
+            </div>
+          ))}
+        </div>
+        <p className="text-center text-xs text-muted-foreground">Loading admin console...</p>
+      </main>
+    </div>
+  )
+}
+
 function TemporaryBlockScreen() {
   const { signOut } = useAuth()
 
@@ -199,7 +264,8 @@ function HomeRoute() {
   const { user, isAdmin, isPaused, isUnderMaintenance, loading } = useAuth()
 
   if (loading) {
-    return hasStoredSupabaseSession() ? <LoadingScreen /> : <LandingPage />
+    if (!hasStoredSupabaseSession()) return <LandingPage />
+    return localStorage.getItem('neo_is_admin') === '1' ? <AdminLoadingScreen /> : <LoadingScreen />
   }
 
   if (!user) {

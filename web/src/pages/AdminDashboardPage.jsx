@@ -827,8 +827,24 @@ export default function AdminDashboardPage() {
 
         {/* Content */}
         {loading ? (
-          <div className="flex justify-center py-16">
-            <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+          <div className="rounded-2xl border border-border bg-card p-4 divide-y divide-border/60">
+            {[1, 2, 3, 4, 5, 6].map(i => (
+              <div key={i} className="py-3.5 first:pt-1 last:pb-1 flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3 flex-1 min-w-0">
+                  <div className="w-9 h-9 rounded-full skeleton-shimmer flex-shrink-0" />
+                  <div className="flex-1 space-y-1.5 max-w-xs">
+                    <div className="h-3.5 w-40 rounded skeleton-shimmer" />
+                    <div className="h-2.5 w-52 rounded skeleton-shimmer" />
+                  </div>
+                </div>
+                <div className="hidden md:block h-6 w-20 rounded-full skeleton-shimmer" />
+                <div className="hidden sm:block h-6 w-16 rounded-full skeleton-shimmer" />
+                <div className="flex gap-2">
+                  <div className="h-8 w-16 rounded-lg skeleton-shimmer" />
+                  <div className="h-8 w-8 rounded-lg skeleton-shimmer" />
+                </div>
+              </div>
+            ))}
           </div>
         ) : (
           <>

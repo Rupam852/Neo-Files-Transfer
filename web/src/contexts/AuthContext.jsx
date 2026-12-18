@@ -291,6 +291,9 @@ export function AuthProvider({ children }) {
 
       const isUserAdmin = !!adminData
       setIsAdmin(isUserAdmin)
+      try {
+        localStorage.setItem('neo_is_admin', isUserAdmin ? '1' : '0')
+      } catch (_) {}
       setAdminRecord(adminData)
 
       // Fetch maintenance mode setting
@@ -388,6 +391,7 @@ export function AuthProvider({ children }) {
     try {
       localStorage.removeItem('google_provider_token')
       localStorage.removeItem('google_refresh_token')
+      localStorage.removeItem('neo_is_admin')
     } catch (e) {}
 
     await supabase.auth.signOut({ scope: 'local' })
