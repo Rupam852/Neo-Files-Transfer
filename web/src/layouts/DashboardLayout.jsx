@@ -30,6 +30,7 @@ import NotificationBell from '../components/NotificationBell'
 import ThemeToggle from '../components/ThemeToggle'
 import LogoutConfirmModal from '../components/LogoutConfirmModal'
 import CommandPalette from '../components/CommandPalette'
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock'
 
 const navItems = [
   { id: 'dashboard', icon: LayoutDashboard, label: 'Dashboard' },
@@ -44,6 +45,7 @@ export default function DashboardLayout() {
   const { user, profile, signOut } = useAuth()
   const navigate = useNavigate()
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  useBodyScrollLock(sidebarOpen)
   const [profileOpen, setProfileOpen] = useState(false)
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false)
   const [commandOpen, setCommandOpen] = useState(false)
@@ -285,7 +287,7 @@ export default function DashboardLayout() {
 
       {/* Sidebar */}
       <aside className={`
-        fixed lg:sticky lg:top-0 inset-y-0 left-0 z-40 w-64 h-[100dvh] flex flex-col bg-dark-700 border-r border-dark-400 flex-shrink-0
+        fixed lg:sticky lg:top-0 inset-y-0 left-0 z-40 w-64 lg:h-screen flex flex-col bg-dark-700 border-r border-dark-400 flex-shrink-0
         transform transition-transform duration-200 ease-in-out
         ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
       `}>
