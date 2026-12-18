@@ -2182,12 +2182,21 @@ export default function FilesPage({ onViewVersions, initialViewMode = 'files' })
                               } else {
                                 const rect = e.currentTarget.getBoundingClientRect()
                                 const spaceBelow = window.innerHeight - rect.bottom
-                                const openUp = spaceBelow < 260 || (idx >= filteredFiles.length - 2 && filteredFiles.length > 2)
-                                setMenuPosition({ openUp })
+                                const openUp = spaceBelow < 340
+                                setMenuPosition({
+                                  openUp,
+                                  top: openUp ? undefined : Math.round(rect.bottom + 6),
+                                  bottom: openUp ? Math.round(window.innerHeight - rect.top + 6) : undefined,
+                                  right: Math.max(12, Math.round(window.innerWidth - rect.right)),
+                                })
                                 setActiveMenu(file.id)
                               }
                             }}
-                            className="p-1.5 text-gray-400 hover:bg-dark-500 rounded-lg"
+                            className={`p-1.5 rounded-lg transition-colors ${
+                              activeMenu === file.id
+                                ? 'bg-primary/15 text-primary'
+                                : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+                            }`}
                           >
                             <MoreVertical size={16} />
                           </button>
@@ -2195,22 +2204,30 @@ export default function FilesPage({ onViewVersions, initialViewMode = 'files' })
                             <div
                               ref={menuRef}
                               onClick={(e) => e.stopPropagation()}
-                              className={`absolute w-52 bg-dark-600 rounded-lg shadow-2xl border border-dark-400 py-1 z-50 ${menuPosition.openUp
-                                  ? 'right-0 bottom-full mb-1 sm:right-full sm:bottom-0 sm:mr-2 sm:mb-0 origin-bottom-right'
-                                  : 'right-0 top-full mt-1 sm:right-full sm:top-0 sm:mr-2 sm:mt-0 origin-top-right'
-                                }`}
+                              style={{
+                                top: menuPosition.top,
+                                bottom: menuPosition.bottom,
+                                right: menuPosition.right,
+                              }}
+                              className="fixed w-60 bg-card/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-border p-1.5 z-[80]"
                             >
+                              <div className="px-3 py-2 mb-1 border-b border-border/70">
+                                <p className="text-xs font-semibold text-foreground truncate">{file.file_name}</p>
+                                <p className="text-[11px] text-muted-foreground mt-0.5">
+                                  {file.is_folder ? 'Folder' : `${formatFileSize(file.file_size || 0)} • v${file.current_version_num || 1}`}
+                                </p>
+                              </div>
                               {viewMode === 'files' ? (
-                                <>
+                                <div className="space-y-0.5">
                                   {!file.is_folder && (
                                     <button
                                       onClick={() => {
                                         setPreviewModalFile(file)
                                         setActiveMenu(null)
                                       }}
-                                      className="flex items-center gap-2 w-full px-4 py-2 text-sm text-foreground hover:bg-dark-500"
+                                      className="flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-[13px] font-medium text-foreground hover:bg-muted transition-colors"
                                     >
-                                      <Eye size={16} className="text-indigo-400" />
+                                      <Eye size={15} className="text-indigo-400" />
                                       Preview File
                                     </button>
                                   )}
@@ -2219,10 +2236,10 @@ export default function FilesPage({ onViewVersions, initialViewMode = 'files' })
                                       setShareModal(file)
                                       setActiveMenu(null)
                                     }}
-                                    className="flex items-center gap-2 w-full px-4 py-2 text-sm text-foreground hover:bg-dark-500"
+                                    className="flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-[13px] font-medium text-foreground hover:bg-muted transition-colors"
                                   >
-                                    <Share2 size={16} className="text-primary-400" />
-                                    Share & Security Links
+                                    <Share2 size={15} className="text-primary" />
+                                    Share &amp; Security Links
                                   </button>
                                   {!file.is_folder && (
                                     <button
@@ -2230,20 +2247,21 @@ export default function FilesPage({ onViewVersions, initialViewMode = 'files' })
                                         setAnalyticsModalFile(file)
                                         setActiveMenu(null)
                                       }}
-                                      className="flex items-center gap-2 w-full px-4 py-2 text-sm text-foreground hover:bg-dark-500"
+                                      className="flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-[13px] font-medium text-foreground hover:bg-muted transition-colors"
                                     >
-                                      <BarChart2 size={16} className="text-emerald-400" />
+                                      <BarChart2 size={15} className="text-emerald-400" />
                                       View Analytics
                                     </button>
                                   )}
+                                  <div className="my-1 border-t border-border/60" />
                                   <button
                                     onClick={() => {
                                       toggleStar(file)
                                       setActiveMenu(null)
                                     }}
-                                    className="flex items-center gap-2 w-full px-4 py-2 text-sm text-foreground hover:bg-dark-500"
+                                    className="flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-[13px] font-medium text-foreground hover:bg-muted transition-colors"
                                   >
-                                    <Star size={16} className={file.is_starred ? 'text-amber-400 fill-amber-400' : 'text-amber-400'} />
+                                    <Star size={15} className={file.is_starred ? 'text-amber-400 fill-amber-400' : 'text-amber-400'} />
                                     {file.is_starred ? 'Unstar File' : 'Star / Pin File'}
                                   </button>
                                   <button
@@ -2251,9 +2269,9 @@ export default function FilesPage({ onViewVersions, initialViewMode = 'files' })
                                       setTagModalFile(file)
                                       setActiveMenu(null)
                                     }}
-                                    className="flex items-center gap-2 w-full px-4 py-2 text-sm text-foreground hover:bg-dark-500"
+                                    className="flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-[13px] font-medium text-foreground hover:bg-muted transition-colors"
                                   >
-                                    <Tag size={16} className="text-sky-400" />
+                                    <Tag size={15} className="text-sky-400" />
                                     Set Label / Tag
                                   </button>
                                   <button
@@ -2262,9 +2280,9 @@ export default function FilesPage({ onViewVersions, initialViewMode = 'files' })
                                       setNewName(file.file_name.replace(/\.[^/.]+$/, ''))
                                       setActiveMenu(null)
                                     }}
-                                    className="flex items-center gap-2 w-full px-4 py-2 text-sm text-foreground hover:bg-dark-500"
+                                    className="flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-[13px] font-medium text-foreground hover:bg-muted transition-colors"
                                   >
-                                    <Pencil size={16} />
+                                    <Pencil size={15} className="text-muted-foreground" />
                                     Rename
                                   </button>
                                   {!file.is_folder && (
@@ -2277,9 +2295,9 @@ export default function FilesPage({ onViewVersions, initialViewMode = 'files' })
                                         }
                                         setActiveMenu(null)
                                       }}
-                                      className="flex items-center gap-2 w-full px-4 py-2 text-sm text-foreground hover:bg-dark-500"
+                                      className="flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-[13px] font-medium text-foreground hover:bg-muted transition-colors"
                                     >
-                                      <History size={16} />
+                                      <History size={15} className="text-indigo-400" />
                                       Manage Versions
                                     </button>
                                   )}
@@ -2312,34 +2330,34 @@ export default function FilesPage({ onViewVersions, initialViewMode = 'files' })
                                         setVersionApiModalFile(targetFile)
                                         setActiveMenu(null)
                                       }}
-                                      className="flex items-center gap-2 w-full px-4 py-2 text-sm text-emerald-400 font-medium hover:bg-dark-500"
+                                      className="flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-[13px] font-semibold text-emerald-500 hover:bg-emerald-500/10 transition-colors"
                                     >
-                                      <Code2 size={16} />
+                                      <Code2 size={15} />
                                       Get Version API
                                     </button>
                                   )}
-                                  <hr className="my-1 border-dark-400" />
+                                  <div className="my-1 border-t border-border/60" />
                                   <button
                                     onClick={() => {
                                       setDeleteConfirm(file)
                                       setActiveMenu(null)
                                     }}
-                                    className="flex items-center gap-2 w-full px-4 py-2 text-sm text-red-400 hover:bg-red-500/10 rounded-lg"
+                                    className="flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-[13px] font-medium text-red-500 hover:bg-red-500/10 transition-colors"
                                   >
-                                    <Trash2 size={16} />
+                                    <Trash2 size={15} />
                                     Move to Trash
                                   </button>
-                                </>
+                                </div>
                               ) : (
-                                <>
+                                <div className="space-y-0.5">
                                   <button
                                     onClick={() => {
                                       handleRestore(file)
                                       setActiveMenu(null)
                                     }}
-                                    className="flex items-center gap-2 w-full px-4 py-2 text-sm text-emerald-400 hover:bg-emerald-500/10"
+                                    className="flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-[13px] font-medium text-emerald-500 hover:bg-emerald-500/10 transition-colors"
                                   >
-                                    <RotateCcw size={16} />
+                                    <RotateCcw size={15} />
                                     Restore to My Files
                                   </button>
                                   <button
@@ -2347,12 +2365,12 @@ export default function FilesPage({ onViewVersions, initialViewMode = 'files' })
                                       setDeleteConfirm(file)
                                       setActiveMenu(null)
                                     }}
-                                    className="flex items-center gap-2 w-full px-4 py-2 text-sm text-red-400 hover:bg-red-500/10"
+                                    className="flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-[13px] font-medium text-red-500 hover:bg-red-500/10 transition-colors"
                                   >
-                                    <Trash2 size={16} />
+                                    <Trash2 size={15} />
                                     Delete Permanently
                                   </button>
-                                </>
+                                </div>
                               )}
                             </div>
                           )}
