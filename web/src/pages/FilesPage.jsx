@@ -146,6 +146,7 @@ export default function FilesPage({ onViewVersions, initialViewMode = 'files' })
   const [duplicatePrompt, setDuplicatePrompt] = useState(null)
   const [tagModalFile, setTagModalFile] = useState(null)
   const [infoModalFile, setInfoModalFile] = useState(null)
+  const [actionSheetFile, setActionSheetFile] = useState(null)
   const [blockedExtensions, setBlockedExtensions] = useState(DEFAULT_BLOCKED_EXTENSIONS)
 
   useEffect(() => {
@@ -180,7 +181,8 @@ export default function FilesPage({ onViewVersions, initialViewMode = 'files' })
   // Prevent background scrolling when any modal / confirmation popup is active
   const isAnyModalActive = Boolean(
     renameModal || shareModal || deleteConfirm || versionApiModalFile ||
-    previewModalFile || analyticsModalFile || folderCreateModal || bulkDeleteConfirm || moveModal
+    previewModalFile || analyticsModalFile || folderCreateModal || bulkDeleteConfirm || moveModal ||
+    infoModalFile || actionSheetFile || tagModalFile
   )
   useBodyScrollLock(isAnyModalActive)
 
@@ -196,6 +198,9 @@ export default function FilesPage({ onViewVersions, initialViewMode = 'files' })
         if (deleteConfirm) { setDeleteConfirm(null); return }
         if (bulkDeleteConfirm) { setBulkDeleteConfirm(false); return }
         if (moveModal) { setMoveModal(false); return }
+        if (infoModalFile) { setInfoModalFile(null); return }
+        if (actionSheetFile) { setActionSheetFile(null); return }
+        if (tagModalFile) { setTagModalFile(null); return }
         if (previewModalFile) { setPreviewModalFile(null); return }
         if (analyticsModalFile) { setAnalyticsModalFile(null); return }
         if (versionApiModalFile) { setVersionApiModalFile(null); return }
@@ -1481,6 +1486,36 @@ export default function FilesPage({ onViewVersions, initialViewMode = 'files' })
     setVersionApiModalFile(targetFile)
   }
 
+  async function handleDirectDownload(file) {
+    try {
+      let targetHash = file.unique_share_hash
+      if (!targetHash) {
+        targetHash = Date.now().toString(36) + Math.random().toString(36).substring(2, 8) + file.id.substring(0, 6)
+        const { error } = await supabase
+          .from('shared_files')
+          .update({ unique_share_hash: targetHash, sharing_status: 'public', modified_at: new Date().toISOString() })
+          .eq('id', file.id)
+        if (error) throw error
+        setFiles(prev => prev.map(f => (f.id === file.id ? { ...f, unique_share_hash: targetHash, sharing_status: 'public' } : f)))
+      } else if (file.sharing_status === 'private') {
+        toast.error('File is Private — make it Public in Share to download')
+        setShareModal(file)
+        return
+      }
+      const url = generateDirectDownloadUrl(targetHash, file.is_folder, file.file_size, true)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = file.is_folder ? `${file.file_name}.zip` : file.file_name
+      a.rel = 'noopener noreferrer'
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      toast.success(`Starting download: ${file.file_name}`)
+    } catch (err) {
+      toast.error(err.message || 'Failed to start download')
+    }
+  }
+
   function getIconComponent(file) {
     if (file.is_folder) return Folder
     const mimeType = file.mime_type
@@ -1839,75 +1874,48 @@ export default function FilesPage({ onViewVersions, initialViewMode = 'files' })
                   </div>
 
                   {/* Mobile Quick Actions */}
-                  <div className="flex items-center justify-end gap-1.5 mt-2.5 pt-2 border-t border-border/60">
+                  <div className="flex items-center justify-between gap-2 mt-2.5 pt-2 border-t border-border/60">
                     {viewMode === 'files' ? (
                       <>
-                        <button
-                          onClick={() => toggleStar(file)}
-                          className={`p-1.5 rounded-lg transition-colors ${file.is_starred ? 'text-amber-400 bg-amber-500/10' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}`}
-                          title={file.is_starred ? 'Unstar' : 'Star file'}
-                        >
-                          <Star size={14} className={file.is_starred ? 'fill-amber-400' : ''} />
-                        </button>
-                        <button
-                          onClick={() => setTagModalFile(file)}
-                          className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
-                          title="Set Label"
-                        >
-                          <Tag size={14} />
-                        </button>
-                        {!file.is_folder && (
+                        <div className="flex items-center gap-1">
                           <button
-                            onClick={() => setPreviewModalFile(file)}
-                            className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-muted/60 hover:bg-muted text-foreground flex items-center gap-1"
+                            onClick={() => setInfoModalFile(file)}
+                            className="p-1.5 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10"
+                            title="File Info"
                           >
-                            <Eye size={13} className="text-indigo-400" /> Preview
+                            <Info size={16} />
                           </button>
-                        )}
-                        <button
-                          onClick={() => setShareModal(file)}
-                          className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-primary/10 hover:bg-primary/20 text-primary flex items-center gap-1"
-                        >
-                          <Share2 size={13} /> Share
-                        </button>
-                        {!file.is_folder && (
                           <button
-                            onClick={() => {
-                              if (onViewVersions) onViewVersions(file.id)
-                              else navigate(`/dashboard/files/${file.id}/versions`)
-                            }}
-                            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
-                            title="Versions"
+                            onClick={() => toggleStar(file)}
+                            className={`p-1.5 rounded-lg transition-colors ${file.is_starred ? 'text-amber-400 bg-amber-500/10' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}`}
+                            title={file.is_starred ? 'Unstar' : 'Star file'}
                           >
-                            <History size={15} />
+                            <Star size={16} className={file.is_starred ? 'fill-amber-400' : ''} />
                           </button>
-                        )}
-                        {isApkFile(file) && (
                           <button
-                            onClick={() => handleOpenVersionApi(file)}
+                            onClick={() => handleDirectDownload(file)}
                             className="p-1.5 rounded-lg text-emerald-500 hover:bg-emerald-500/10"
-                            title="Get Version API"
+                            title="Download"
                           >
-                            <Code2 size={15} />
+                            <Download size={16} />
                           </button>
-                        )}
-                        <button
-                          onClick={() => {
-                            setRenameModal(file)
-                            setNewName(file.file_name.replace(/\.[^/.]+$/, ''))
-                          }}
-                          className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
-                          title="Rename"
-                        >
-                          <Pencil size={15} />
-                        </button>
-                        <button
-                          onClick={() => setDeleteConfirm(file)}
-                          className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/10"
-                          title="Move to Trash"
-                        >
-                          <Trash2 size={15} />
-                        </button>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            onClick={() => setActionSheetFile(file)}
+                            className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-primary/10 hover:bg-primary/20 text-primary flex items-center gap-1"
+                            title="Share, Versions & API"
+                          >
+                            <MoreVertical size={14} /> Actions
+                          </button>
+                          <button
+                            onClick={() => setDeleteConfirm(file)}
+                            className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/10"
+                            title="Move to Trash"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
                       </>
                     ) : (
                       <>
@@ -2004,7 +2012,7 @@ export default function FilesPage({ onViewVersions, initialViewMode = 'files' })
                         className="p-1.5 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
                         title="File Info"
                       >
-                        <Info size={15} />
+                        <Info size={16} />
                       </button>
                       <div className="flex items-center gap-1">
                         {viewMode === 'files' ? (
@@ -2014,68 +2022,28 @@ export default function FilesPage({ onViewVersions, initialViewMode = 'files' })
                               className={`p-1.5 rounded-lg transition-colors ${file.is_starred ? 'text-amber-400 bg-amber-500/10' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}`}
                               title={file.is_starred ? 'Unstar' : 'Star file'}
                             >
-                              <Star size={15} className={file.is_starred ? 'fill-amber-400' : ''} />
+                              <Star size={16} className={file.is_starred ? 'fill-amber-400' : ''} />
                             </button>
                             <button
-                              onClick={() => setTagModalFile(file)}
-                              className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                              title="Set Label"
+                              onClick={() => handleDirectDownload(file)}
+                              className="p-1.5 rounded-lg text-emerald-500 hover:bg-emerald-500/10 transition-colors"
+                              title="Download"
                             >
-                              <Tag size={15} />
+                              <Download size={16} />
                             </button>
                             <button
-                              onClick={() => setShareModal(file)}
+                              onClick={() => setActionSheetFile(file)}
                               className="p-1.5 rounded-lg text-primary hover:bg-primary/10 transition-colors"
-                              title="Share & Security Links"
+                              title="Share, Versions & Version API"
                             >
-                              <Share2 size={15} />
-                            </button>
-                            {!file.is_folder && (
-                              <>
-                                <button
-                                  onClick={() => setAnalyticsModalFile(file)}
-                                  className="p-1.5 rounded-lg text-emerald-500 hover:bg-emerald-500/10 transition-colors"
-                                  title="Analytics"
-                                >
-                                  <BarChart2 size={15} />
-                                </button>
-                                <button
-                                  onClick={() => {
-                                    if (onViewVersions) onViewVersions(file.id)
-                                    else navigate(`/dashboard/files/${file.id}/versions`)
-                                  }}
-                                  className="p-1.5 rounded-lg text-indigo-400 hover:bg-indigo-500/10 transition-colors"
-                                  title="Manage Versions"
-                                >
-                                  <History size={15} />
-                                </button>
-                                {isApkFile(file) && (
-                                  <button
-                                    onClick={() => handleOpenVersionApi(file)}
-                                    className="p-1.5 rounded-lg text-emerald-500 hover:bg-emerald-500/10 transition-colors"
-                                    title="Get Version API"
-                                  >
-                                    <Code2 size={15} />
-                                  </button>
-                                )}
-                              </>
-                            )}
-                            <button
-                              onClick={() => {
-                                setRenameModal(file)
-                                setNewName(file.file_name.replace(/\.[^/.]+$/, ''))
-                              }}
-                              className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                              title="Rename"
-                            >
-                              <Pencil size={15} />
+                              <MoreVertical size={16} />
                             </button>
                             <button
                               onClick={() => setDeleteConfirm(file)}
                               className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/10 transition-colors"
                               title="Move to Trash"
                             >
-                              <Trash2 size={15} />
+                              <Trash2 size={16} />
                             </button>
                           </>
                         ) : (
@@ -2800,6 +2768,127 @@ export default function FilesPage({ onViewVersions, initialViewMode = 'files' })
           </div>
         </Modal>
       )}
+      {/* File Actions Hub Modal (for Grid & Mobile) */}
+      {actionSheetFile && (
+        <Modal onClose={() => setActionSheetFile(null)}>
+          <div className="space-y-3">
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-border">
+              <div className="min-w-0">
+                <h3 className="font-semibold text-foreground text-base truncate">{actionSheetFile.file_name}</h3>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {actionSheetFile.is_folder
+                    ? 'Folder'
+                    : `${formatFileSize(actionSheetFile.file_size || 0)} • v${actionSheetFile.current_version_num || 1}`}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActionSheetFile(null)}
+                className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="space-y-1">
+              <button
+                onClick={() => {
+                  const target = actionSheetFile
+                  setActionSheetFile(null)
+                  setShareModal(target)
+                }}
+                className="flex items-center gap-3 w-full px-3.5 py-2.5 rounded-xl text-sm font-medium text-foreground hover:bg-muted transition-colors"
+              >
+                <Share2 size={16} className="text-primary" />
+                Share &amp; Security Links
+              </button>
+
+              {!actionSheetFile.is_folder && (
+                <button
+                  onClick={() => {
+                    const target = actionSheetFile
+                    setActionSheetFile(null)
+                    if (onViewVersions) onViewVersions(target.id)
+                    else navigate(`/dashboard/files/${target.id}/versions`)
+                  }}
+                  className="flex items-center gap-3 w-full px-3.5 py-2.5 rounded-xl text-sm font-medium text-foreground hover:bg-muted transition-colors"
+                >
+                  <History size={16} className="text-indigo-400" />
+                  Manage Versions
+                </button>
+              )}
+
+              {isApkFile(actionSheetFile) && (
+                <button
+                  onClick={() => {
+                    const target = actionSheetFile
+                    setActionSheetFile(null)
+                    handleOpenVersionApi(target)
+                  }}
+                  className="flex items-center gap-3 w-full px-3.5 py-2.5 rounded-xl text-sm font-semibold text-emerald-500 hover:bg-emerald-500/10 transition-colors"
+                >
+                  <Code2 size={16} />
+                  Get Version API
+                </button>
+              )}
+
+              {!actionSheetFile.is_folder && (
+                <button
+                  onClick={() => {
+                    const target = actionSheetFile
+                    setActionSheetFile(null)
+                    setPreviewModalFile(target)
+                  }}
+                  className="flex items-center gap-3 w-full px-3.5 py-2.5 rounded-xl text-sm font-medium text-foreground hover:bg-muted transition-colors"
+                >
+                  <Eye size={16} className="text-indigo-400" />
+                  Preview File
+                </button>
+              )}
+
+              {!actionSheetFile.is_folder && (
+                <button
+                  onClick={() => {
+                    const target = actionSheetFile
+                    setActionSheetFile(null)
+                    setAnalyticsModalFile(target)
+                  }}
+                  className="flex items-center gap-3 w-full px-3.5 py-2.5 rounded-xl text-sm font-medium text-foreground hover:bg-muted transition-colors"
+                >
+                  <BarChart2 size={16} className="text-emerald-400" />
+                  View Analytics
+                </button>
+              )}
+
+              <button
+                onClick={() => {
+                  const target = actionSheetFile
+                  setActionSheetFile(null)
+                  setTagModalFile(target)
+                }}
+                className="flex items-center gap-3 w-full px-3.5 py-2.5 rounded-xl text-sm font-medium text-foreground hover:bg-muted transition-colors"
+              >
+                <Tag size={16} className="text-sky-400" />
+                Set Label / Tag
+              </button>
+
+              <button
+                onClick={() => {
+                  const target = actionSheetFile
+                  setActionSheetFile(null)
+                  setRenameModal(target)
+                  setNewName(target.file_name.replace(/\.[^/.]+$/, ''))
+                }}
+                className="flex items-center gap-3 w-full px-3.5 py-2.5 rounded-xl text-sm font-medium text-foreground hover:bg-muted transition-colors"
+              >
+                <Pencil size={16} className="text-muted-foreground" />
+                Rename
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
       {/* File Info Modal */}
       {infoModalFile && (
         <Modal onClose={() => setInfoModalFile(null)}>
