@@ -175,6 +175,7 @@ export default function FilesPage({ onViewVersions, initialViewMode = 'files' })
   const searchInputRef = useRef(null)
   const [isDragging, setIsDragging] = useState(false)
   const dragCounterRef = useRef(0)
+  const menuLeaveTimerRef = useRef(null)
 
   // Prevent background scrolling when any modal / confirmation popup is active
   const isAnyModalActive = Boolean(
@@ -2173,10 +2174,23 @@ export default function FilesPage({ onViewVersions, initialViewMode = 'files' })
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        <div className="relative">
+                        <div
+                          className="relative"
+                          onMouseEnter={() => {
+                            if (menuLeaveTimerRef.current) clearTimeout(menuLeaveTimerRef.current)
+                          }}
+                          onMouseLeave={() => {
+                            if (activeMenu === file.id) {
+                              menuLeaveTimerRef.current = setTimeout(() => {
+                                setActiveMenu(null)
+                              }, 150)
+                            }
+                          }}
+                        >
                           <button
                             onClick={(e) => {
                               e.stopPropagation()
+                              if (menuLeaveTimerRef.current) clearTimeout(menuLeaveTimerRef.current)
                               if (activeMenu === file.id) {
                                 setActiveMenu(null)
                               } else {
@@ -2185,8 +2199,8 @@ export default function FilesPage({ onViewVersions, initialViewMode = 'files' })
                                 const openUp = spaceBelow < 340
                                 setMenuPosition({
                                   openUp,
-                                  top: openUp ? undefined : Math.round(rect.bottom + 6),
-                                  bottom: openUp ? Math.round(window.innerHeight - rect.top + 6) : undefined,
+                                  top: openUp ? undefined : Math.round(rect.bottom + 4),
+                                  bottom: openUp ? Math.round(window.innerHeight - rect.top + 4) : undefined,
                                   right: Math.max(12, Math.round(window.innerWidth - rect.right)),
                                 })
                                 setActiveMenu(file.id)
@@ -2204,6 +2218,14 @@ export default function FilesPage({ onViewVersions, initialViewMode = 'files' })
                             <div
                               ref={menuRef}
                               onClick={(e) => e.stopPropagation()}
+                              onMouseEnter={() => {
+                                if (menuLeaveTimerRef.current) clearTimeout(menuLeaveTimerRef.current)
+                              }}
+                              onMouseLeave={() => {
+                                menuLeaveTimerRef.current = setTimeout(() => {
+                                  setActiveMenu(null)
+                                }, 150)
+                              }}
                               style={{
                                 top: menuPosition.top,
                                 bottom: menuPosition.bottom,
