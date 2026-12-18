@@ -8,7 +8,7 @@ import {
   Cloud, Shield, Link2, ArrowRight, AlertTriangle, 
   LogIn, UserCheck, HardDrive, Share2, Layers, CheckCircle2,
   User, Phone, Mail, FileText, Activity, Database, Copy, Plus, Folder,
-  Smartphone, Zap, Lock, Globe, Star, TrendingUp, Menu, X
+  Smartphone, Zap, Lock, Globe, Star, TrendingUp, Menu, X, Bell
 } from 'lucide-react'
 
 const COUNTRIES = [
@@ -349,132 +349,118 @@ export default function LandingPage() {
       </header>
 
       {/* ─── HERO SECTION ────────────────────────────────── */}
-      <section className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-28 pb-20 lg:pt-36 lg:pb-28 w-full">
-        <div className="grid lg:grid-cols-12 gap-12 lg:gap-8 items-start">
+      <section className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-28 pb-20 lg:pt-36 lg:pb-24 w-full">
+        <div className="grid lg:grid-cols-12 gap-12 lg:gap-10 items-center">
 
           {/* Left: Content */}
-          <div className="lg:col-span-6 space-y-8 text-center lg:text-left">
+          <div className="lg:col-span-6 space-y-7 text-center lg:text-left">
 
-            {/* Badge */}
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 border border-indigo-500/25 text-indigo-300 rounded-full text-[10px] sm:text-xs font-semibold uppercase tracking-wider sm:tracking-widest animate-fade-in-up max-w-full">
+            {/* Live Badge */}
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-primary/10 border border-primary/25 text-primary rounded-full text-[11px] font-semibold uppercase tracking-wider animate-fade-in-up">
               <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-indigo-400" />
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-primary" />
               </span>
-              Developer File Distribution
+              Zero-Egress Cloud Distribution • B2 &amp; R2
             </div>
 
             {/* Headline */}
             <div className="animate-fade-in-up animation-delay-100">
-              <h1 className="text-4xl sm:text-5xl lg:text-[3.4rem] font-extrabold text-white tracking-tight leading-[1.08] font-['Space_Grotesk']">
-                Host software builds on{' '}
-                <span className="bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400">
-                  Google Drive.
+              <h1 className="text-4xl sm:text-5xl lg:text-[3.35rem] font-extrabold text-foreground tracking-tight leading-[1.08] font-['Space_Grotesk']">
+                Distribute builds on{' '}
+                <span className="bg-clip-text text-transparent bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500">
+                  B2 &amp; Cloudflare R2.
                 </span>
                 <br />
-                Without the speed limits.
+                At full Edge speed.
               </h1>
-              <p className="mt-5 text-base sm:text-lg text-slate-400 max-w-lg mx-auto lg:mx-0 leading-relaxed">
-                Google Drive is great, but sharing raw links is a pain. Users get virus warnings, throttled speeds, and annoying login screens. <span className="text-white font-medium">NeoFiles</span> turns your Drive folders into clean, direct download pages. Perfect for APKs, software builds, and assets.
+              <p className="mt-5 text-base sm:text-lg text-muted-foreground max-w-lg mx-auto lg:mx-0 leading-relaxed">
+                Connect your own <span className="text-foreground font-semibold">Backblaze B2</span> or <span className="text-foreground font-semibold">Cloudflare R2</span> bucket (10 GB free) and get branded download pages, PIN &amp; expiry links, APK Version APIs, and instant Discord/Telegram download alerts.
               </p>
             </div>
-
-
 
             {/* Android Download Button */}
             <div className="animate-fade-in-up animation-delay-300 max-w-lg mx-auto lg:mx-0">
               <a
                 href="https://neofilestransfer.site/download/137c0037e239"
                 rel="noopener noreferrer"
-                className="relative flex items-center justify-between gap-4 w-full px-5 py-4 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-2xl font-semibold overflow-hidden"
+                className="relative flex items-center justify-between gap-4 w-full px-5 py-4 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-2xl font-semibold overflow-hidden shadow-lg shadow-emerald-600/20 transition-all duration-300 hover:-translate-y-0.5"
               >
-                {/* Pulse rings */}
                 <span className="absolute -left-2 -top-2 w-14 h-14 rounded-full bg-emerald-400/20 animate-ping" />
-                <span className="absolute -left-1 -top-1 w-10 h-10 rounded-full bg-emerald-400/10" />
-                {/* Shield shine sweep */}
                 <span className="animate-btn-shine absolute top-0 left-0 w-16 h-full bg-gradient-to-r from-transparent via-white/25 to-transparent pointer-events-none z-20" />
 
                 <div className="flex items-center gap-3 relative z-10">
-                  {/* Android Head — Line/Outline Style */}
-                  <div className="w-12 h-12 bg-white/10 border border-white/15 rounded-xl flex items-center justify-center flex-shrink-0">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#3DDC84" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="w-8 h-8">
-                      {/* Antennas */}
+                  <div className="w-12 h-12 bg-white/15 border border-white/20 rounded-xl flex items-center justify-center flex-shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#3DDC84" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="w-7 h-7">
                       <line x1="8.5" y1="4.5" x2="6" y2="2" />
                       <line x1="15.5" y1="4.5" x2="18" y2="2" />
-                      {/* Head dome */}
                       <path d="M5 11a7 7 0 0 1 14 0v4a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" />
-                      {/* Eyes */}
                       <circle cx="9.5" cy="11" r="0.8" fill="#3DDC84" stroke="none" />
                       <circle cx="14.5" cy="11" r="0.8" fill="#3DDC84" stroke="none" />
                     </svg>
                   </div>
                   <div className="text-left">
-                    <p className="text-[10px] text-emerald-200 font-medium uppercase tracking-widest leading-none mb-0.5">Download for</p>
+                    <p className="text-[10px] text-emerald-100 font-medium uppercase tracking-widest leading-none mb-1">Download for</p>
                     <p className="text-base font-bold font-['Space_Grotesk'] leading-none">Android App</p>
                   </div>
                 </div>
 
                 <div className="relative z-10 flex items-center gap-2">
-                  <span className="px-2.5 py-1 bg-white/15 border border-white/20 rounded-lg text-[10px] font-bold text-emerald-100 uppercase tracking-wider">Free Download</span>
-                  <ArrowRight size={16} className="text-emerald-200" />
+                  <span className="px-2.5 py-1 bg-white/15 border border-white/20 rounded-lg text-[10px] font-bold text-emerald-50 uppercase tracking-wider">Free APK</span>
+                  <ArrowRight size={16} className="text-emerald-100" />
                 </div>
               </a>
             </div>
 
             {/* Stats row */}
-            <div className="flex flex-wrap gap-4 sm:gap-6 justify-center lg:justify-start animate-fade-in-up animation-delay-300 pt-1">
+            <div className="flex flex-wrap gap-6 justify-center lg:justify-start animate-fade-in-up animation-delay-300 pt-1">
               {[
-                { val: 'No Limits', label: 'Your Own Drive Storage', color: 'text-emerald-400' },
-                { val: 'Direct Stream', label: 'Bypass Warning Screens', color: 'text-indigo-400' },
-                { val: 'Instant', label: 'Access Approvals', color: 'text-purple-400' },
+                { val: '10 GB Free', label: 'Your Own B2 or R2 Bucket', color: 'text-emerald-500' },
+                { val: '$0 Egress', label: 'Cloudflare Edge Streaming', color: 'text-indigo-500' },
+                { val: 'Instant', label: 'Google Sign Up & Sync', color: 'text-purple-500' },
               ].map((s, i) => (
                 <div key={i} className="text-center lg:text-left">
                   <p className={`text-lg font-black font-['Space_Grotesk'] ${s.color}`}>{s.val}</p>
-                  <p className="text-[10px] text-slate-500 font-medium leading-tight">{s.label}</p>
+                  <p className="text-[11px] text-muted-foreground font-medium leading-tight">{s.label}</p>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Right: Registration Card */}
+          {/* Right: Instant Console Card */}
           <div id="register" className="lg:col-span-6 relative flex justify-center lg:justify-end animate-fade-in-up animation-delay-300">
             <div className="relative w-full max-w-md">
+              <div className="absolute -inset-4 bg-gradient-to-tr from-indigo-500/20 via-purple-500/15 to-pink-500/10 rounded-3xl filter blur-2xl opacity-90 pointer-events-none" />
 
-              {/* Glow */}
-              <div className="absolute -inset-4 bg-gradient-to-tr from-indigo-500/15 via-purple-500/10 to-pink-500/5 rounded-3xl filter blur-2xl opacity-90 pointer-events-none" />
-
-              {/* Card */}
-              <div className="relative bg-card/95 backdrop-blur-3xl border border-border shadow-2xl p-6 sm:p-8 rounded-2xl space-y-6 z-10 w-full">
-                <div className="space-y-2">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-primary/10 border border-primary/20 rounded-xl flex items-center justify-center">
-                      <UserCheck size={20} className="text-primary" />
-                    </div>
-                    <div>
-                      <h3 className="text-xl font-bold text-foreground font-['Space_Grotesk']">Instant Console Access</h3>
-                      <p className="text-xs text-muted-foreground">Sign up &amp; start in seconds — no admin wait</p>
-                    </div>
+              <div className="relative bg-card/95 backdrop-blur-3xl border border-border shadow-2xl p-6 sm:p-8 rounded-3xl space-y-6 z-10 w-full">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-11 h-11 bg-primary/10 border border-primary/20 rounded-2xl flex items-center justify-center">
+                    <UserCheck size={22} className="text-primary" />
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-bold text-foreground font-['Space_Grotesk']">Instant Console Access</h3>
+                    <p className="text-xs text-muted-foreground">Sign up &amp; start in seconds — zero waiting</p>
                   </div>
                 </div>
 
-                <div className="space-y-3 text-xs text-foreground/90">
-                  <div className="flex items-center gap-2.5 p-3 rounded-xl bg-muted/60 border border-border">
-                    <CheckCircle2 size={15} className="text-emerald-500 shrink-0" />
-                    <span>Connect your own <strong>Backblaze B2</strong> or <strong>Cloudflare R2</strong> (10 GB free)</span>
+                <div className="space-y-2.5 text-xs text-foreground/90">
+                  <div className="flex items-center gap-3 p-3 rounded-xl bg-muted/60 border border-border transition-colors hover:bg-muted">
+                    <CheckCircle2 size={16} className="text-emerald-500 shrink-0" />
+                    <span>Bring your own <strong>Backblaze B2</strong> or <strong>Cloudflare R2</strong> &amp; migrate anytime</span>
                   </div>
-                  <div className="flex items-center gap-2.5 p-3 rounded-xl bg-muted/60 border border-border">
-                    <CheckCircle2 size={15} className="text-emerald-500 shrink-0" />
-                    <span>Ultra-fast zero-egress Cloudflare Edge share links &amp; APK Version API</span>
+                  <div className="flex items-center gap-3 p-3 rounded-xl bg-muted/60 border border-border transition-colors hover:bg-muted">
+                    <CheckCircle2 size={16} className="text-emerald-500 shrink-0" />
+                    <span>PIN-locked links, expiry limits, Release Notes &amp; APK Version API</span>
                   </div>
-                  <div className="flex items-center gap-2.5 p-3 rounded-xl bg-muted/60 border border-border">
-                    <CheckCircle2 size={15} className="text-emerald-500 shrink-0" />
-                    <span>Instant Google Sign Up / Sign In — zero SMTP or OTP delays</span>
+                  <div className="flex items-center gap-3 p-3 rounded-xl bg-muted/60 border border-border transition-colors hover:bg-muted">
+                    <CheckCircle2 size={16} className="text-emerald-500 shrink-0" />
+                    <span>Synced Web + Android apps with multi-device session control</span>
                   </div>
                 </div>
 
                 <Link
                   to="/login"
-                  className="w-full inline-flex items-center justify-center gap-2.5 py-3.5 px-5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-semibold text-sm shadow-lg shadow-indigo-500/25 transition-all"
+                  className="w-full inline-flex items-center justify-center gap-2.5 py-3.5 px-5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-semibold text-sm shadow-lg shadow-indigo-500/25 transition-all duration-200 hover:-translate-y-0.5"
                 >
                   <LogIn size={17} />
                   Sign Up / Sign In with Google
@@ -488,77 +474,70 @@ export default function LandingPage() {
       </section>
 
       {/* ─── HOW IT WORKS SECTION ────────────────────────── */}
-      <section id="how-it-works" className="relative z-10 py-24 border-b border-white/[0.04]">
+      <section id="how-it-works" className="relative z-10 py-20 sm:py-24 border-y border-border/70">
         <div className="absolute inset-0 bg-gradient-to-b from-muted/30 to-transparent pointer-events-none" />
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6">
 
-          {/* Heading */}
-          <div className="text-center max-w-2xl mx-auto mb-16 space-y-3 animate-fade-in-up">
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 rounded-full text-xs font-semibold uppercase tracking-widest mb-2">
-              <Zap size={11} className="fill-indigo-400" />
-              How it works under the hood
+          <div className="text-center max-w-2xl mx-auto mb-14 space-y-3 animate-fade-in-up">
+            <div className="inline-flex items-center gap-2 px-3 py-1 bg-indigo-500/10 border border-indigo-500/20 text-indigo-500 rounded-full text-xs font-semibold uppercase tracking-widest mb-1">
+              <Zap size={12} className="fill-indigo-500" />
+              3-Step Workflow
             </div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-white font-['Space_Grotesk'] leading-tight">
-              Simple and Straightforward
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-foreground font-['Space_Grotesk'] leading-tight">
+              From Bucket to Share Link in Seconds
             </h2>
-            <p className="text-sm text-slate-400 max-w-lg mx-auto leading-relaxed">
-              Connect your folder, get clean download links, and manage access in one place.
+            <p className="text-sm sm:text-base text-muted-foreground max-w-lg mx-auto leading-relaxed">
+              Connect your own S3-compatible storage, upload with version tracking, and share anywhere.
             </p>
           </div>
 
-          {/* Steps */}
           <div className="grid md:grid-cols-3 gap-6 relative">
-            {/* Connector line desktop */}
             <div className="hidden md:block absolute top-12 left-[33%] right-[33%] h-px bg-gradient-to-r from-indigo-500/40 via-purple-500/40 to-pink-500/40 z-0" />
 
             {[
               {
                 step: '01',
-                icon: <HardDrive size={28} />,
+                icon: <HardDrive size={26} />,
                 title: 'Connect B2 or R2 Storage',
-                desc: 'Connect your own Backblaze B2 or Cloudflare R2 bucket (10 GB free). You keep 100% ownership and can migrate anytime.',
+                desc: 'Link your own Backblaze B2 (no card) or Cloudflare R2 (zero egress) bucket. Migrate between B2 & R2 anytime with one click.',
                 color: 'from-indigo-500 to-cyan-500',
                 iconBg: 'bg-indigo-500/10 border-indigo-500/25 text-indigo-500',
-                glow: 'hover:border-indigo-500/30',
+                glow: 'hover:border-indigo-500/40',
               },
               {
                 step: '02',
-                icon: <Link2 size={28} />,
-                title: 'Get Clean Share Links',
-                desc: 'Generate a beautiful download page with PIN protection, expiry, or a direct streaming URL to embed anywhere.',
+                icon: <Link2 size={26} />,
+                title: 'Upload & Brand Your Links',
+                desc: 'Drag & drop, Ctrl+V paste screenshots, tag files, and add App Name + collapsible Release Notes with PIN or expiry protection.',
                 color: 'from-purple-500 to-pink-500',
                 iconBg: 'bg-purple-500/10 border-purple-500/25 text-purple-500',
-                glow: 'hover:border-purple-500/30',
+                glow: 'hover:border-purple-500/40',
               },
               {
                 step: '03',
-                icon: <Zap size={28} />,
-                title: 'Zero-Egress Edge Speed',
-                desc: 'Files stream directly through Cloudflare Edge at full speed with zero bandwidth fees and real-time download alerts.',
+                icon: <Bell size={26} />,
+                title: 'Edge Delivery & Live Alerts',
+                desc: 'Stream at full Cloudflare Edge speed with instant Discord or Telegram webhook notifications on every download.',
                 color: 'from-pink-500 to-amber-500',
                 iconBg: 'bg-pink-500/10 border-pink-500/25 text-pink-500',
-                glow: 'hover:border-pink-500/30',
+                glow: 'hover:border-pink-500/40',
               },
             ].map((item, i) => (
               <div
                 key={i}
-                className={`relative z-10 bg-card/90 backdrop-blur-xl border border-border rounded-2xl p-8 space-y-5 hover:bg-muted/60 transition-all duration-300 hover:-translate-y-1 group overflow-hidden shadow-sm ${item.glow}`}
+                className={`relative z-10 bg-card/90 backdrop-blur-xl border border-border rounded-2xl p-7 space-y-5 hover:bg-muted/50 transition-all duration-300 hover:-translate-y-1.5 group overflow-hidden shadow-sm ${item.glow}`}
               >
-                {/* Top gradient bar */}
                 <div className={`absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r ${item.color} opacity-0 group-hover:opacity-100 transition-opacity duration-300`} />
 
-                {/* Step number */}
                 <div className="flex items-center gap-3">
                   <span className={`text-xs font-black font-mono tracking-widest bg-gradient-to-r ${item.color} bg-clip-text text-transparent`}>{item.step}</span>
                   <div className="flex-1 h-px bg-border" />
                 </div>
 
-                {/* Icon */}
-                <div className={`w-14 h-14 ${item.iconBg} border rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300`}>
+                <div className={`w-13 h-13 w-14 h-14 ${item.iconBg} border rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300`}>
                   {item.icon}
                 </div>
 
-                {/* Content */}
                 <div className="space-y-2">
                   <h3 className="text-lg font-bold text-foreground font-['Space_Grotesk']">{item.title}</h3>
                   <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
@@ -570,21 +549,20 @@ export default function LandingPage() {
       </section>
 
       {/* ─── FEATURES SECTION ────────────────────────────── */}
-      <section id="features" className="relative z-10 py-28 border-y border-border">
-        {/* Background tint */}
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-muted/40 to-transparent pointer-events-none" />
+      <section id="features" className="relative z-10 py-24 border-b border-border/70">
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-muted/30 to-transparent pointer-events-none" />
 
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="text-center max-w-2xl mx-auto mb-16 space-y-3 animate-fade-in-up">
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-purple-500/10 border border-purple-500/20 text-purple-400 rounded-full text-xs font-semibold uppercase tracking-widest mb-2">
-              <Star size={11} className="fill-purple-400" />
-              Built to solve real problems
+          <div className="text-center max-w-2xl mx-auto mb-14 space-y-3 animate-fade-in-up">
+            <div className="inline-flex items-center gap-2 px-3 py-1 bg-purple-500/10 border border-purple-500/20 text-purple-500 rounded-full text-xs font-semibold uppercase tracking-widest mb-1">
+              <Star size={12} className="fill-purple-500" />
+              Everything Included
             </div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-white font-['Space_Grotesk'] leading-tight">
-              Why we built NeoFiles
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-foreground font-['Space_Grotesk'] leading-tight">
+              Built for Modern File &amp; App Distribution
             </h2>
-            <p className="text-sm text-slate-400 max-w-lg mx-auto leading-relaxed">
-              We got tired of the usual cloud storage headaches. Here is how NeoFiles makes distributing software builds painless.
+            <p className="text-sm sm:text-base text-muted-foreground max-w-lg mx-auto leading-relaxed">
+              Every tool you need to host, version, protect, and track your builds across Web &amp; Android.
             </p>
           </div>
 
@@ -593,66 +571,64 @@ export default function LandingPage() {
               {
                 num: '01',
                 icon: <HardDrive size={22} />,
-                title: 'Your Own B2 or R2 Bucket',
-                desc: 'Connect your own Backblaze B2 or Cloudflare R2 bucket (10 GB free) and keep 100% ownership of your data.',
+                title: 'Backblaze B2 & Cloudflare R2',
+                desc: 'Connect your own B2 or R2 bucket (10 GB free), monitor live quota in your sidebar, and migrate buckets seamlessly.',
                 gradient: 'from-indigo-500 to-cyan-400',
-                glow: 'group-hover:border-indigo-500/30',
-                iconBg: 'bg-indigo-500/10 border-indigo-500/20 text-indigo-400',
+                glow: 'group-hover:border-indigo-500/40',
+                iconBg: 'bg-indigo-500/10 border-indigo-500/20 text-indigo-500',
               },
               {
                 num: '02',
-                icon: <Folder size={22} />,
-                title: 'ZIP folders on the fly',
-                desc: 'Got a directory of assets? NeoFiles bundles and downloads nested folders as compressed ZIP archives on-demand.',
-                gradient: 'from-purple-500 to-pink-400',
-                glow: 'group-hover:border-purple-500/30',
-                iconBg: 'bg-purple-500/10 border-purple-500/20 text-purple-400',
+                icon: <Layers size={22} />,
+                title: 'Smart Versioning & Duplicate Check',
+                desc: 'Re-uploading the same filename prompts to push v2 without breaking your share link or APK Version API endpoint.',
+                gradient: 'from-emerald-500 to-teal-400',
+                glow: 'group-hover:border-emerald-500/40',
+                iconBg: 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500',
               },
               {
                 num: '03',
-                icon: <Link2 size={22} />,
-                title: 'Portal or Direct Stream API',
-                desc: 'Send users to a beautifully styled download page with a progress bar, or stream the bytes directly via a raw API URL in your own code.',
-                gradient: 'from-cyan-500 to-indigo-400',
-                glow: 'group-hover:border-cyan-500/30',
-                iconBg: 'bg-cyan-500/10 border-cyan-500/20 text-cyan-400',
+                icon: <Lock size={22} />,
+                title: 'PIN, Expiry & Download Limits',
+                desc: 'Create custom protected links with 4-digit PINs, expiration timers, one-time links, or max download caps.',
+                gradient: 'from-purple-500 to-pink-400',
+                glow: 'group-hover:border-purple-500/40',
+                iconBg: 'bg-purple-500/10 border-purple-500/20 text-purple-500',
               },
               {
                 num: '04',
-                icon: <Layers size={22} />,
-                title: 'Clean version tracking',
-                desc: 'Upload new builds without changing your share links. NeoFiles automatically redirects users to the latest file version while keeping storage tidy.',
-                gradient: 'from-emerald-500 to-teal-400',
-                glow: 'group-hover:border-emerald-500/30',
-                iconBg: 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400',
+                icon: <Folder size={22} />,
+                title: 'On-Demand Folder ZIP & Grid View',
+                desc: 'Browse in List or Grid view, star important files, filter by Beta/Release tags, and stream folders as instant ZIPs.',
+                gradient: 'from-cyan-500 to-indigo-400',
+                glow: 'group-hover:border-cyan-500/40',
+                iconBg: 'bg-cyan-500/10 border-cyan-500/20 text-cyan-500',
               },
               {
                 num: '05',
-                icon: <Shield size={22} />,
-                title: 'Instant Access Controls',
-                desc: 'Approve, suspend, or block specific users from downloading your files. Changes take effect instantly to protect your builds.',
+                icon: <Bell size={22} />,
+                title: 'Discord & Telegram Alerts',
+                desc: 'Get real-time webhook notifications on Discord or Telegram with device & browser details whenever a file is downloaded.',
                 gradient: 'from-pink-500 to-purple-400',
-                glow: 'group-hover:border-pink-500/30',
-                iconBg: 'bg-pink-500/10 border-pink-500/20 text-pink-400',
+                glow: 'group-hover:border-pink-500/40',
+                iconBg: 'bg-pink-500/10 border-pink-500/20 text-pink-500',
               },
               {
                 num: '06',
-                icon: <Activity size={22} />,
-                title: 'Bypass rate limits',
-                desc: 'Stream files directly through Cloudflare Edge with zero bandwidth fees and full-speed downloads on any device.',
+                icon: <Smartphone size={22} />,
+                title: 'Web + Android App in Sync',
+                desc: 'Manage uploads, Recycle Bin, notifications, and active devices across both Website and Android with zero idle logout.',
                 gradient: 'from-amber-500 to-orange-400',
-                glow: 'group-hover:border-amber-500/30',
-                iconBg: 'bg-amber-500/10 border-amber-500/20 text-amber-400',
+                glow: 'group-hover:border-amber-500/40',
+                iconBg: 'bg-amber-500/10 border-amber-500/20 text-amber-500',
               },
             ].map((card, i) => (
               <div
                 key={i}
-                className={`relative bg-card/90 backdrop-blur-xl border border-border p-7 rounded-2xl space-y-4 hover:bg-muted/60 transition-all duration-300 group hover:-translate-y-1 overflow-hidden shadow-sm animate-fade-in-up ${card.glow}`}
+                className={`relative bg-card/90 backdrop-blur-xl border border-border p-7 rounded-2xl space-y-4 hover:bg-muted/50 transition-all duration-300 group hover:-translate-y-1.5 overflow-hidden shadow-sm animate-fade-in-up ${card.glow}`}
                 style={{ animationDelay: `${i * 80}ms` }}
               >
-                {/* Top gradient bar */}
                 <div className={`absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r ${card.gradient} opacity-0 group-hover:opacity-100 transition-opacity duration-300`} />
-                {/* Number watermark */}
                 <span className="absolute top-4 right-5 text-5xl font-black text-muted-foreground/15 font-['Space_Grotesk'] select-none">{card.num}</span>
 
                 <div className={`w-11 h-11 ${card.iconBg} border rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300`}>
@@ -667,45 +643,42 @@ export default function LandingPage() {
       </section>
 
       {/* ─── SECURITY SECTION ────────────────────────────── */}
-      <section id="security" className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-28">
-        <div className="relative bg-card/90 border border-border rounded-3xl overflow-hidden shadow-lg animate-fade-in-up animation-delay-500">
-          {/* Background glow */}
-          <div className="absolute top-0 right-0 w-[500px] h-[400px] bg-indigo-500/8 rounded-full blur-[120px] pointer-events-none" />
-          <div className="absolute bottom-0 left-0 w-[300px] h-[300px] bg-purple-500/5 rounded-full blur-[100px] pointer-events-none" />
+      <section id="security" className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-24">
+        <div className="relative bg-card/95 border border-border rounded-3xl overflow-hidden shadow-xl animate-fade-in-up">
+          <div className="absolute top-0 right-0 w-[450px] h-[350px] bg-indigo-500/10 rounded-full blur-[120px] pointer-events-none" />
+          <div className="absolute bottom-0 left-0 w-[300px] h-[300px] bg-emerald-500/10 rounded-full blur-[100px] pointer-events-none" />
 
           <div className="relative z-10 p-8 sm:p-12">
-            {/* Top Label */}
             <div className="flex flex-col lg:flex-row gap-12 items-start lg:items-center justify-between">
               <div className="space-y-6 max-w-xl">
-                <div className="inline-flex items-center gap-2 px-3 py-1 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-full text-xs font-semibold uppercase tracking-widest">
-                  <Shield size={11} className="animate-pulse" />
+                <div className="inline-flex items-center gap-2 px-3 py-1 bg-emerald-500/10 border border-emerald-500/25 text-emerald-500 rounded-full text-xs font-semibold uppercase tracking-widest">
+                  <Shield size={12} className="animate-pulse" />
                   Secure by design
                 </div>
 
                 <h3 className="text-3xl sm:text-4xl font-bold text-foreground font-['Space_Grotesk'] leading-tight">
-                  Rest easy knowing your{' '}
-                  <span className="bg-clip-text text-transparent bg-gradient-to-r from-emerald-400 to-cyan-400">
-                    files are protected
+                  Total control over{' '}
+                  <span className="bg-clip-text text-transparent bg-gradient-to-r from-emerald-500 to-cyan-500">
+                    your files &amp; sessions
                   </span>
                 </h3>
 
-                <p className="text-slate-400 text-sm sm:text-base leading-relaxed">
-                  NeoFiles is built on security best practices. Using Supabase Row-Level Security and short-lived tokens, we ensure that only authorized users can access your files. No leaks, no backdoors.
+                <p className="text-muted-foreground text-sm sm:text-base leading-relaxed">
+                  Powered by Supabase Row-Level Security and Cloudflare Edge Workers. Your bucket keys stay protected server-side, and you can view or log out any Web or Android session remotely.
                 </p>
 
-                {/* Security checks */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {[
                     'Strict Row Level Security (RLS)',
-                    'Secure user authentication',
-                    'No permanent access keys',
-                    'Direct-encrypted streams',
-                    'Real-time access logs',
-                    'Files stay in your Google Drive',
+                    'Google OAuth Instant Access',
+                    'Multi-Device Session Control',
+                    'PIN & Expiry Share Links',
+                    'Encrypted TLS Streams',
+                    '100% Bucket Ownership (B2 / R2)',
                   ].map((item, i) => (
-                    <div key={i} className="flex items-center gap-2.5 text-sm text-slate-300">
-                      <div className="w-5 h-5 bg-emerald-500/10 border border-emerald-500/20 rounded-full flex items-center justify-center flex-shrink-0">
-                        <CheckCircle2 size={12} className="text-emerald-400" />
+                    <div key={i} className="flex items-center gap-2.5 text-sm text-foreground/90">
+                      <div className="w-5 h-5 bg-emerald-500/10 border border-emerald-500/25 rounded-full flex items-center justify-center flex-shrink-0">
+                        <CheckCircle2 size={12} className="text-emerald-500" />
                       </div>
                       {item}
                     </div>
@@ -714,50 +687,42 @@ export default function LandingPage() {
               </div>
 
               {/* Terminal-style code block */}
-              <div className="w-full lg:w-auto lg:flex-shrink-0 lg:min-w-[340px] overflow-x-auto">
-                <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-lg">
-                  {/* Terminal header */}
-                  <div className="flex items-center gap-2 px-4 py-3 border-b border-border bg-muted/60">
-                    <div className="w-3 h-3 rounded-full bg-red-500/70" />
-                    <div className="w-3 h-3 rounded-full bg-amber-500/70" />
-                    <div className="w-3 h-3 rounded-full bg-emerald-500/70" />
-                    <span className="ml-2 text-[10px] text-slate-500 font-mono">security_policy.sql</span>
+              <div className="w-full lg:w-auto lg:flex-shrink-0 lg:min-w-[350px] overflow-x-auto">
+                <div className="bg-[#0B1120] text-slate-200 border border-border rounded-2xl overflow-hidden shadow-lg">
+                  <div className="flex items-center gap-2 px-4 py-3 border-b border-white/10 bg-white/5">
+                    <div className="w-3 h-3 rounded-full bg-red-500/80" />
+                    <div className="w-3 h-3 rounded-full bg-amber-500/80" />
+                    <div className="w-3 h-3 rounded-full bg-emerald-500/80" />
+                    <span className="ml-2 text-[10px] text-slate-400 font-mono">user_sessions_rls.sql</span>
                   </div>
-                  {/* Code */}
                   <div className="p-5 font-mono text-[11px] leading-relaxed space-y-1">
-                    <p><span className="text-purple-400">CREATE</span> <span className="text-indigo-400">POLICY</span> <span className="text-emerald-300">"verified_users_only"</span></p>
-                    <p className="pl-4"><span className="text-purple-400">ON</span> <span className="text-cyan-300">storage.files</span></p>
-                    <p className="pl-4"><span className="text-purple-400">FOR ALL TO</span> <span className="text-amber-300">authenticated</span></p>
-                    <p className="pl-4"><span className="text-purple-400">USING</span> (</p>
-                    <p className="pl-8 text-slate-300">auth.uid() <span className="text-slate-500">IN</span> (</p>
-                    <p className="pl-12"><span className="text-purple-400">SELECT</span> user_id <span className="text-purple-400">FROM</span></p>
-                    <p className="pl-14 text-cyan-300">approved_users</p>
-                    <p className="pl-12"><span className="text-purple-400">WHERE</span> status <span className="text-slate-500">=</span> <span className="text-emerald-300">'active'</span></p>
-                    <p className="pl-8 text-slate-300">)</p>
-                    <p>);</p>
-                    <p className="text-slate-600 pt-2">-- ✓ RLS enforced at database level</p>
+                    <p><span className="text-purple-400">CREATE POLICY</span> <span className="text-emerald-300">"own_sessions_only"</span></p>
+                    <p className="pl-4"><span className="text-purple-400">ON</span> <span className="text-cyan-300">public.user_sessions</span></p>
+                    <p className="pl-4"><span className="text-purple-400">FOR ALL USING</span> (</p>
+                    <p className="pl-8 text-slate-200">auth.uid() <span className="text-slate-400">=</span> user_id</p>
+                    <p className="pl-4">);</p>
+                    <p className="text-slate-500 pt-2">-- ✓ Web + Android Realtime Sync</p>
+                    <p className="text-emerald-400/90">-- ✓ Zero Idle Auto-Logout</p>
                   </div>
                 </div>
 
-                {/* CTA under terminal */}
                 <div className="mt-5 flex justify-center lg:justify-start">
                   <Link
                     to="/login"
                     className="px-7 py-3.5 bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/20 rounded-xl text-sm font-bold transition-all duration-200 inline-flex items-center gap-2 transform hover:scale-[1.02] active:scale-95 w-full sm:w-auto justify-center"
                   >
-                    Sign In To Console
+                    Open NeoFiles Console
                     <ArrowRight size={15} />
                   </Link>
                 </div>
               </div>
             </div>
 
-            {/* Stat bar */}
             <div className="mt-10 pt-8 border-t border-border grid grid-cols-3 gap-6 text-center">
               {[
-                { val: 'AES-256', label: 'Storage Encryption' },
-                { val: '< 50ms', label: 'Response Latency' },
-                { val: 'Secure RLS', label: 'Access Enforcement' },
+                { val: 'B2 + R2', label: 'Dual Cloud Storage' },
+                { val: 'Zero Egress', label: 'Cloudflare Edge CDN' },
+                { val: 'Strict RLS', label: 'Database Isolation' },
               ].map((s, i) => (
                 <div key={i}>
                   <p className="text-xl sm:text-2xl font-black text-foreground font-['Space_Grotesk']">{s.val}</p>
@@ -773,41 +738,34 @@ export default function LandingPage() {
       <footer className="relative z-10 border-t border-border py-12 bg-muted/40">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-8 text-center sm:text-left">
-            
-            {/* Left/Center side: Branding and Info */}
             <div className="flex flex-col items-center sm:items-start gap-3">
-              
-              {/* Logo + Sub-brand line */}
               <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3">
                 <div className="flex items-center gap-2.5">
-                  <img src="/favicon.png" alt="Neo Files Logo" className="w-7 h-7 object-contain opacity-80" />
-                  <span className="text-sm font-semibold text-slate-400 font-['Space_Grotesk']">
-                    Neo<span className="text-indigo-400">Files</span>
+                  <img src="/favicon.png" alt="Neo Files Logo" className="w-7 h-7 object-contain" />
+                  <span className="text-sm font-semibold text-foreground font-['Space_Grotesk']">
+                    Neo<span className="text-primary">Files</span>
                   </span>
                 </div>
-                <span className="hidden sm:inline text-slate-700">•</span>
-                <span className="text-xs text-muted-foreground font-medium">Built with Supabase &amp; Cloudflare</span>
+                <span className="hidden sm:inline text-muted-foreground/50">•</span>
+                <span className="text-xs text-muted-foreground font-medium">Powered by B2, Cloudflare R2 &amp; Supabase</span>
               </div>
-              
-              {/* Tagline & Support Email */}
+
               <div className="flex flex-col items-center sm:items-start gap-1">
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-muted-foreground">
                   Made with ❤️ for developers
                 </p>
-                <p className="text-[11px] text-slate-600">
+                <p className="text-[11px] text-muted-foreground">
                   Support:{' '}
-                  <a href="mailto:rupambairagya08@gmail.com" className="text-indigo-400/90 hover:text-indigo-300 hover:underline font-mono transition-colors">
+                  <a href="mailto:rupambairagya08@gmail.com" className="text-primary hover:underline font-mono transition-colors">
                     rupambairagya08@gmail.com
                   </a>
                 </p>
               </div>
-
             </div>
 
-            {/* Right/Bottom side: Privacy & Terms */}
-            <div className="flex gap-6 text-xs text-slate-500 font-medium">
-              <Link to="/privacy" className="hover:text-slate-300 transition-colors">Privacy Policy</Link>
-              <Link to="/terms" className="hover:text-slate-300 transition-colors">Terms of Service</Link>
+            <div className="flex gap-6 text-xs text-muted-foreground font-medium">
+              <Link to="/privacy" className="hover:text-foreground transition-colors">Privacy Policy</Link>
+              <Link to="/terms" className="hover:text-foreground transition-colors">Terms of Service</Link>
             </div>
 
           </div>
