@@ -1761,52 +1761,52 @@ export default function FilesPage({ onViewVersions, initialViewMode = 'files' })
         <div className="bg-dark-600 rounded-xl border border-dark-300 overflow-hidden flex-1 flex flex-col">
           {/* Selection Toolbar */}
           {selectedIds.size > 0 && (
-            <div className="flex items-center gap-3 px-4 py-2.5 bg-primary-500/10 border-b border-primary-500/20 animate-fade-in">
-              <span className="text-sm font-semibold text-primary-400 flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 sm:px-4 py-2.5 bg-primary/10 border-b border-primary/20 animate-fade-in">
+              <span className="text-xs sm:text-sm font-semibold text-primary flex items-center gap-2 whitespace-nowrap">
                 <CheckSquare size={15} />
                 {selectedIds.size} selected
               </span>
-              <div className="flex items-center gap-2 ml-auto">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 {viewMode === 'files' ? (
                   <>
                     <button
                       onClick={handleBatchZipDownload}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-500/20 text-primary-300 border border-primary-500/30 text-xs font-semibold hover:bg-primary-500/30 transition-all"
+                      className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-primary/15 text-primary border border-primary/25 text-xs font-semibold hover:bg-primary/25 transition-all whitespace-nowrap"
                     >
-                      <Archive size={13} /> Download as .ZIP
+                      <Archive size={13} /> Download .ZIP
                     </button>
                     <button
                       onClick={() => { loadAllFolders(); setMoveModal(true) }}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-500/15 text-indigo-400 border border-indigo-500/20 text-xs font-semibold hover:bg-indigo-500/25 transition-all"
+                      className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-indigo-500/15 text-indigo-500 border border-indigo-500/25 text-xs font-semibold hover:bg-indigo-500/25 transition-all whitespace-nowrap"
                     >
                       <FolderInput size={13} /> Move
                     </button>
                     <button
                       onClick={() => setBulkDeleteConfirm(true)}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/10 text-red-400 border border-red-500/20 text-xs font-semibold hover:bg-red-500/20 transition-all"
+                      className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-red-500/10 text-red-500 border border-red-500/25 text-xs font-semibold hover:bg-red-500/20 transition-all whitespace-nowrap"
                     >
-                      <Trash2 size={13} /> Move to Trash
+                      <Trash2 size={13} /> Trash
                     </button>
                   </>
                 ) : (
                   <>
                     <button
                       onClick={handleBulkRestore}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-semibold hover:bg-emerald-500/30 transition-all"
+                      className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-500 border border-emerald-500/25 text-xs font-semibold hover:bg-emerald-500/25 transition-all whitespace-nowrap"
                     >
-                      <RotateCcw size={13} /> Restore Selected
+                      <RotateCcw size={13} /> Restore
                     </button>
                     <button
                       onClick={() => setBulkDeleteConfirm(true)}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/20 text-red-400 border border-red-500/30 text-xs font-semibold hover:bg-red-500/30 transition-all"
+                      className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-red-500/15 text-red-500 border border-red-500/25 text-xs font-semibold hover:bg-red-500/25 transition-all whitespace-nowrap"
                     >
-                      <Trash2 size={13} /> Delete Permanently
+                      <Trash2 size={13} /> Delete
                     </button>
                   </>
                 )}
                 <button
                   onClick={() => setSelectedIds(new Set())}
-                  className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-dark-400 transition-all"
+                  className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-all"
                   title="Clear selection"
                 >
                   <X size={14} />
