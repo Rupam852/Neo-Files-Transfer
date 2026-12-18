@@ -142,6 +142,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  String _formatStorageBytes(double bytes) {
+    if (bytes <= 0) return '0 B';
+    const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+    int i = 0;
+    double value = bytes;
+    while (value >= 1024 && i < units.length - 1) {
+      value /= 1024;
+      i++;
+    }
+    return '${value >= 10 || i == 0 ? value.toStringAsFixed(value % 1 == 0 ? 0 : 1) : value.toStringAsFixed(1)} ${units[i]}';
+  }
+
   Future<void> _deleteB2Node(Map<String, dynamic> node) async {
     if (_b2Nodes.length <= 1) {
       if (mounted) {
@@ -1005,6 +1017,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         final used = (node['used_bytes'] as num?)?.toDouble() ?? 0;
                         final max = (node['max_bytes'] as num?)?.toDouble() ?? 1;
                         final pct = (used / max).clamp(0.0, 1.0);
+                        final pctLabel = (pct * 100) < 1 && used > 0
+                            ? '${(pct * 100).toStringAsFixed(1)}%'
+                            : '${(pct * 100).toStringAsFixed(0)}%';
                         return Container(
                           margin: const EdgeInsets.only(bottom: 8),
                           padding: const EdgeInsets.all(12),
@@ -1043,8 +1058,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   ],
                                 ],
                               ),
-                              const SizedBox(height: 6),
+                              const SizedBox(height: 8),
                               LinearProgressIndicator(value: pct, minHeight: 5, borderRadius: BorderRadius.circular(4)),
+                              const SizedBox(height: 6),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    '${_formatStorageBytes(used)} of ${_formatStorageBytes(max)} used',
+                                    style: TextStyle(color: subtitleTextColor, fontSize: 11.5, fontWeight: FontWeight.w500),
+                                  ),
+                                  Text(
+                                    pctLabel,
+                                    style: const TextStyle(color: Color(0xFF6366F1), fontSize: 11.5, fontWeight: FontWeight.w700),
+                                  ),
+                                ],
+                              ),
                             ],
                           ),
                         );

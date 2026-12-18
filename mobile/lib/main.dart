@@ -20,8 +20,10 @@ import 'services/security_service.dart';
 import 'services/share_receiver_service.dart';
 import 'services/transfer_service.dart';
 import 'services/fcm_service.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'widgets/app_lock_screen.dart';
 import 'widgets/share_upload_dialog.dart';
+import 'widgets/startup_splash_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/pending_screen.dart';
 import 'screens/dashboard_screen.dart';
@@ -164,12 +166,30 @@ class _HomeRouteResolverState extends State<HomeRouteResolver> {
   bool? _lastIsUnderMaintenance;
   String? _lastUserId;
   bool _checkedInitialShare = false;
+  bool _startupGateReady = false;
+  bool _permissionsHandled = false;
+  List<Permission> _missingPermissions = [];
 
   @override
   void initState() {
     super.initState();
+    _runStartupChecks();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _initShareListener();
+    });
+  }
+
+  Future<void> _runStartupChecks() async {
+    final results = await Future.wait([
+      Future.delayed(const Duration(milliseconds: 550)),
+      AppPermissionHelper.getMissingPermissions(),
+    ]);
+    if (!mounted) return;
+    final missing = results[1] as List<Permission>;
+    setState(() {
+      _missingPermissions = missing;
+      _permissionsHandled = missing.isEmpty;
+      _startupGateReady = true;
     });
   }
 
@@ -261,33 +281,42 @@ class _HomeRouteResolverState extends State<HomeRouteResolver> {
     final auth = Provider.of<AuthService>(context);
     final security = Provider.of<SecurityService>(context);
 
-    // If app lock is enabled and currently locked, show AppLockScreen
-    if (security.isLocked && auth.currentUser != null) {
-      return const AppLockScreen();
+    final Widget screen;
+    if (!_startupGateReady || (auth.isLoading && auth.currentUser == null)) {
+      screen = StartupSplashScreen(
+        key: const ValueKey('splash'),
+        statusText: auth.isLoading
+            ? 'Checking your session...'
+            : 'Preparing workspace...',
+      );
+    } else if (security.isLocked && auth.currentUser != null) {
+      screen = const AppLockScreen(key: ValueKey('locked'));
+    } else if (!_permissionsHandled && _missingPermissions.isNotEmpty) {
+      screen = PermissionsPromptScreen(
+        key: const ValueKey('permissions'),
+        missingPermissions: _missingPermissions,
+        onComplete: () {
+          if (mounted) setState(() => _permissionsHandled = true);
+        },
+      );
+    } else if (auth.currentUser == null) {
+      screen = const LoginScreen(key: ValueKey('login'));
+    } else if (auth.isAdmin) {
+      screen = const AdminScreen(key: ValueKey('admin'));
+    } else if (auth.isUnderMaintenance) {
+      screen = const MaintenanceScreen(key: ValueKey('maintenance'));
+    } else if (auth.isPaused) {
+      screen = const PendingScreen(key: ValueKey('pending'));
+    } else {
+      screen = const DashboardScreen(key: ValueKey('dashboard'));
     }
 
-    if (auth.isLoading && auth.currentUser == null) {
-      return const _AuthSkeletonScreen();
-    }
-
-    if (auth.currentUser == null) {
-      return const LoginScreen();
-    }
-
-    if (auth.isAdmin) {
-      return const AdminScreen();
-    }
-
-    // Maintenance mode: show screen to regular users (admins bypass it)
-    if (auth.isUnderMaintenance) {
-      return const MaintenanceScreen();
-    }
-
-    if (auth.isPaused) {
-      return const PendingScreen();
-    }
-
-    return const DashboardScreen();
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 360),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      child: screen,
+    );
   }
 }
 
