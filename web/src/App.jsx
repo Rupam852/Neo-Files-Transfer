@@ -187,10 +187,20 @@ function MaintenanceScreen() {
   )
 }
 
+function hasStoredSupabaseSession() {
+  try {
+    return Object.keys(localStorage).some(k => k.startsWith('sb-') && k.endsWith('-auth-token'))
+  } catch {
+    return false
+  }
+}
+
 function HomeRoute() {
   const { user, isAdmin, isPaused, isUnderMaintenance, loading } = useAuth()
 
-  if (loading) return <LoadingScreen />
+  if (loading) {
+    return hasStoredSupabaseSession() ? <LoadingScreen /> : <LandingPage />
+  }
 
   if (!user) {
     return <LandingPage />
