@@ -313,7 +313,7 @@ export default function DashboardPage({ onNavigate }) {
 
       {/* Downloads Breakdown Modal */}
       {showDownloadsModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in" onClick={() => setShowDownloadsModal(false)}>
+        <div className="fixed inset-0 !mt-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in" onClick={() => setShowDownloadsModal(false)}>
           <div className="bg-dark-600 border border-dark-400 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[85vh]" onClick={(e) => e.stopPropagation()}>
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-dark-400 bg-dark-700/50">
