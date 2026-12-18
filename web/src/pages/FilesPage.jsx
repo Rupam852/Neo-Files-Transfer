@@ -1452,6 +1452,35 @@ export default function FilesPage({ onViewVersions, initialViewMode = 'files' })
       return 0
     })
 
+  const isApkFile = (file) =>
+    !file.is_folder &&
+    (file.file_name?.toLowerCase().endsWith('.apk') || file.mime_type === 'application/vnd.android.package-archive')
+
+  async function handleOpenVersionApi(file) {
+    let targetFile = file
+    const updates = {}
+    if (!targetFile.version_api_key) {
+      updates.version_api_key = `apk_${crypto.randomUUID().replace(/-/g, '').substring(0, 16)}`
+      updates.apk_version = targetFile.apk_version || 'v1.0.1'
+    }
+    if (!targetFile.unique_share_hash) {
+      updates.unique_share_hash = Date.now().toString(36) + Math.random().toString(36).substring(2, 8) + file.id.substring(0, 6)
+      updates.sharing_status = 'public'
+    }
+    if (Object.keys(updates).length > 0) {
+      updates.modified_at = new Date().toISOString()
+      const { error } = await supabase
+        .from('shared_files')
+        .update(updates)
+        .eq('id', file.id)
+      if (!error) {
+        targetFile = { ...file, ...updates }
+        setFiles(prev => prev.map(f => (f.id === file.id ? targetFile : f)))
+      }
+    }
+    setVersionApiModalFile(targetFile)
+  }
+
   function getIconComponent(file) {
     if (file.is_folder) return Folder
     const mimeType = file.mime_type
@@ -1631,7 +1660,7 @@ export default function FilesPage({ onViewVersions, initialViewMode = 'files' })
             <option value="file_size-desc">Largest First</option>
             <option value="file_size-asc">Smallest First</option>
           </select>
-          <div className="hidden md:flex items-center bg-muted/60 p-1 rounded-xl border border-border ml-1">
+          <div className="flex items-center bg-muted/60 p-1 rounded-xl border border-border ml-1">
             <button
               type="button"
               onClick={() => { setFileLayout('list'); localStorage.setItem('filesLayout', 'list') }}
@@ -1750,8 +1779,8 @@ export default function FilesPage({ onViewVersions, initialViewMode = 'files' })
               </div>
             </div>
           )}
-          {/* Mobile Card View (< md) */}
-          <div className="md:hidden divide-y divide-border">
+          {/* Mobile List View (< md when fileLayout === 'list') */}
+          <div className={`${fileLayout === 'list' ? 'md:hidden' : 'hidden'} divide-y divide-border`}>
             {filteredFiles.map((file, idx) => {
               const Icon = getIconComponent(file)
               const isSelected = selectedIds.has(file.id)
@@ -1853,6 +1882,15 @@ export default function FilesPage({ onViewVersions, initialViewMode = 'files' })
                             <History size={15} />
                           </button>
                         )}
+                        {isApkFile(file) && (
+                          <button
+                            onClick={() => handleOpenVersionApi(file)}
+                            className="p-1.5 rounded-lg text-emerald-500 hover:bg-emerald-500/10"
+                            title="Get Version API"
+                          >
+                            <Code2 size={15} />
+                          </button>
+                        )}
                         <button
                           onClick={() => {
                             setRenameModal(file)
@@ -1893,9 +1931,9 @@ export default function FilesPage({ onViewVersions, initialViewMode = 'files' })
             })}
           </div>
 
-          {/* Desktop Grid View (md+ when fileLayout === 'grid') */}
+          {/* Grid View (All screens when fileLayout === 'grid') */}
           {fileLayout === 'grid' && (
-            <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 p-4 flex-grow content-start">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 p-4 flex-grow content-start">
               {filteredFiles.map((file, idx) => {
                 const Icon = getIconComponent(file)
                 const isSelected = selectedIds.has(file.id)
@@ -2011,6 +2049,15 @@ export default function FilesPage({ onViewVersions, initialViewMode = 'files' })
                                 >
                                   <History size={15} />
                                 </button>
+                                {isApkFile(file) && (
+                                  <button
+                                    onClick={() => handleOpenVersionApi(file)}
+                                    className="p-1.5 rounded-lg text-emerald-500 hover:bg-emerald-500/10 transition-colors"
+                                    title="Get Version API"
+                                  >
+                                    <Code2 size={15} />
+                                  </button>
+                                )}
                               </>
                             )}
                             <button
